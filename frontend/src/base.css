@@ -1,0 +1,86 @@
+@font-face { font-family: Geologica; src: url('/art/Geologica-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: Geologica; src: url('/art/Geologica-Medium.woff2') format('woff2'); font-weight: 500 600; font-display: swap; }
+@font-face { font-family: Geologica; src: url('/art/Geologica-Bold.woff2') format('woff2'); font-weight: 700 800; font-display: swap; }
+
+:root {
+  color-scheme: dark;
+  font: 400 15px/1.5 Geologica, system-ui, sans-serif;
+  --ground: #06151f;
+  --sidebar: #10232d;
+  --paper: #142a35;
+  --slab: #1d303b;
+  --raised: #263d48;
+  --selected: #2c4755;
+  --ink: #eaf5f9;
+  --secondary: #bdcfd7;
+  --muted: #9eb5bf;
+  --line: #3e5662;
+  --rule: #2e4651;
+  --edge: #728b98;
+  --focus: #9dd7e9;
+  --primary: #bfe8f3;
+  --on-primary: #102831;
+  --warning: #f1c282;
+  --scrim: rgb(0 8 13 / .75);
+  --cut-large: 12px;
+  --cut-medium: 8px;
+  --cut-small: 5px;
+  --ease-out: cubic-bezier(.2, 0, 0, 1);
+  background: var(--ground);
+  color: var(--ink);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; overflow: hidden; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+button, input, textarea { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible, [tabindex='0']:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+p, h1, h2 { margin: 0; }
+svg { flex: none; }
+::selection { background: var(--selected); color: var(--ink); }
+* { scrollbar-color: var(--line) transparent; scrollbar-width: thin; }
+
+.cut {
+  --cut: var(--cut-medium);
+  --fill: var(--paper);
+  --stroke: var(--line);
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  background: transparent;
+}
+.cut::before, .cut::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  clip-path: polygon(var(--size) 0, calc(100% - var(--size)) 0, 100% var(--size), 100% calc(100% - var(--size)), calc(100% - var(--size)) 100%, var(--size) 100%, 0 calc(100% - var(--size)), 0 var(--size));
+}
+.cut::before { inset: 0; --size: var(--cut); background: var(--stroke); }
+.cut::after { inset: 1px; --size: max(0px, calc(var(--cut) - 0.6px)); background: var(--fill); }
+.cut:focus-visible { outline: none; --stroke: var(--focus); box-shadow: inset 0 0 0 2px var(--focus); }
+
+.icon-button, .text-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: var(--cut-small);
+  background: transparent;
+  color: var(--muted);
+  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+.icon-button { min-width: 36px; min-height: 36px; padding: 5px; }
+.text-button { min-height: 32px; padding: 4px 10px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+:is(.icon-button, .text-button):hover { background: var(--slab); color: var(--ink); }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; scroll-behavior: auto !important; }
+}

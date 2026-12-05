@@ -1,0 +1,11 @@
+Copyright (C) 2026 Ryoku-dev and contributors
+
+Rashin is distributed under the GNU General Public License, version 3.
+The Rashin name and app mark are Ryoku-dev marks; this license does not grant trademark rights.
+
+The New Thread illustration uses the Hermes Desktop wing from Nous Research (MIT).
+Source: https://github.com/NousResearch/hermes-agent/blob/a6d60eda2aa6d0bf59189a79647ca8e35600a141/apps/desktop/src/assets/catalog-wing-retro.svg
+The bundled mask is rotated and rendered in luminance. See LICENSE.hermes.
+
+The Settings layout follows T3 Code from T3 Tools Inc. (MIT). See LICENSE.t3.
+Geologica is distributed under the SIL Open Font License. See LICENSE.geologica.
