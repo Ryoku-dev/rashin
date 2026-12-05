@@ -13,9 +13,9 @@ import (
 	"gioui.org/io/key"
 	"gioui.org/io/pointer"
 
-	"github.com/Ryoku-dev/shugo/internal/app/demo"
-	projectspage "github.com/Ryoku-dev/shugo/internal/app/pages/projects"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/demo"
+	projectspage "github.com/Ryoku-dev/rashin/internal/app/pages/projects"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 var storyboardEpoch = demo.Epoch

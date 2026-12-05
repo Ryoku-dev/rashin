@@ -9,8 +9,8 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // running a task again takes a note, so the team hears what to do differently

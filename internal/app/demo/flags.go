@@ -6,7 +6,7 @@ import (
 
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 func (s *server) callFlags(method string, raw json.RawMessage) (any, bool, error) {

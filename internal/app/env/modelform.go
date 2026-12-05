@@ -11,8 +11,8 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 type ModelParts uint8
@@ -175,7 +175,7 @@ func (f *ModelForm) Ready(e *Env) bool {
 	}
 	info, ok := menu.Info(model)
 	return ok && info.Available && (!f.Agents || info.Tools) &&
-		(info.Provider != protocol.ProviderShugoModels || info.Tools && info.Context >= 8192 && info.Params >= 500_000_000)
+		(info.Provider != protocol.ProviderRashinModels || info.Tools && info.Context >= 8192 && info.Params >= 500_000_000)
 }
 
 func (f *ModelForm) modelChoices(e *Env) ([]look.SelectOption, []string, int) {

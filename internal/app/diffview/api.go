@@ -1,4 +1,4 @@
-// Package diffview draws protocol diffs for the Shugo app: a row per file
+// Package diffview draws protocol diffs for the Rashin app: a row per file
 // that unfolds to its hunks, lines with old and new numbers tinted by their
 // mineral, long files cut until asked for, review comments under the lines
 // they pin, and per-file stage, unstage, discard and open actions. The Changes
@@ -11,8 +11,8 @@ import (
 
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // ActionKind says what the user asked for inside the diff.

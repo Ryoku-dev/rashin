@@ -6,9 +6,9 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // one form for a team and for new teams, so the two can never word the same setting differently

@@ -19,8 +19,8 @@ func TestTeamTaskEngineFollowsTheChain(t *testing.T) {
 	if model, options := ResolveEngine(Member{}, settings); model != RouteFast || options[OptionEffort] != "high" {
 		t.Fatalf("defaults = %q %v", model, options)
 	}
-	member := Member{Model: "shugo-models/lfm3-omni-2b"}
-	if model, options := ResolveEngine(member, settings); model != "shugo-models/lfm3-omni-2b" || options[OptionEffort] != "high" {
+	member := Member{Model: "rashin-models/lfm3-omni-2b"}
+	if model, options := ResolveEngine(member, settings); model != "rashin-models/lfm3-omni-2b" || options[OptionEffort] != "high" {
 		t.Fatalf("member = %q %v", model, options)
 	}
 }
@@ -31,7 +31,7 @@ func TestEngineModelIsARouteOrAProvidersModel(t *testing.T) {
 		"":                           true,
 		RouteAuto:                    true,
 		RouteSmart:                   true,
-		"shugo-models/lfm3-omni-2b": true,
+		"rashin-models/lfm3-omni-2b": true,
 		"kilo/nvidia/nemotron:free":  true,
 		"haiku":                      false,
 		"gpt-5.6":                    false,

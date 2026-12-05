@@ -13,9 +13,9 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 type diskBlock struct {
@@ -151,7 +151,7 @@ func (p *Page) diskBlocks(gtx layout.Context, e *env.Env, blocks []layout.Widget
 		})
 	}
 	return spacedBlocks(th, blocks, func(gtx layout.Context) layout.Dimensions {
-		children := []layout.FlexChild{layout.Rigid(look.SectionHead(th, look.Head{Title: i18n.T("Disk")}))}
+		children := []layout.FlexChild{layout.Rigid(groupHead(th, i18n.T("Disk"), ""))}
 		if d.err != "" {
 			children = append(children, layout.Rigid(layout.Spacer{Height: th.Sp.S1}.Layout), layout.Rigid(look.Paragraph(th, th.T.Detail, th.R.Fg2, d.err)))
 		}

@@ -3,8 +3,8 @@ package dreams
 import (
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // accepting ends the dream, notes send its manager back to work with them

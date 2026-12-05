@@ -4,8 +4,8 @@ import (
 	"container/list"
 	"context"
 	"encoding/json"
-	"github.com/Ryoku-dev/shugo/internal/grammar/doc"
-	"github.com/Ryoku-dev/shugo/internal/grammar/expr"
+	"github.com/Ryoku-dev/rashin/internal/grammar/doc"
+	"github.com/Ryoku-dev/rashin/internal/grammar/expr"
 	"sort"
 	"sync"
 )

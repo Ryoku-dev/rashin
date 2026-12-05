@@ -7,7 +7,7 @@ import (
 
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 
-	"github.com/Ryoku-dev/shugo/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
 )
 
 // one coming run of a routine as a row that opens it: when, the

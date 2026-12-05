@@ -3,9 +3,9 @@ package env
 import (
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/chat"
-	"github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/chat"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // a line opened long after its change still has to know whether it was undone, so the daemon is asked once for any change the store has not heard of
@@ -69,7 +69,7 @@ func (e *Env) memoryAction(id string, action chat.Action) {
 				e.Report(err)
 				return
 			}
-			e.Notify(i18n.T("Shugo won't use this here again."))
+			e.Notify(i18n.T("Rashin won't use this here again."))
 		})
 	case chat.ActMemoryKeep, chat.ActMemoryDismiss:
 		e.AnswerSuggestions([]string{action.Value}, action.Kind == chat.ActMemoryKeep)

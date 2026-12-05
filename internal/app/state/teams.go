@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"sort"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // teamsState is the Teams part of the store: teams, their tasks, approvals,

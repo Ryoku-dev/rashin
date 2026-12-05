@@ -1,8 +1,8 @@
 package rules
 
 import (
-	"github.com/Ryoku-dev/shugo/internal/grammar/doc"
-	"github.com/Ryoku-dev/shugo/internal/grammar/lint"
+	"github.com/Ryoku-dev/rashin/internal/grammar/doc"
+	"github.com/Ryoku-dev/rashin/internal/grammar/lint"
 )
 
 // CapitalizePersonalPronouns makes sure you capitalize "I" and its contractions.

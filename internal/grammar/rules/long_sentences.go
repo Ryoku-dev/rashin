@@ -2,9 +2,9 @@ package rules
 
 import (
 	"fmt"
-	"github.com/Ryoku-dev/shugo/internal/grammar/doc"
-	"github.com/Ryoku-dev/shugo/internal/grammar/lint"
-	"github.com/Ryoku-dev/shugo/internal/grammar/text"
+	"github.com/Ryoku-dev/rashin/internal/grammar/doc"
+	"github.com/Ryoku-dev/rashin/internal/grammar/lint"
+	"github.com/Ryoku-dev/rashin/internal/grammar/text"
 )
 
 // LongSentences detects and warns that a sentence is too long.

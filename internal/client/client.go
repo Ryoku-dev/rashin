@@ -1,5 +1,5 @@
-// Package client connects to shugod: it dials the socket, starts the daemon
-// when Shugo is on and nothing listens, correlates responses with requests and
+// Package client connects to rashind: it dials the socket, starts the daemon
+// when Rashin is on and nothing listens, correlates responses with requests and
 // delivers events. The command line and the app both use it.
 package client
 
@@ -17,17 +17,17 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/Ryoku-dev/rashin/internal/config"
+	"github.com/Ryoku-dev/rashin/internal/paths"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 	i18n "ryoku-i18n"
-	"github.com/Ryoku-dev/shugo/internal/config"
-	"github.com/Ryoku-dev/shugo/internal/paths"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
 )
 
-// ErrDisabled means Shugo is turned off.
-var ErrDisabled = errors.New(i18n.T("Shugo is off. Turn it on in Ryoku Settings > Apps > Shugo, or run shugo on."))
+// ErrDisabled means Rashin is turned off.
+var ErrDisabled = errors.New(i18n.T("Rashin is off. Turn it on in Ryoku Settings > Apps > Rashin, or run rashin on."))
 
-// ErrUnreachable means Shugo is on but its daemon did not answer.
-var ErrUnreachable = errors.New(i18n.Tf("Shugo's daemon did not start. Check %s.", paths.DaemonLog()))
+// ErrUnreachable means Rashin is on but its daemon did not answer.
+var ErrUnreachable = errors.New(i18n.Tf("Rashin's daemon did not start. Check %s.", paths.DaemonLog()))
 
 // Options configure Dial.
 type Options struct {
@@ -35,7 +35,7 @@ type Options struct {
 	Client string
 	// Socket overrides paths.Socket().
 	Socket string
-	// Start launches the daemon when Shugo is on and the socket is absent.
+	// Start launches the daemon when Rashin is on and the socket is absent.
 	Start bool
 	// StartTimeout bounds the wait for a started daemon (default 3 s).
 	StartTimeout time.Duration
@@ -252,7 +252,7 @@ func (c *Conn) Call(ctx context.Context, method string, params, result any) erro
 	if c.err != nil {
 		err := c.err
 		c.mu.Unlock()
-		return fmt.Errorf("%s", i18n.Tf("Shugo connection closed: %v", err))
+		return fmt.Errorf("%s", i18n.Tf("Rashin connection closed: %v", err))
 	}
 	c.nextID++
 	id := c.nextID
@@ -268,7 +268,7 @@ func (c *Conn) Call(ctx context.Context, method string, params, result any) erro
 	select {
 	case f, ok := <-ch:
 		if !ok {
-			return fmt.Errorf("%s", i18n.Tf("Shugo connection closed: %v", c.Err()))
+			return fmt.Errorf("%s", i18n.Tf("Rashin connection closed: %v", c.Err()))
 		}
 		if f.Error != nil {
 			return f.Error
@@ -324,8 +324,8 @@ func Reachable(ctx context.Context, socket string) bool {
 	return true
 }
 
-// Ensure makes sure a daemon listens while Shugo is on. Under systemd an
-// enabled shugod.socket already listens; otherwise shugod is started
+// Ensure makes sure a daemon listens while Rashin is on. Under systemd an
+// enabled rashind.socket already listens; otherwise rashind is started
 // detached and Ensure waits for its socket.
 func Ensure(ctx context.Context, opts Options) error {
 	s, err := config.Load()
@@ -351,7 +351,7 @@ func Ensure(ctx context.Context, opts Options) error {
 	return nil
 }
 
-// startSocketUnit starts shugod.socket when a user systemd manager knows it.
+// startSocketUnit starts rashind.socket when a user systemd manager knows it.
 func startSocketUnit(ctx context.Context) bool {
 	systemctl, err := exec.LookPath("systemctl")
 	if err != nil {
@@ -362,7 +362,7 @@ func startSocketUnit(ctx context.Context) bool {
 	}
 	cctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
-	return exec.CommandContext(cctx, systemctl, "--user", "start", "shugod.socket").Run() == nil
+	return exec.CommandContext(cctx, systemctl, "--user", "start", "rashind.socket").Run() == nil
 }
 
 func waitSocket(ctx context.Context, socket string, timeout time.Duration) bool {
@@ -383,18 +383,18 @@ func waitSocket(ctx context.Context, socket string, timeout time.Duration) bool 
 	return false
 }
 
-// DaemonPath finds shugod: SHUGO_DAEMON, beside this executable, then PATH.
+// DaemonPath finds rashind: RASHIN_DAEMON, beside this executable, then PATH.
 func DaemonPath() (string, error) {
-	if p := os.Getenv("SHUGO_DAEMON"); p != "" {
+	if p := os.Getenv("RASHIN_DAEMON"); p != "" {
 		return p, nil
 	}
 	if self, err := os.Executable(); err == nil {
-		p := filepath.Join(filepath.Dir(self), "shugod")
+		p := filepath.Join(filepath.Dir(self), "rashind")
 		if fi, err := os.Stat(p); err == nil && !fi.IsDir() {
 			return p, nil
 		}
 	}
-	return exec.LookPath("shugod")
+	return exec.LookPath("rashind")
 }
 
 func spawnDaemon() error {

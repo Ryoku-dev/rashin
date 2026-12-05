@@ -8,8 +8,8 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 type ruleVisual struct {
@@ -35,7 +35,7 @@ func (state *viewState) layoutRule(gtx layout.Context, th *look.Theme, block blo
 			}
 			if visual.proposal == nil && !visual.saved {
 				visual.complaint.Label = i18n.T("What was wrong?")
-				visual.complaint.Placeholder = i18n.T("Tell Shugo what it should do differently next time")
+				visual.complaint.Placeholder = i18n.T("Tell Rashin what it should do differently next time")
 				visual.complaint.Lines = 3
 				children = append(children, layout.Rigid(func(gtx layout.Context) layout.Dimensions { return visual.complaint.Layout(gtx, th) }))
 			} else if visual.proposal != nil {

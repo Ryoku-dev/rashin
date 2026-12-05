@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 func isolateConfig(t *testing.T) {
@@ -30,7 +30,7 @@ func rawSettings(t *testing.T, text string) map[string]json.RawMessage {
 	return raw
 }
 
-// Shugo 1's chatAgent named an external harness; only the switch and the
+// Rashin 1's chatAgent named an external harness; only the switch and the
 // approvals carry over, and agents start on the router.
 func TestMigrateV1CarriesEnabledAndApprovals(t *testing.T) {
 	s := MigrateV1(rawSettings(t, `{"enabled":true,"optedOut":false,"chatAgent":"codex","approvals":"auto"}`))
@@ -117,16 +117,16 @@ func TestMergeRejectsModelsTheGatewayCannotRoute(t *testing.T) {
 			t.Fatalf("patch %s error = %#v", patch, err)
 		}
 	}
-	next, err := Merge(current, json.RawMessage(`{"agent":{"model":"shugo-models/lfm3-omni-2b","options":{"effort":"low"},"plan":true}}`))
+	next, err := Merge(current, json.RawMessage(`{"agent":{"model":"rashin-models/lfm3-omni-2b","options":{"effort":"low"},"plan":true}}`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if next.Agent.Model != "shugo-models/lfm3-omni-2b" || next.Agent.Options["effort"] != "low" || !next.Agent.Plan {
+	if next.Agent.Model != "rashin-models/lfm3-omni-2b" || next.Agent.Options["effort"] != "low" || !next.Agent.Plan {
 		t.Fatalf("agent = %#v", next.Agent)
 	}
 }
 
-// shugo.json stays on version 2 when harnesses go: the keys they used vanish
+// rashin.json stays on version 2 when harnesses go: the keys they used vanish
 // on the next save, and a model only a harness understood is not kept.
 func TestHarnessSettingsDropOnTheNextSave(t *testing.T) {
 	isolateConfig(t)
@@ -134,7 +134,7 @@ func TestHarnessSettingsDropOnTheNextSave(t *testing.T) {
 		"ask":{"model":"auto:fast","approvals":"read-only","harness":"claude"},
 		"agent":{"harness":"omp","approvals":"ask","idleStopMinutes":10,"instances":[{"id":"two","command":["omp","acp"]}]},
 		"teams":{"defaults":{"harness":"codex","model":"gpt-5.6","approvals":"ask","notify":"all"}}}`
-	if err := writeAtomic(filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "ryoku", "shugo.json"), []byte(old)); err != nil {
+	if err := writeAtomic(filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "ryoku", "rashin.json"), []byte(old)); err != nil {
 		t.Fatal(err)
 	}
 	loaded, err := Load()

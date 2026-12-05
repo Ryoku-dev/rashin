@@ -7,7 +7,7 @@ import (
 
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // the team an agent proposed while it polished the provider cards, with a credential it will ask for

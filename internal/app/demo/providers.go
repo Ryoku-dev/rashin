@@ -8,14 +8,14 @@ import (
 
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // Local providers stay in routing order, even while the managed runtime rests.
 func demoLocalProviders(settings protocol.ProvidersSettings) []protocol.ProviderInfo {
 	return []protocol.ProviderInfo{
 		{
-			ID: protocol.ProviderShugoModels, Name: i18n.T("Shugo models"), Tier: protocol.TierLocal,
+			ID: protocol.ProviderRashinModels, Name: i18n.T("Rashin models"), Tier: protocol.TierLocal,
 			Local: true, Keyless: true, Enabled: true, Configured: true, OnDemand: true, Models: 1, Available: 1,
 		},
 		{
@@ -55,7 +55,7 @@ func demoAskModels() []protocol.ModelInfo {
 		return protocol.ModelInfo{ID: provider + "/" + id, Provider: provider, Name: name, Tier: tier, Tools: true, ToolsKnown: true, Available: available, Reasoning: provider == "anthropic"}
 	}
 	models := []protocol.ModelInfo{
-		{ID: demoLocalID, Provider: protocol.ProviderShugoModels, Name: "LFM3 Omni 2B", Tier: protocol.TierLocal, Context: 32768, Params: 2_000_000_000, Tools: true, ToolsKnown: true, Vision: true, Audio: true, Light: true, Available: true},
+		{ID: demoLocalID, Provider: protocol.ProviderRashinModels, Name: "LFM3 Omni 2B", Tier: protocol.TierLocal, Context: 32768, Params: 2_000_000_000, Tools: true, ToolsKnown: true, Vision: true, Audio: true, Light: true, Available: true},
 		{ID: "ollama-local/llama3.2", Provider: protocol.ProviderOllamaLocal, Name: "llama3.2", Tier: protocol.TierLocal, Context: 131072, Params: 3_000_000_000, Tools: true, ToolsKnown: true, Light: true, Available: true},
 		{ID: "ollama-local/qwen3:14b", Provider: protocol.ProviderOllamaLocal, Name: "qwen3:14b", Tier: protocol.TierLocal, Context: 40960, Params: 14_000_000_000, Tools: true, ToolsKnown: true, Reasoning: true, Available: true},
 		{ID: "ollama-local/gemma3:12b", Provider: protocol.ProviderOllamaLocal, Name: "gemma3:12b", Tier: protocol.TierLocal, Context: 8192, Params: 12_000_000_000, Tools: true, ToolsKnown: true, Vision: true, Available: true},
@@ -179,7 +179,7 @@ func (s *server) syncLocalProviders() error {
 
 // A managed model is ready on demand even when its runtime has stopped.
 func (s *server) testProvider(id string) protocol.ProviderTestResult {
-	if id == protocol.ProviderShugoModels {
+	if id == protocol.ProviderRashinModels {
 		for _, model := range s.data.snapshot.Local.Models {
 			if model.State == protocol.LocalInstalled {
 				return protocol.ProviderTestResult{Provider: id, OK: true, Model: model.ID, LatencyMs: 84, Message: i18n.T("Ready")}

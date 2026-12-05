@@ -1,7 +1,7 @@
 package projects
 
 import (
-	appstate "github.com/Ryoku-dev/shugo/internal/app/state"
+	appstate "github.com/Ryoku-dev/rashin/internal/app/state"
 )
 
 // narrow enough to stand in for in a test

@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"strings"
 
+	"github.com/Ryoku-dev/rashin/internal/artifacts"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 	"ryoku-i18n"
-	"github.com/Ryoku-dev/shugo/internal/artifacts"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
 )
 
 var demoPreviews artifacts.Manager

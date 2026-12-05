@@ -10,10 +10,10 @@ import (
 	gioapp "gioui.org/app"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/shell"
-	"github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/shell"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 var version = "dev"
@@ -21,7 +21,7 @@ var version = "dev"
 func main() {
 	code, err := execute()
 	if err != nil {
-		fmt.Fprintln(os.Stderr, i18n.Tf("Shugo could not open: %v", err))
+		fmt.Fprintln(os.Stderr, i18n.Tf("Rashin could not open: %v", err))
 	}
 	if code != 0 {
 		os.Exit(code)
@@ -87,7 +87,7 @@ func exitAfterShell(options shell.Options, lock *state.AppLock) {
 		err = closeErr
 	}
 	if err != nil {
-		fmt.Fprintln(os.Stderr, i18n.Tf("Shugo could not open: %v", err))
+		fmt.Fprintln(os.Stderr, i18n.Tf("Rashin could not open: %v", err))
 		os.Exit(1)
 	}
 	os.Exit(0)

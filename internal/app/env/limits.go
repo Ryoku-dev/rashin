@@ -3,7 +3,7 @@ package env
 import (
 	"time"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // a place that shows the providers' allowances asks for fresh figures while it is drawn; the daemon

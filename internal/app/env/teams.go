@@ -1,6 +1,6 @@
 package env
 
-import "github.com/Ryoku-dev/shugo/internal/protocol"
+import "github.com/Ryoku-dev/rashin/internal/protocol"
 
 // TeamsPlace is a place in Teams mode: a destination, protocol.TabInbox to
 // protocol.TabActivity, and what is open in it. Draft opens a new thing in the

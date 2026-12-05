@@ -10,9 +10,9 @@ import (
 
 	"gioui.org/io/system"
 
-	"github.com/Ryoku-dev/shugo/internal/app/desktop"
-	agentpage "github.com/Ryoku-dev/shugo/internal/app/pages/agent"
-	"github.com/Ryoku-dev/shugo/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/app/desktop"
+	agentpage "github.com/Ryoku-dev/rashin/internal/app/pages/agent"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
 )
 
 // follows the store, not the frames: a window nobody looks at draws none

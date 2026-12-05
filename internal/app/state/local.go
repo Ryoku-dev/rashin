@@ -3,10 +3,10 @@ package state
 import (
 	"encoding/json"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
-// localState is the local models part of the store: Shugo's own models with
+// localState is the local models part of the store: Rashin's own models with
 // the llama.cpp runtime that serves them, and the latest local.progress of
 // every download still on its way, by model id or protocol.LocalRuntimeID.
 type localState struct {

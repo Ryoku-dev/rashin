@@ -1,6 +1,6 @@
 package prompts
 
-import "github.com/Ryoku-dev/shugo/internal/protocol"
+import "github.com/Ryoku-dev/rashin/internal/protocol"
 
 func BuiltIns() []protocol.Prompt {
 	return []protocol.Prompt{

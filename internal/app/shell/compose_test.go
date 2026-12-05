@@ -7,7 +7,7 @@ import (
 	"gioui.org/io/key"
 	"gioui.org/io/semantic"
 
-	"github.com/Ryoku-dev/shugo/internal/app/desktop"
+	"github.com/Ryoku-dev/rashin/internal/app/desktop"
 )
 
 // sendReady says whether the composer on screen holds something to send: its

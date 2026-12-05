@@ -9,9 +9,9 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // what the plaque beside the claim does
@@ -95,14 +95,14 @@ func (a answering) layout(gtx layout.Context, th *look.Theme) layout.Dimensions 
 	)
 }
 
-// local comes first, as the routes do: Shugo's own model, then a server on this computer, then the free providers
+// local comes first, as the routes do: Rashin's own model, then a server on this computer, then the free providers
 func whatAnswers(local protocol.LocalResult, providers []protocol.ProviderInfo, remoteFirst bool, model, name string) answering {
 	if pinned(model) {
 		return pinnedAnswers(local, providers, model, name)
 	}
 	server, served, remote, models := "", 0, 0, 0
 	for _, provider := range providers {
-		if !provider.Enabled || provider.Available == 0 || provider.ID == protocol.ProviderShugoModels {
+		if !provider.Enabled || provider.Available == 0 || provider.ID == protocol.ProviderRashinModels {
 			continue
 		}
 		switch {
@@ -173,7 +173,7 @@ func pinnedAnswers(local protocol.LocalResult, providers []protocol.ProviderInfo
 		if provider.ID != id || !provider.Enabled {
 			continue
 		}
-		if id == protocol.ProviderShugoModels {
+		if id == protocol.ProviderRashinModels {
 			for _, own := range local.Models {
 				if own.ID != selected || own.State != protocol.LocalInstalled {
 					continue

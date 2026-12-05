@@ -10,15 +10,12 @@ import (
 	"gioui.org/io/pointer"
 )
 
-// A wheel run down the whole of Settings and back. Each section used to be one
-// row of the scroll list, so a frame laid out all of Teams or Memory around
-// the screenful shown, copied the whole store a dozen times over and drew the
-// sidebar's icons again: some 1,500 allocations and 370 KB a frame, and
-// scrolling fast lagged.
+// A wheel run down a long Settings category and back. Its invisible blocks
+// shouldn't lay out alongside the current screenful.
 func TestScrollingSettingsLaysOutOnlyWhatIsShown(t *testing.T) {
-	size := image.Pt(1612, 1043)
+	size := image.Pt(1440, 900)
 	stage := newStage(t, size)
-	stage.open("settings")
+	stage.open("settings/features")
 	at := f32.Pt(float32(size.X/2), float32(size.Y/2))
 	var before, after goruntime.MemStats
 	var allocations, bytes []uint64
@@ -40,15 +37,14 @@ func TestScrollingSettingsLaysOutOnlyWhatIsShown(t *testing.T) {
 					above, under = max(above, -bounds.Min.Y), max(under, bounds.Min.Y-size.Y)
 				}
 			}
-			if zoom, ok := stage.named("Zoom"); ok && zoom.Desc.Bounds.Min.Y >= 0 && zoom.Desc.Bounds.Min.Y < size.Y {
+			if last, ok := stage.named("Open Theia settings"); ok && last.Desc.Bounds.Min.Y >= 0 && last.Desc.Bounds.Min.Y < size.Y {
 				far = true
 			}
 		}
 	}
 	if !far {
-		t.Fatal("the wheel never brought Appearance, past every long section, into view")
+		t.Fatal("the wheel never brought the last Features block into view")
 	}
-	// the tallest block, Teams' Sandbox, is under three screens; more around the pane is a whole section laid out
 	if above > 3*size.Y || under > 3*size.Y {
 		t.Errorf("a frame laid out %d px above the pane and %d px under it", above, under)
 	}

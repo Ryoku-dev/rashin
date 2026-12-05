@@ -5,10 +5,10 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"github.com/Ryoku-dev/rashin/internal/grammar/dict"
+	"github.com/Ryoku-dev/rashin/internal/grammar/lint"
 	"io"
 	"path"
-	"github.com/Ryoku-dev/shugo/internal/grammar/dict"
-	"github.com/Ryoku-dev/shugo/internal/grammar/lint"
 	"sort"
 	"strings"
 )

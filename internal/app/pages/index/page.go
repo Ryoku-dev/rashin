@@ -1,4 +1,4 @@
-// Package index is the Index destination: the folders Shugo has read, and
+// Package index is the Index destination: the folders Rashin has read, and
 // search across what it found in them.
 package index
 
@@ -21,10 +21,10 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/paths"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/paths"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 type Page struct {
@@ -147,7 +147,7 @@ func (p *Page) List(gtx layout.Context, e *env.Env) look.ListDimensions {
 		}
 		rows = append(rows, row)
 	}
-	p.list.Empty = i18n.T("Folders Shugo has read are listed here.")
+	p.list.Empty = i18n.T("Folders Rashin has read are listed here.")
 	groups := []look.SideGroup{{Title: i18n.T("Indexes"), Rows: rows}}
 	selectedID := selected.ID
 	if e.Feature("collections") {
@@ -286,7 +286,7 @@ func (p *Page) layoutEmpty(gtx layout.Context, e *env.Env) layout.Dimensions {
 			}
 			return kit.Empty{
 				Icon: look.Icon.Index, Title: i18n.T("Nothing is indexed yet"),
-				Body:    i18n.T("Add a folder and Shugo reads its files, so you and the agents can search it by words or by meaning."),
+				Body:    i18n.T("Add a folder and Rashin reads its files, so you and the agents can search it by words or by meaning."),
 				Actions: []*kit.Plaque{&p.start},
 			}.Layout(gtx, e.Theme.Theme)
 		}),
@@ -402,7 +402,7 @@ func (p *Page) layoutHome(gtx layout.Context, e *env.Env, info protocol.IndexInf
 	proofTop := field.Min.Y - gtx.Dp(th.Sp.S4) - gtx.Sp(th.T.MonoSm.Line) - gtx.Dp(th.Sp.S4) - proof
 	sentenceTop := proofTop - gtx.Dp(th.Sp.S2) - sentence
 	look.Place(gtx, image.Rect(field.Min.X, sentenceTop, field.Max.X, sentenceTop+sentence),
-		kit.Text(th.Theme, th.T.Sentence, th.R.Fg, i18n.T("Search what Shugo has read")))
+		kit.Text(th.Theme, th.T.Sentence, th.R.Fg, i18n.T("Search what Rashin has read")))
 	look.Place(gtx, image.Rect(field.Min.X, proofTop, field.Max.X, proofTop+proof),
 		kit.Text(th.Theme, th.T.Proof, th.R.Fg2, i18n.T("By a name, by the words in a file, or by what the code does.")))
 	look.Place(gtx, image.Rect(field.Min.X, proofTop+proof+gtx.Dp(th.Sp.S4), field.Max.X, field.Min.Y-gtx.Dp(th.Sp.S4)), func(gtx layout.Context) layout.Dimensions {
@@ -728,7 +728,7 @@ func (d *removeDialog) layout(gtx layout.Context, e *env.Env, page *Page) {
 	if d.info.ID == "" {
 		return
 	}
-	body := i18n.Tf("What Shugo read from %s is deleted. The folder and its files stay.", d.info.Name)
+	body := i18n.Tf("What Rashin read from %s is deleted. The folder and its files stay.", d.info.Name)
 	if d.confirm.Layout(gtx, e.Theme.Theme, i18n.T("Remove this index?"), body, i18n.T("Remove"), "") {
 		id := d.info.ID
 		e.Call(protocol.MIndexRemove, protocol.IndexRef{ID: id}, new(protocol.Empty), func(err error) {

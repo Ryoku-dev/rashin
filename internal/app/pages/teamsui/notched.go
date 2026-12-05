@@ -10,7 +10,7 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 
-	"github.com/Ryoku-dev/shugo/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
 )
 
 // a card that asks for attention is the design's card with its tone at the corner, a notch in

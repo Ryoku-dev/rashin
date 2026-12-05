@@ -4,7 +4,7 @@ import (
 	"image"
 	"testing"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 func shownCalls(m *Model) []string {
@@ -25,7 +25,7 @@ func shownCalls(m *Model) []string {
 func TestAMemoryCallStandsUntilItsLineArrives(t *testing.T) {
 	m := NewModel(protocol.SessionInfo{ID: "agent-1", Kind: protocol.KindAgent})
 	m.Apply(testEvent(t, 1, protocol.EvTurnStart, protocol.TurnStartData{Turn: 1}))
-	m.Apply(testEvent(t, 2, protocol.EvTool, protocol.ToolData{Call: "search", Title: "mcp__shugo_session_search", Status: protocol.ToolDone}))
+	m.Apply(testEvent(t, 2, protocol.EvTool, protocol.ToolData{Call: "search", Title: "mcp__rashin_session_search", Status: protocol.ToolDone}))
 	if calls := shownCalls(m); len(calls) != 1 {
 		t.Fatalf("a search with no line yet shows %v", calls)
 	}
@@ -33,7 +33,7 @@ func TestAMemoryCallStandsUntilItsLineArrives(t *testing.T) {
 	if calls := shownCalls(m); len(calls) != 0 {
 		t.Fatalf("the looked line did not take the search's place: %v", calls)
 	}
-	m.Apply(testEvent(t, 4, protocol.EvTool, protocol.ToolData{Call: "remember", Title: "mcp__shugo_remember", Status: protocol.ToolFailed}))
+	m.Apply(testEvent(t, 4, protocol.EvTool, protocol.ToolData{Call: "remember", Title: "mcp__rashin_remember", Status: protocol.ToolFailed}))
 	m.Apply(testEvent(t, 5, protocol.EvMemory, protocol.MemoryEventData{Kind: protocol.MemoryRefused, Reason: protocol.MemoryRefusedOff}))
 	if calls := shownCalls(m); len(calls) != 1 || calls[0] != "remember" {
 		t.Fatalf("a failed remember was hidden: %v", calls)

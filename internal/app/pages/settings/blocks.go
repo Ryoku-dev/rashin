@@ -5,67 +5,18 @@ import (
 
 	"gioui.org/layout"
 	"gioui.org/op"
-	"gioui.org/unit"
 
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
 )
 
-// how many blocks rise as Settings opens, the Hub's first five
-const revealed = 5
-
-// a long section stands in the list as its blocks, laying out all of Teams for the screenful shown is what made scrolling lag
-type blockList struct {
-	frame   int
-	builtAt [sectionCount]int
-	built   [sectionCount][]layout.Widget
-	// counted when last built, so an index keeps meaning the same block until then
-	extra     [sectionCount]int
-	moved     bool
-	featureAt map[string]int
-	// how many blocks this frame has drawn, which orders the ones that rise
-	drawn int
-}
-
-func (b *blockList) total() int {
-	total := sectionCount
-	for _, extra := range b.extra {
-		total += extra
-	}
-	return total
-}
-
-func (b *blockList) first(section int) int {
-	index := section
-	for _, extra := range b.extra[:section] {
-		index += extra
-	}
-	return index
-}
-
-func (b *blockList) locate(index int) (section, block int) {
-	for section := range sectionCount {
-		count := 1 + b.extra[section]
-		if index < count {
-			return section, index
-		}
-		index -= count
-	}
-	return sectionCount - 1, b.extra[sectionCount-1]
-}
-
+// Only the active category builds blocks. Its long groups still use a virtual list.
 func (p *Page) sectionBlocks(gtx layout.Context, e *env.Env, section int) []layout.Widget {
-	b := &p.blocks
-	if b.builtAt[section] == b.frame {
-		return b.built[section]
-	}
-	blocks := b.built[section][:0]
-	if b.featureAt == nil {
-		b.featureAt = make(map[string]int)
-	}
+	clear(p.blocks)
+	blocks := p.blocks[:0]
 	switch section {
 	case sectionFeatures:
 		blocks = p.featuresBlocks(gtx, e, blocks)
@@ -74,29 +25,29 @@ func (p *Page) sectionBlocks(gtx layout.Context, e *env.Env, section int) []layo
 	case sectionAsk:
 		blocks = append(blocks, func(gtx layout.Context) layout.Dimensions { return p.layoutAsk(gtx, e) })
 		if e.Feature("history") {
-			b.featureAt["history"] = len(blocks)
+			p.markFeature("history", len(blocks))
 			blocks = p.resumeBlocks(gtx, e, blocks)
 		}
 		if e.Feature("prompts") {
-			b.featureAt["prompts"] = len(blocks)
+			p.markFeature("prompts", len(blocks))
 			blocks = p.promptsBlocks(gtx, e, blocks)
 		}
 	case sectionAgents:
 		blocks = append(blocks, func(gtx layout.Context) layout.Dimensions { return p.layoutAgents(gtx, e) })
 		if e.Feature("mcp") {
-			b.featureAt["mcp"] = len(blocks)
+			p.markFeature("mcp", len(blocks))
 			blocks = p.mcpBlocks(gtx, e, blocks)
 		}
 	case sectionTeams:
 		blocks = p.teamsBlocks(gtx, e, blocks)
 		if e.Feature("diskcare") {
-			b.featureAt["diskcare"] = len(blocks)
+			p.markFeature("diskcare", len(blocks))
 			blocks = p.diskBlocks(gtx, e, blocks)
 		}
 	case sectionMemory:
 		blocks = p.memoryBlocks(gtx, e, blocks)
 		if e.Feature("profile") {
-			b.featureAt["profile"] = len(blocks)
+			p.markFeature("profile", len(blocks))
 			blocks = p.profileBlocks(gtx, e, blocks)
 		}
 	case sectionSkills:
@@ -104,11 +55,14 @@ func (p *Page) sectionBlocks(gtx layout.Context, e *env.Env, section int) []layo
 	default:
 		blocks = append(blocks, func(gtx layout.Context) layout.Dimensions { return p.layoutWhole(gtx, e, section) })
 	}
-	if extra := len(blocks) - 1; extra != b.extra[section] {
-		b.extra[section], b.moved = extra, true
-	}
-	b.built[section], b.builtAt[section] = blocks, b.frame
+	p.blocks = blocks
 	return blocks
+}
+
+func (p *Page) markFeature(id string, block int) {
+	if p.jumpFeature == id {
+		p.jumpBlock = block
+	}
 }
 
 // the gap between the groups of a section
@@ -121,27 +75,29 @@ func spacedBlocks(th *look.Theme, blocks []layout.Widget, groups ...layout.Widge
 	return blocks
 }
 
-// one of the twelve sections by its name and its place among them, as the sidebar lists them
+// one of the settings sections by its display name
 func ordinal(section int) look.Head {
-	return look.Head{Title: sections()[section].label, Number: section + 1, Of: sectionCount}
+	return look.Head{Title: sections()[section].label}
 }
 
-// the ruled head a section opens under, for a section whose blocks are its own
+// One shared left edge ties settings headings to the copy under them.
 func sectionHead(gtx layout.Context, th *look.Theme, section int) layout.Dimensions {
-	return look.SectionHead(th, ordinal(section))(gtx)
+	return groupHead(th, ordinal(section).Title, "")(gtx)
 }
 
 // the small head of a group inside a section, and what the group is about when that needs saying
 func groupHead(th *look.Theme, title, caption string) layout.Widget {
 	return func(gtx layout.Context) layout.Dimensions {
-		children := []layout.FlexChild{layout.Rigid(look.SectionHead(th, look.Head{Title: title}))}
+		children := []layout.FlexChild{layout.Rigid(kit.RawText(th.Theme, th.T.Title, th.R.Fg, title))}
 		if caption != "" {
 			children = append(children,
 				layout.Rigid(layout.Spacer{Height: th.Sp.S1}.Layout),
 				layout.Rigid(look.Paragraph(th, th.T.Detail, th.R.Fg2, caption)),
 			)
 		}
-		return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
+		return layout.Inset{Left: th.Sp.S4, Right: th.Sp.S4}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+			return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
+		})
 	}
 }
 
@@ -182,8 +138,8 @@ func namedSwitch(gtx layout.Context, th *look.Theme, name string, toggle *kit.To
 
 func (p *Page) layoutWhole(gtx layout.Context, e *env.Env, section int) layout.Dimensions {
 	switch section {
-	case sectionShugo:
-		return p.layoutShugo(gtx, e)
+	case sectionRashin:
+		return p.layoutRashin(gtx, e)
 	case sectionAPI:
 		return p.layoutAPI(gtx, e)
 	case sectionIndex:
@@ -195,87 +151,35 @@ func (p *Page) layoutWhole(gtx layout.Context, e *env.Env, section int) layout.D
 	}
 }
 
-// teams and memory count once built, skills by its sets which arrive later, so the list stays on the block it showed when a count moves
-func (p *Page) prepare(gtx layout.Context, e *env.Env) {
-	b, position := &p.blocks, &p.scroll.Position
-	section, block := b.locate(max(position.First, 0))
-	if p.jumped {
-		section, block = p.current, p.jumpBlock
-	}
-	for each := range section + 1 {
-		if p.jumped || b.builtAt[each] == 0 {
-			p.sectionBlocks(gtx, e, each)
-		}
-	}
-	sets, _ := p.skills.list.Sets(e)
-	b.extra[sectionSkills] = len(sets.Sets)
-	if p.jumped {
-		p.scroll.ScrollTo(b.first(section) + p.jumpBlock)
-	} else {
-		position.First = b.first(section) + min(block, b.extra[section])
-	}
-	b.moved = false
-}
-
-// the list takes the pane out to its edge so the wheel works beside the column and the thumb stands at the edge
-func (p *Page) layoutSections(gtx layout.Context, e *env.Env, inset, width int) layout.Dimensions {
+// The scroll hit area reaches the pane edge, even when the column is centered.
+func (p *Page) layoutCategory(gtx layout.Context, e *env.Env, inset, width int) layout.Dimensions {
+	gtx = look.SettingsPageContext(gtx)
 	th := e.Theme
-	p.blocks.frame++
-	p.blocks.drawn = 0
-	// the wheel moves the list over the blocks it knew, before any count moves
-	p.scroll.UpdateInput(gtx)
-	anchorSection, anchorBlock := p.blocks.locate(max(p.scroll.Position.First, 0))
-	anchorOffset := p.scroll.Position.Offset
+	p.jumpBlock = 0
+	blocks := p.sectionBlocks(gtx, e, p.current)
 	if p.jumped {
-		anchorSection, anchorBlock, anchorOffset = p.current, p.jumpBlock, 0
+		p.scroll.UpdateInput(gtx)
+		p.scroll.ScrollTo(p.jumpBlock)
+		p.jumped, p.jumpFeature = false, ""
+		gtx.Execute(op.InvalidateCmd{})
 	}
-	p.prepare(gtx, e)
-	total := p.blocks.total()
-	// the colophon closes the sheet as the row after the last section
-	dimensions := p.scroll.Layout(gtx, th, total+1, func(gtx layout.Context, index int) layout.Dimensions {
+	dimensions := p.scroll.Layout(gtx, th, len(blocks), func(gtx layout.Context, index int) layout.Dimensions {
 		full := gtx.Constraints.Max.X
 		gtx.Constraints.Min.X, gtx.Constraints.Max.X = min(gtx.Constraints.Min.X, width), width
 		defer op.Offset(image.Pt(inset, 0)).Push(gtx.Ops).Pop()
-		if index >= total {
-			foot := p.sheet.Colophon(gtx, th, p.page())
-			return layout.Dimensions{Size: image.Pt(full, foot.Size.Y)}
+		var spacing layout.Inset
+		if index == 0 {
+			spacing.Top = th.Sp.S4
 		}
-		section, block := p.blocks.locate(index)
-		blocks := p.sectionBlocks(gtx, e, section)
-		if block >= len(blocks) {
-			// a section came out a different length than counted, the next frame has it right
-			return layout.Dimensions{}
+		if index == len(blocks)-1 {
+			spacing.Bottom = th.Sp.S5
 		}
-		var top, bottom unit.Dp
-		if block == 0 {
-			top = th.Sp.S5
-		}
-		if block == len(blocks)-1 {
-			bottom = th.Sp.S1
-			if section == sectionCount-1 {
-				// room under the last section so it can still reach the top
-				bottom = th.Sp.S6
-			}
-		}
-		order := p.blocks.drawn
-		p.blocks.drawn++
-		widget := blocks[block]
-		if order < revealed {
-			// only the blocks Settings opens on rise, one after the other; a later scroll moves nothing
-			widget = func(gtx layout.Context) layout.Dimensions { return p.reveal.Group(gtx, th, order, blocks[block]) }
-		}
-		// a section longer than the viewport keeps its true height, so its later controls remain scrollable
-		child := gtx
-		child.Constraints.Max.Y = 1 << 20
-		dimensions := layout.Inset{Top: top, Bottom: bottom}.Layout(child, widget)
+		gtx.Constraints.Max.Y = 1 << 20
+		dimensions := spacing.Layout(gtx, blocks[index])
 		return layout.Dimensions{Size: image.Pt(full, dimensions.Size.Y)}
 	})
-	if p.blocks.moved {
-		p.scroll.AnchorTo(p.blocks.first(anchorSection)+min(anchorBlock, p.blocks.extra[anchorSection]), -anchorOffset)
-		p.blocks.moved = false
-		gtx.Execute(op.InvalidateCmd{})
-	} else if p.jumped {
-		p.jumped = false
+	if p.jumped {
+		// A link inside the active page was clicked during layout.
 		gtx.Execute(op.InvalidateCmd{})
 	}
 	return dimensions

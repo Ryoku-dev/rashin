@@ -14,21 +14,21 @@ import (
 
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/paths"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/paths"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 const (
-	demoLocalID = "shugo-models/lfm3-omni-2b"
+	demoLocalID = "rashin-models/lfm3-omni-2b"
 	demoFreeID  = "openrouter/qwen/qwen3-coder:free"
 	demoPaidID  = "anthropic/claude-sonnet-5-5"
 
-	// SHUGO_DEMO_LOCAL_HARDWARE names the computer the demo pretends to be: unset is the hybrid laptop,
+	// RASHIN_DEMO_LOCAL_HARDWARE names the computer the demo pretends to be: unset is the hybrid laptop,
 	// igpu, cpu, big and arc are the others
-	demoHardwareEnv = "SHUGO_DEMO_LOCAL_HARDWARE"
+	demoHardwareEnv = "RASHIN_DEMO_LOCAL_HARDWARE"
 
-	// SHUGO_DEMO_LOCAL_STATES=1 installs a model for every way a plan can turn out
-	demoStatesEnv = "SHUGO_DEMO_LOCAL_STATES"
+	// RASHIN_DEMO_LOCAL_STATES=1 installs a model for every way a plan can turn out
+	demoStatesEnv = "RASHIN_DEMO_LOCAL_STATES"
 
 	demoPartialID  = "qwen3-coder-14b"
 	demoRetryID    = "qwq-32b"
@@ -187,7 +187,7 @@ func demoPlan(machine demoMachine, bytes, params int64, trained int, device stri
 	}
 	if plan.Verdict != protocol.LocalVerdictTooBig && (trained < protocol.LocalMinContext || params < 500_000_000) {
 		plan.Verdict = protocol.LocalVerdictUnsuitable
-		plan.Reason = i18n.T("This model has too little capacity or context for Shugo's everyday tasks; plain chat is still possible.")
+		plan.Reason = i18n.T("This model has too little capacity or context for Rashin's everyday tasks; plain chat is still possible.")
 	}
 	if plan.Verdict != protocol.LocalVerdictTooBig {
 		if compact {
@@ -229,7 +229,7 @@ func demoPlanLocal(local *protocol.LocalResult, settings protocol.LocalModelsSet
 			if model.ID == demoRetryID && running.Context > protocol.LocalMinContext {
 				// the one fixture whose first load fails, so the retry line has something to say
 				running.ActualContext = running.Context / 2
-				running.Retry = i18n.Tf("The first load ran out of memory at %dK context, so Shugo loaded it again at %dK.",
+				running.Retry = i18n.Tf("The first load ran out of memory at %dK context, so Rashin loaded it again at %dK.",
 					running.Context/1000, running.ActualContext/1000)
 			}
 		}
@@ -287,7 +287,7 @@ func demoLocalResult() protocol.LocalResult {
 			result.DiskBytes += file.Done
 		}
 	}
-	if os.Getenv("SHUGO_DEMO_LOCAL_RUNNING") == "1" {
+	if os.Getenv("RASHIN_DEMO_LOCAL_RUNNING") == "1" {
 		result.Runtime.State, result.Runtime.Address = protocol.RuntimeReady, "http://127.0.0.1:41873/v1"
 		result.Runtime.Loaded, result.Runtime.ActiveModel = []string{"lfm3-omni-2b"}, "lfm3-omni-2b"
 	}
@@ -327,18 +327,18 @@ func demoLocalStates() []protocol.LocalModel {
 			ID: demoBrokenID, Name: "my-finetune.Q4_K_M.gguf", Repo: "local/19e4b07cd2a85f36", Revision: "19e4b07cd2a85f36",
 			Class: protocol.LocalClassMain, Params: 7_000_000_000, Context: 32768, Tools: true,
 			State: protocol.LocalBroken, Files: []protocol.LocalFile{{Name: "my-finetune.Q4_K_M.gguf", Role: protocol.LocalFileModel, Size: 4_700_000_000, Quant: "Q4_K_M"}},
-			Error: i18n.T("The copy Shugo kept of this file no longer matches it."),
+			Error: i18n.T("The copy Rashin kept of this file no longer matches it."),
 		},
 	}
 }
 
 func demoTinyWarning() string {
-	return i18n.T("This model was trained on 512 tokens of context and has no tool calling. Shugo can't use it to answer or act. Pick a model with tool calling and at least 8K context.")
+	return i18n.T("This model was trained on 512 tokens of context and has no tool calling. Rashin can't use it to answer or act. Pick a model with tool calling and at least 8K context.")
 }
 
 func (s *server) localIndex(id string) int {
 	for i := range s.data.snapshot.Local.Models {
-		if s.data.snapshot.Local.Models[i].ID == id || protocol.ProviderShugoModels+"/"+s.data.snapshot.Local.Models[i].ID == id {
+		if s.data.snapshot.Local.Models[i].ID == id || protocol.ProviderRashinModels+"/"+s.data.snapshot.Local.Models[i].ID == id {
 			return i
 		}
 	}
@@ -363,7 +363,7 @@ func (s *server) planLocal() {
 func (s *server) refreshLocalProvider() {
 	for i := range s.data.snapshot.Providers {
 		p := &s.data.snapshot.Providers[i]
-		if p.ID != protocol.ProviderShugoModels {
+		if p.ID != protocol.ProviderRashinModels {
 			continue
 		}
 		p.Running = s.data.snapshot.Local.Runtime.State == protocol.RuntimeReady
@@ -386,14 +386,14 @@ func (s *server) syncLocalModels() {
 			continue
 		}
 		models = append(models, protocol.ModelInfo{
-			ID: protocol.ProviderShugoModels + "/" + local.ID, Provider: protocol.ProviderShugoModels,
+			ID: protocol.ProviderRashinModels + "/" + local.ID, Provider: protocol.ProviderRashinModels,
 			Name: local.Name, Tier: protocol.TierLocal, Context: local.Context, Params: local.Params,
 			Tools: local.Tools, ToolsKnown: true, Vision: local.Vision, Audio: local.Audio,
 			Reasoning: local.Reasoning, Light: local.Class == protocol.LocalClassLight, Available: true,
 		})
 	}
 	for _, model := range s.data.models.Models {
-		if model.Provider != protocol.ProviderShugoModels {
+		if model.Provider != protocol.ProviderRashinModels {
 			models = append(models, model)
 		}
 	}

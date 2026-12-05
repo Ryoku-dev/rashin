@@ -3,9 +3,9 @@ package settings
 import (
 	"maps"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // the settings that apply as they change and have a default to go back to, each true while it has left it;
@@ -17,7 +17,6 @@ type changes struct {
 	paused, wake, teamApprovals, teamNotify, keep                                   bool
 	memoryUse, memoryLearn, sessions, agents, sensitive, suggestions, learner, fade bool
 	apiEnabled, port, zoom                                                          bool
-	features                                                                        int
 }
 
 func changesOf(now, stock protocol.Settings, e *env.Env) changes {
@@ -53,7 +52,6 @@ func changesOf(now, stock protocol.Settings, e *env.Env) changes {
 
 		apiEnabled: now.API.Enabled != stock.API.Enabled,
 		port:       now.API.Enabled && now.API.Port != stock.API.Port,
-		features:   featuresOn(now.Features),
 		zoom:       e.Zoom != state.DefaultZoom,
 	}
 }
@@ -64,21 +62,4 @@ func routed(model string) string {
 		return protocol.RouteAuto
 	}
 	return model
-}
-
-func (c changes) count() int {
-	count := 0
-	for _, changed := range [...]bool{
-		c.askModel, c.askApprovals, c.habits, c.resume,
-		c.agentModel, c.plan, c.agentApprovals, c.idle, c.notices,
-		c.system, c.semantic,
-		c.paused, c.wake, c.teamApprovals, c.teamNotify, c.keep,
-		c.memoryUse, c.memoryLearn, c.sessions, c.agents, c.sensitive, c.suggestions, c.learner, c.fade,
-		c.apiEnabled, c.port, c.zoom,
-	} {
-		if changed {
-			count++
-		}
-	}
-	return count + c.features
 }

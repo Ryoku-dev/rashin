@@ -177,7 +177,7 @@ func ResolveEngine(member Member, settings Settings) (model string, options map[
 	return model, options
 }
 
-// TeamTools are the abilities Shugo grants a team beyond file and shell
+// TeamTools are the abilities Rashin grants a team beyond file and shell
 // work in its folder.
 type TeamTools struct {
 	// Screen lets its agents use a hidden screen of their own without being
@@ -711,7 +711,7 @@ type Approval struct {
 	Created  time.Time          `json:"created"`
 	Decided  *time.Time         `json:"decided,omitempty"`
 	Expires  time.Time          `json:"expires"`
-	// Unwatched marks an approval asked while no Shugo window was open.
+	// Unwatched marks an approval asked while no Rashin window was open.
 	Unwatched bool `json:"unwatched,omitempty"`
 }
 
@@ -746,7 +746,7 @@ const (
 	InitiatorYou     = "you"
 	InitiatorRoutine = "routine"
 	InitiatorAgent   = "agent"
-	InitiatorShugo  = "shugo"
+	InitiatorRashin  = "rashin"
 )
 
 // Activity filters for teams.activity.
@@ -874,7 +874,7 @@ type AgentSetupParams struct {
 }
 
 // AgentHTTPParams makes one HTTPS request with a credential the team may
-// use. Shugo adds the credential the way the vault says, only for the
+// use. Rashin adds the credential the way the vault says, only for the
 // credential's hosts, and never shows the value to the agent. SaveAs, a
 // path relative to the team's folder, saves the whole answer there.
 type AgentHTTPParams struct {
@@ -912,7 +912,7 @@ type AgentMailParams struct {
 }
 
 // AgentCredentialRequestParams asks the user to add a credential the team
-// needs; the user types the value into Shugo, never into the agent.
+// needs; the user types the value into Rashin, never into the agent.
 type AgentCredentialRequestParams struct {
 	AgentRef
 	Name   string   `json:"name"`

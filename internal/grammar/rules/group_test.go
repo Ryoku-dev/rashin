@@ -4,11 +4,11 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/Ryoku-dev/shugo/internal/grammar/dict"
-	"github.com/Ryoku-dev/shugo/internal/grammar/doc"
-	"github.com/Ryoku-dev/shugo/internal/grammar/lint"
-	"github.com/Ryoku-dev/shugo/internal/grammar/linttest"
-	"github.com/Ryoku-dev/shugo/internal/grammar/weir"
+	"github.com/Ryoku-dev/rashin/internal/grammar/dict"
+	"github.com/Ryoku-dev/rashin/internal/grammar/doc"
+	"github.com/Ryoku-dev/rashin/internal/grammar/lint"
+	"github.com/Ryoku-dev/rashin/internal/grammar/linttest"
+	"github.com/Ryoku-dev/rashin/internal/grammar/weir"
 )
 
 var curatedTestPool = sync.OnceValue(func() *lint.PooledLinter[*lint.LintGroup] {

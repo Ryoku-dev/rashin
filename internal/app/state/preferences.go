@@ -5,7 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/Ryoku-dev/shugo/internal/paths"
+	"github.com/Ryoku-dev/rashin/internal/paths"
 )
 
 const (
@@ -24,7 +24,7 @@ type AppPreferences struct {
 	SidePanelOpen bool `json:"sidePanelOpen,omitempty"`
 	// notices are on until asked off, so the absent key means on
 	MuteNotices bool `json:"muteNotices,omitempty"`
-	// where Shugo mode stood when the window closed
+	// where Rashin mode stood when the window closed
 	Last LastPlace `json:"last,omitzero"`
 	// where Teams mode stood, and whether the window closed in it
 	Teams   LastPlace `json:"teams,omitzero"`

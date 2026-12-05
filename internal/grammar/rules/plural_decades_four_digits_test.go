@@ -1,7 +1,7 @@
 package rules
 
 import (
-	"github.com/Ryoku-dev/shugo/internal/grammar/linttest"
+	"github.com/Ryoku-dev/rashin/internal/grammar/linttest"
 	"testing"
 )
 
@@ -356,7 +356,7 @@ func TestPluralDecadesFourDigits_IgnoreErum2020s(t *testing.T) {
 
 func TestPluralDecadesFourDigits_IgnoreAmbiguous2020s3(t *testing.T) {
 	t.Skip("Ambiguous. Not sure what it means")
-	linttest.AssertNoLints(t, "Cshugog upon loading saved game in 2020's", NewPluralDecades())
+	linttest.AssertNoLints(t, "Crashing upon loading saved game in 2020's", NewPluralDecades())
 }
 
 func TestPluralDecadesFourDigits_IgnoreDefcon2020sEvent(t *testing.T) {

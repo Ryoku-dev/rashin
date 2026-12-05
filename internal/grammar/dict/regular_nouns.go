@@ -1,6 +1,6 @@
 package dict
 
-import "github.com/Ryoku-dev/shugo/internal/grammar/text"
+import "github.com/Ryoku-dev/rashin/internal/grammar/text"
 
 // GetPlurals gets all valid plural forms using regular patterns, validated
 // against the dictionary. Only confirmed plural nouns are returned.

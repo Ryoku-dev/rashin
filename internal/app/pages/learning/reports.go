@@ -8,9 +8,9 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 type reportsSection struct {
@@ -84,7 +84,7 @@ func (s *reportsSection) layout(gtx layout.Context, e *env.Env) layout.Dimension
 		}})
 	}
 	if s.reports.Total == 0 && s.err == "" {
-		rows = append(rows, look.Setting{Title: i18n.T("No tool reports yet"), Detail: i18n.T("If a tool misbehaves, Shugo can keep a private report for you to review.")})
+		rows = append(rows, look.Setting{Title: i18n.T("No tool reports yet"), Detail: i18n.T("If a tool misbehaves, Rashin can keep a private report for you to review.")})
 	}
 	return look.SettingsSlab(gtx, th, rows)
 }

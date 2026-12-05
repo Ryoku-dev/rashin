@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Ryoku-dev/shugo/internal/prompts"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/prompts"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 func (s *server) callPrompts(method string, raw json.RawMessage) (any, bool, error) {

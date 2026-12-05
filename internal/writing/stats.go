@@ -8,7 +8,7 @@ import (
 	"sync"
 	"unicode"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 func sentenceSpans(text string) [][2]int {

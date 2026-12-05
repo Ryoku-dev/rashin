@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 type rowKind uint8

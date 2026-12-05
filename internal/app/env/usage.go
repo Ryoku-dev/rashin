@@ -5,8 +5,8 @@ import (
 
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // what the router answered, read once each time a page that shows it opens and never per frame

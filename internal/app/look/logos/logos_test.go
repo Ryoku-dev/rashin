@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 func TestEveryProviderIsListed(t *testing.T) {
@@ -23,7 +23,7 @@ func TestEveryProviderIsListed(t *testing.T) {
 	if err := json.Unmarshal(data, &catalogue); err != nil {
 		t.Fatal(err)
 	}
-	ids := []string{protocol.ProviderOllamaLocal, protocol.ProviderLlamaCpp, protocol.ProviderShugoModels}
+	ids := []string{protocol.ProviderOllamaLocal, protocol.ProviderLlamaCpp, protocol.ProviderRashinModels}
 	for _, provider := range catalogue {
 		ids = append(ids, provider.ID)
 	}

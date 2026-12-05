@@ -19,7 +19,7 @@ import (
 
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 
-	"github.com/Ryoku-dev/shugo/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
 )
 
 // how far a face without an italic is leaned for emphasis, in radians

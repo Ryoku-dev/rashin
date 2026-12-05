@@ -6,8 +6,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/Ryoku-dev/shugo/internal/app/pages/teamsui"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/pages/teamsui"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 func dreamOf(s *stage, id string) protocol.Team {

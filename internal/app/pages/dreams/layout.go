@@ -4,7 +4,7 @@ import (
 	"gioui.org/layout"
 	"gioui.org/unit"
 
-	"github.com/Ryoku-dev/shugo/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
 )
 
 // the widgets of a column one under the other, a nil one left out

@@ -1,9 +1,9 @@
 package doc
 
 import (
+	"github.com/Ryoku-dev/rashin/internal/grammar/dict"
+	"github.com/Ryoku-dev/rashin/internal/grammar/text"
 	"math/rand/v2"
-	"github.com/Ryoku-dev/shugo/internal/grammar/dict"
-	"github.com/Ryoku-dev/shugo/internal/grammar/text"
 	"slices"
 	"testing"
 )

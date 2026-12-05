@@ -4,9 +4,9 @@ package lint
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/Ryoku-dev/rashin/internal/grammar/doc"
+	"github.com/Ryoku-dev/rashin/internal/grammar/text"
 	"hash/fnv"
-	"github.com/Ryoku-dev/shugo/internal/grammar/doc"
-	"github.com/Ryoku-dev/shugo/internal/grammar/text"
 )
 
 type LintKind uint8

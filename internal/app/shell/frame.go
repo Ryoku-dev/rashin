@@ -14,11 +14,11 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/paths"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/paths"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 type sideSheet struct {
@@ -35,9 +35,9 @@ func (s *uiShell) layoutFrame(gtx layout.Context, e *env.Env) {
 	if s.class == look.Compact {
 		bottom -= gtx.Dp(look.BottomNav) + gap
 	}
-	page, listPage := s.page(s.router.Tab), s.page(s.listTab)
-	// standalone pages list their own sections, while New still speaks for the mode they opened from
-	if standaloneTab(s.router.Tab) {
+	place := s.workspacePlace()
+	page, listPage := s.page(place.Tab), s.page(s.listTab)
+	if standaloneTab(place.Tab) {
 		listPage = page
 	}
 	if indexed, ok := page.(env.Indexed); ok {
@@ -76,7 +76,7 @@ func (s *uiShell) layoutFrame(gtx layout.Context, e *env.Env) {
 		s.sidebar.updatePeek(gtx, s, e, "", "")
 	}
 	layoutPane(gtx, th, rects.content, kit.PanePage, func(gtx layout.Context) layout.Dimensions {
-		return s.layoutContent(gtx, e, page)
+		return s.layoutContent(gtx, e, page, place)
 	})
 	if panelWidth > gap {
 		s.layoutDockedPanel(gtx, e, page, rects.panel, size.X-margin)
@@ -101,9 +101,18 @@ func (s *uiShell) layoutFrame(gtx layout.Context, e *env.Env) {
 			folded: s.class == look.Expanded && s.preferences.SidebarFolded, teams: s.router.TeamsMode(),
 		})
 	})
-	modal := false
+}
+
+func (s *uiShell) layoutDialogs(gtx layout.Context, e *env.Env) {
+	modal := s.layoutSettings(gtx, e)
+	s.settingsChild = false
 	for _, tab := range pageTabs {
-		modal = s.page(tab).Overlay(gtx, e) || modal
+		if tab == protocol.TabSettings {
+			s.settingsChild = s.settings.Overlay(gtx, e)
+			modal = modal || s.settingsChild
+		} else {
+			modal = s.page(tab).Overlay(gtx, e) || modal
+		}
 	}
 	// a dialog that closed leaves the keyboard nowhere, so it goes back to where the page is typed into
 	if home := s.focusHome(); s.router.Modal && !modal && home != nil {
@@ -129,8 +138,7 @@ type sheetPage interface {
 	Sheet(*env.Env) look.SheetPage
 }
 
-func (s *uiShell) layoutContent(gtx layout.Context, e *env.Env, page env.Page) layout.Dimensions {
-	place := s.router.Current()
+func (s *uiShell) layoutContent(gtx layout.Context, e *env.Env, page env.Page, place Place) layout.Dimensions {
 	head := look.PageFor(place.Tab)
 	if sheet, ok := page.(sheetPage); ok {
 		head = sheet.Sheet(e)
@@ -247,7 +255,7 @@ func (s *uiShell) layoutNotReady(gtx layout.Context, e *env.Env) {
 	margin, top := gtx.Dp(look.Margin), gtx.Dp(look.TopBar)
 	connection := e.Snapshot().Connection
 	if s.turnOn.Clicked(gtx) {
-		e.Shugo(func(error) { s.runtime.client.Reconnect() }, "on")
+		e.Rashin(func(error) { s.runtime.client.Reconnect() }, "on")
 	}
 	if s.retry.Clicked(gtx) {
 		s.runtime.client.Reconnect()
@@ -256,20 +264,20 @@ func (s *uiShell) layoutNotReady(gtx layout.Context, e *env.Env) {
 		var empty kit.Empty
 		switch connection {
 		case state.Off:
-			s.turnOn.Kind, s.turnOn.Label = kit.PlaqueGold, i18n.T("Turn on Shugo")
+			s.turnOn.Kind, s.turnOn.Label = kit.PlaqueGold, i18n.T("Turn on Rashin")
 			empty = kit.Empty{
-				Icon: look.Icon.Ask, Title: i18n.T("Shugo is off"),
+				Icon: look.Icon.Ask, Title: i18n.T("Rashin is off"),
 				Body:    i18n.T("While it is off nothing runs and nothing is indexed. Turn it on to ask about this machine, run agents and search your code."),
 				Actions: []*kit.Plaque{&s.turnOn},
 			}
 		case state.Unreachable:
 			s.retry.Kind, s.retry.Label = kit.PlaqueGold, i18n.T("Try again")
 			empty = kit.Empty{
-				Icon: look.Icon.Warning, Title: i18n.T("Shugo did not answer"),
+				Icon: look.Icon.Warning, Title: i18n.T("Rashin did not answer"),
 				Body: i18n.Tf("Its log is at %s.", paths.DaemonLog()), Actions: []*kit.Plaque{&s.retry},
 			}
 		default:
-			empty = kit.Empty{Icon: look.Icon.Ask, Title: i18n.T("Starting Shugo"), Body: i18n.T("Your sessions appear when it answers.")}
+			empty = kit.Empty{Icon: look.Icon.Ask, Title: i18n.T("Starting Rashin"), Body: i18n.T("Your sessions appear when it answers.")}
 		}
 		return empty.Layout(gtx, th.Theme)
 	})
@@ -286,14 +294,11 @@ type bottomBar struct {
 func (bar *bottomBar) Layout(gtx layout.Context, s *uiShell, e *env.Env) layout.Dimensions {
 	th := e.Theme
 	size := gtx.Constraints.Max
-	items, _ := destinations(s.router.TeamsMode())
-	// Teams' five take the bar whole, settings stays a Ctrl , or a search away
-	tabs := [5]destination{items[0], items[1], items[2], items[3], items[4]}
-	if !s.router.TeamsMode() {
-		tabs[4] = destination{protocol.TabSettings, i18n.T("Settings"), "", look.Icon.Settings, look.IconFill.Settings}
-	}
+	items, count := destinations(s.router.TeamsMode())
+	tabs := items[:min(count, 5)]
+	active := s.workspacePlace().Tab
 	inset, gap := gtx.Dp(4), gtx.Dp(4)
-	width := (size.X - 2*inset - 4*gap) / 5
+	width := (size.X - 2*inset - (len(tabs)-1)*gap) / len(tabs)
 	height := gtx.Dp(48)
 	rect := func(index int) image.Rectangle {
 		x := inset + index*(width+gap)
@@ -303,7 +308,7 @@ func (bar *bottomBar) Layout(gtx layout.Context, s *uiShell, e *env.Env) layout.
 		if bar.tiles[index].click.Clicked(gtx) {
 			s.openDestination(tab.tab)
 		}
-		if tab.tab == s.router.Tab {
+		if tab.tab == active {
 			rectangle := bar.slab.Rect(gtx, tab.tab, rect(index), th.Motion.Select)
 			look.RowWash(gtx, th, rectangle, 0, 0, true)
 		}
@@ -313,7 +318,7 @@ func (bar *bottomBar) Layout(gtx layout.Context, s *uiShell, e *env.Env) layout.
 		look.Place(gtx, rect(index), func(gtx layout.Context) layout.Dimensions {
 			original := gtx
 			dimensions := tile.click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				drawBottomTile(gtx, th, tile, tab, tab.tab == s.router.Tab)
+				drawBottomTile(gtx, th, tile, tab, tab.tab == active)
 				return layout.Dimensions{Size: gtx.Constraints.Max}
 			})
 			focus := look.Transition(original, &tile.focus, original.Focused(&tile.click.Clickable), th.Motion.FocusIn, th.Motion.FocusOut)

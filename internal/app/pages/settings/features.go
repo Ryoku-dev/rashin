@@ -8,10 +8,10 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/desktop"
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/desktop"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 type featuresPanel struct {
@@ -37,7 +37,7 @@ func appFeatures() [24]appFeature {
 		{"audio", i18n.T("Audio files"), i18n.T("Attach a recording to get a transcript and summary."), 0, ""},
 		{"video", i18n.T("Video links"), i18n.T("Paste a video link to get a summary with key moments."), 0, ""},
 		{"history", i18n.T("Star and archive"), i18n.T("Keep favourite conversations on top and tuck old ones away."), sectionAsk, i18n.T("Conversation history settings")},
-		{"searchsteps", i18n.T("Search steps"), i18n.T("See what Shugo searched and read while it answers."), 0, ""},
+		{"searchsteps", i18n.T("Search steps"), i18n.T("See what Rashin searched and read while it answers."), 0, ""},
 		{"compare", i18n.T("Compare models"), i18n.T("Ask two or three models the same question and read their answers side by side."), 0, ""},
 		{"share", i18n.T("Share as a picture"), i18n.T("Turn an answer into a clean picture to send anywhere."), 0, ""},
 		{"quote", i18n.T("Ask again about a picture"), i18n.T("Put a picture from a conversation back into your question."), 0, ""},
@@ -48,12 +48,12 @@ func appFeatures() [24]appFeature {
 		{"setupcards", i18n.T("Setup cards"), i18n.T("Let agents pause with clear steps when they need you to set something up."), 0, ""},
 		{"mcp", i18n.T("MCP servers"), i18n.T("Connect your own tool servers with sign-in and a health check."), sectionAgents, i18n.T("MCP server settings")},
 		{"diskcare", i18n.T("Disk care"), i18n.T("See what agents keep on disk and clear it safely."), sectionTeams, i18n.T("Disk care settings")},
-		{"profile", i18n.T("About me"), i18n.T("Tell Shugo your name, work and how you like answers."), sectionMemory, i18n.T("About me settings")},
+		{"profile", i18n.T("About me"), i18n.T("Tell Rashin your name, work and how you like answers."), sectionMemory, i18n.T("About me settings")},
 		{"collections", i18n.T("Collections"), i18n.T("Save answers, excerpts and files to chat with a whole collection."), 0, ""},
-		{protocol.FeatureAutolearn, i18n.T("Learn skills from its work"), i18n.T("After a tool-heavy session, Shugo can turn what worked into a managed skill you can review or remove."), 0, ""},
+		{protocol.FeatureAutolearn, i18n.T("Learn skills from its work"), i18n.T("After a tool-heavy session, Rashin can turn what worked into a managed skill you can review or remove."), 0, ""},
 		{protocol.FeatureDecisions, i18n.T("Remember project decisions"), i18n.T("Keep hard-won decisions with each project and bring them into future sessions."), 0, ""},
-		{protocol.FeatureRules, i18n.T("Stream rules and make-a-rule"), i18n.T("Apply project rules while an answer is written, or make a rule when Shugo gets something wrong."), 0, ""},
-		{protocol.FeatureGrievances, i18n.T("Tool reports"), i18n.T("Keep Shugo's reports of tools that misbehaved on this computer, where you can review and clear them."), 0, ""},
+		{protocol.FeatureRules, i18n.T("Stream rules and make-a-rule"), i18n.T("Apply project rules while an answer is written, or make a rule when Rashin gets something wrong."), 0, ""},
+		{protocol.FeatureGrievances, i18n.T("Tool reports"), i18n.T("Keep Rashin's reports of tools that misbehaved on this computer, where you can review and clear them."), 0, ""},
 	}
 }
 
@@ -74,31 +74,29 @@ func (p *Page) featuresBlocks(gtx layout.Context, e *env.Env, blocks []layout.Wi
 	on := featuresOn(features)
 	blocks = append(blocks, func(gtx layout.Context) layout.Dimensions {
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-			layout.Rigid(look.SectionHead(th, ordinal(sectionFeatures))),
+			layout.Rigid(groupHead(th, i18n.T("Optional tools"), i18n.T("Choose which optional tools to show in Rashin."))),
 			layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				return look.Monument(gtx, th, i18n.T("Make it your own."), i18n.T("Choose what belongs in your Shugo. Features that are off stay out of the way."))
-			}),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				return look.Paragraph(th, th.T.Row, th.R.Fg2, i18n.Tf("%d of %d on", on, len(protocol.FeatureIDs)))(gtx)
-			}),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				return look.Flow{Gap: th.Sp.S2, LineGap: th.Sp.S2}.Layout(gtx, 2, func(gtx layout.Context, index int) layout.Dimensions {
-					button, label, value := &b.on, i18n.T("Turn all on"), true
-					if index == 1 {
-						button, label, value = &b.off, i18n.T("Turn all off"), false
-					}
-					button.Kind, button.Small, button.Label = kit.PlaqueTonal, true, label
-					if button.Clicked(gtx) {
-						patch := make(map[string]any, len(b.toggles))
-						for _, id := range protocol.FeatureIDs {
-							patch[id] = value
+				inset := layout.Inset{Left: th.Sp.S4, Right: th.Sp.S4}
+				return inset.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+					return look.Flow{Gap: th.Sp.S2, LineGap: th.Sp.S2}.Layout(gtx, 3, func(gtx layout.Context, index int) layout.Dimensions {
+						if index == 0 {
+							return look.Paragraph(th, th.T.Detail, th.R.Fg2, i18n.Tf("%d of %d on", on, len(protocol.FeatureIDs)))(gtx)
 						}
-						set(e, "features", patch)
-					}
-					return button.Layout(gtx, th.Theme)
+						button, label, value := &b.on, i18n.T("Turn all on"), true
+						if index == 2 {
+							button, label, value = &b.off, i18n.T("Turn all off"), false
+						}
+						button.Kind, button.Small, button.Label = kit.PlaqueTonal, true, label
+						if button.Clicked(gtx) {
+							patch := make(map[string]any, len(b.toggles))
+							for _, id := range protocol.FeatureIDs {
+								patch[id] = value
+							}
+							set(e, "features", patch)
+						}
+						return button.Layout(gtx, th.Theme)
+					})
 				})
 			}),
 		)
@@ -114,9 +112,9 @@ func (p *Page) featuresBlocks(gtx layout.Context, e *env.Env, blocks []layout.Wi
 		{i18n.T("Memory and Index"), 18, 20},
 		{i18n.T("Learning"), 20, 24},
 	}
-	for _, group := range groups {
-		rows := make([]look.Setting, 0, group.end-group.start)
-		for index := group.start; index < group.end; index++ {
+	for _, category := range groups {
+		rows := make([]look.Setting, 0, category.end-category.start)
+		for index := category.start; index < category.end; index++ {
 			feature := all[index]
 			rows = append(rows, look.Setting{
 				Title: feature.name, Detail: feature.detail,
@@ -131,9 +129,8 @@ func (p *Page) featuresBlocks(gtx layout.Context, e *env.Env, blocks []layout.Wi
 							button := &b.links[index]
 							button.Kind, button.Small, button.Label = kit.PlaqueQuiet, true, feature.settings
 							if button.Clicked(gtx) {
-								p.sectionBlocks(gtx, e, feature.section)
 								p.jump(feature.section)
-								p.jumpBlock = p.blocks.featureAt[feature.id]
+								p.jumpFeature = feature.id
 							}
 							return layout.Inset{Right: th.Sp.S2}.Layout(gtx, func(gtx layout.Context) layout.Dimensions { return button.Layout(gtx, th.Theme) })
 						}),
@@ -146,14 +143,12 @@ func (p *Page) featuresBlocks(gtx layout.Context, e *env.Env, blocks []layout.Wi
 				},
 			})
 		}
-		blocks = spacedBlocks(th, blocks, func(gtx layout.Context) layout.Dimensions {
-			return look.SettingsSection(gtx, th, look.Head{Title: group.title}, rows)
-		})
+		blocks = spacedBlocks(th, blocks, group(th, category.title, "", rows, nil))
 	}
 	return spacedBlocks(th, blocks, func(gtx layout.Context) layout.Dimensions {
 		b.theia.Kind, b.theia.Small, b.theia.Label = kit.PlaqueTonal, true, i18n.T("Open Theia settings")
 		if b.theia.Clicked(gtx) && e.Desktop.Launch != nil {
-			e.Desktop.Launch(desktop.LaunchRequest{Name: "ryoku-shell", Args: []string{"hub", "open", "shugo/theia-on"}, Front: image.Pt(1100, 820)}, func(err error) {
+			e.Desktop.Launch(desktop.LaunchRequest{Name: "ryoku-shell", Args: []string{"hub", "open", "rashin/theia-on"}, Front: image.Pt(1100, 820)}, func(err error) {
 				if err != nil {
 					e.Notify(err.Error())
 				}

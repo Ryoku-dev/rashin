@@ -9,11 +9,11 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
-// a turn Shugo started to keep the agent on its goal reads as a quiet step,
+// a turn Rashin started to keep the agent on its goal reads as a quiet step,
 // not as something the reader said
 func (state *viewState) layoutGoalTurn(gtx layout.Context, th *look.Theme, text string) layout.Dimensions {
 	return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
@@ -24,7 +24,7 @@ func (state *viewState) layoutGoalTurn(gtx layout.Context, th *look.Theme, text 
 }
 
 // where a goal stands when it changes: set, resumed, done, blocked, paused
-// or stopped, with the agent's summary or Shugo's reason
+// or stopped, with the agent's summary or Rashin's reason
 func (state *viewState) layoutGoalEvent(gtx layout.Context, th *look.Theme, goal protocol.Goal, key string) layout.Dimensions {
 	tone, word := goalClaim(goal)
 	// the objective itself is the message right after a goal is set, so the event names the budget

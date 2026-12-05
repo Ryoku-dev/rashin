@@ -1,8 +1,8 @@
 package teamsui
 
 import (
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // a task opens on its page in Work

@@ -8,9 +8,9 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 var projectMemoryValues = [...]string{protocol.ProjectMemoryShared, protocol.ProjectMemoryKept}
@@ -44,7 +44,7 @@ func (m *projectMemory) layout(gtx layout.Context, e *env.Env, d *settingsDialog
 		d.dialog.Dismiss(gtx)
 		e.OpenMemory(env.MemoryPlace{Filter: env.MemoryProjects, Scope: scope})
 	}
-	detail := i18n.T("Ask and sessions here use what Shugo knows about you, and what it learns here can help elsewhere.")
+	detail := i18n.T("Ask and sessions here use what Rashin knows about you, and what it learns here can help elsewhere.")
 	if projectMemoryValues[m.mode.Selected] == protocol.ProjectMemoryKept {
 		detail = i18n.T("Only this project's memories are used here, and nothing learned here leaves it.")
 	}

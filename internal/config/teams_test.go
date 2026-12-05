@@ -8,8 +8,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/Ryoku-dev/shugo/internal/paths"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/paths"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 func writeConfig(t *testing.T, text string) {

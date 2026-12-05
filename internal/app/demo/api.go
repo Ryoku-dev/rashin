@@ -5,7 +5,7 @@ import (
 	"net"
 	"strconv"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 func demoAPI(settings protocol.APISettings) protocol.APIInfo {
@@ -20,5 +20,5 @@ func (s *server) apiKey(rotate bool) protocol.APIKey {
 	if rotate {
 		s.data.apiKeys++
 	}
-	return protocol.APIKey{Key: fmt.Sprintf("shugo-demo%044d", s.data.apiKeys)}
+	return protocol.APIKey{Key: fmt.Sprintf("rashin-demo%044d", s.data.apiKeys)}
 }

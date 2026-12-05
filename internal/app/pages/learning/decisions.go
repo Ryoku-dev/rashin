@@ -9,9 +9,9 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 type decisionsSection struct {
@@ -110,7 +110,7 @@ func (s *decisionsSection) layout(gtx layout.Context, e *env.Env) layout.Dimensi
 		}
 	}
 	if len(s.banks) == 0 && s.err == "" {
-		rows = append(rows, look.Setting{Title: i18n.T("No project decisions yet"), Detail: i18n.T("Decisions Shugo learns from project work will appear here.")})
+		rows = append(rows, look.Setting{Title: i18n.T("No project decisions yet"), Detail: i18n.T("Decisions Rashin learns from project work will appear here.")})
 	}
 	return look.SettingsSlab(gtx, th, rows)
 }

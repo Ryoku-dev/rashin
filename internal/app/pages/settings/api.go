@@ -14,12 +14,12 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
-// the address and key other programs use to reach the providers through Shugo
+// the address and key other programs use to reach the providers through Rashin
 type apiPanel struct {
 	serve   kit.Toggle
 	copyURL kit.IconPlaque
@@ -47,7 +47,7 @@ func (p *Page) layoutAPI(gtx layout.Context, e *env.Env) layout.Dimensions {
 	a.update(gtx, e, settings)
 	rows := []look.Setting{{
 		Title:   i18n.T("Serve the local API"),
-		Detail:  i18n.T("Shugo keeps running in the background while this is on, so the address always answers."),
+		Detail:  i18n.T("Rashin keeps running in the background while this is on, so the address always answers."),
 		Changed: p.changed.apiEnabled,
 		Reset:   func() { set(e, "api", map[string]any{"enabled": p.defaults.API.Enabled}) },
 		Control: func(gtx layout.Context) layout.Dimensions {
@@ -70,14 +70,7 @@ func (p *Page) layoutAPI(gtx layout.Context, e *env.Env) layout.Dimensions {
 	if settings.Enabled {
 		rows = append(rows, a.rows(e, settings, info, p.defaults.API.Port, p.changed.port)...)
 	}
-	return look.Section(gtx, th, ordinal(sectionAPI), func(gtx layout.Context) layout.Dimensions {
-		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-			layout.Rigid(look.Paragraph(th, th.T.Detail, th.R.Fg2,
-				i18n.T("Other programs on this machine can use your providers through Shugo: one address and one key, in the shape of OpenAI's API."))),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return look.SettingsSlab(gtx, th, rows) }),
-		)
-	})
+	return group(th, i18n.T("Access"), i18n.T("Other programs on this machine can use your providers through Rashin: one address and one key, in the shape of OpenAI's API."), rows, nil)(gtx)
 }
 
 func apiState(info protocol.APIInfo) (string, palette.Tone) {
@@ -100,7 +93,7 @@ func (a *apiPanel) rows(e *env.Env, settings protocol.APISettings, info protocol
 	}
 	shown := a.key
 	if shown == "" {
-		shown = "shugo-" + strings.Repeat("•", 24)
+		shown = "rashin-" + strings.Repeat("•", 24)
 	}
 	reveal, revealWord := look.Icon.Show, i18n.T("Show the key")
 	if a.key != "" {
@@ -136,7 +129,7 @@ func (a *apiPanel) rows(e *env.Env, settings protocol.APISettings, info protocol
 		},
 		{
 			Title:  i18n.T("Model name"),
-			Detail: i18n.T("auto lets Shugo pick a model that is up. The other two lean towards speed or depth, and a full name from the Ask list gets that model alone."),
+			Detail: i18n.T("auto lets Rashin pick a model that is up. The other two lean towards speed or depth, and a full name from the Ask list gets that model alone."),
 			Control: func(gtx layout.Context) layout.Dimensions {
 				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 					layout.Rigid(look.TokenChip(th, protocol.RouteAuto)),

@@ -20,7 +20,7 @@ var restRoutes = []string{
 	"projects", "projects/hyperion/overview", "projects/hyperion/graph", "projects/hyperion/changes",
 	"projects/hyperion/tasks", "projects/hyperion/activity",
 	"index",
-	"settings/shugo", "settings/providers", "settings/api", "settings/ask", "settings/agents", "settings/index", "settings/appearance",
+	"settings/rashin", "settings/providers", "settings/api", "settings/ask", "settings/agents", "settings/index", "settings/appearance",
 	"memory", "memory/suggested", "memory/replaced", "settings/memory",
 	"learning", "learning/skills", "learning/decisions", "learning/rules", "learning/reports",
 }

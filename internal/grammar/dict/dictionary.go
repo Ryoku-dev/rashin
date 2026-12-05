@@ -2,7 +2,7 @@ package dict
 
 import (
 	_ "embed"
-	"github.com/Ryoku-dev/shugo/internal/grammar/text"
+	"github.com/Ryoku-dev/rashin/internal/grammar/text"
 	"sort"
 	"sync"
 )

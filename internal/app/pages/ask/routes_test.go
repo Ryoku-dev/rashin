@@ -10,13 +10,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Ryoku-dev/shugo/internal/app/chat"
-	"github.com/Ryoku-dev/shugo/internal/app/conn"
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/client"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/chat"
+	"github.com/Ryoku-dev/rashin/internal/app/conn"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/client"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 type askCalls struct {
@@ -81,7 +81,7 @@ func askedWith(t *testing.T, route string) ([]string, []string) {
 	if err := os.Chmod(dir, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	socket := filepath.Join(dir, "shugod.sock")
+	socket := filepath.Join(dir, "rashind.sock")
 	listener, err := net.Listen("unix", socket)
 	if err != nil {
 		t.Fatal(err)

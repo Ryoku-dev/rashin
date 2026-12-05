@@ -10,9 +10,9 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // ForgetAll is the typed confirm that forgets everything, or one scope.
@@ -84,7 +84,7 @@ func forgetWords(status protocol.MemoryStatus, scope string, settings protocol.M
 			}
 		}
 		title = i18n.T("Forget everything?")
-		body = i18n.Tf("This forgets all %s memories: %s about you, %s in %s projects and %s in %s teams, with their earlier versions, suggestions and the summaries Shugo kept of conversations. It can't be undone. The conversations themselves stay; turn off Learn from conversations too if Shugo shouldn't learn from them again.",
+		body = i18n.Tf("This forgets all %s memories: %s about you, %s in %s projects and %s in %s teams, with their earlier versions, suggestions and the summaries Rashin kept of conversations. It can't be undone. The conversations themselves stay; turn off Learn from conversations too if Rashin shouldn't learn from them again.",
 			look.Count(counts.All), look.Count(counts.You), look.Count(counts.Projects), look.Count(projects), look.Count(counts.Teams), look.Count(teams))
 	}
 	if settings.Engine != protocol.MemoryBuiltin && settings.Engine != "" {
@@ -112,7 +112,7 @@ func EngineName(engine string) string {
 	return i18n.T("Built in")
 }
 
-// the request Shugo hands the reader for the other assistant; original wording
+// the request Rashin hands the reader for the other assistant; original wording
 func importRequest() string {
 	return i18n.T("List every fact you remember about me and every instruction I gave you about how to answer. Put each on its own line with the date you learned it, if you know it. Use my own words where you can, and leave nothing out.")
 }
@@ -213,7 +213,7 @@ func (d *Import) Layout(gtx layout.Context, e *env.Env) bool {
 		}
 		children = append(children,
 			gap(),
-			step(i18n.T("3. Shugo splits it into separate memories for you to check. Nothing is used until you keep it.")),
+			step(i18n.T("3. Rashin splits it into separate memories for you to check. Nothing is used until you keep it.")),
 			gap(),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 				gtx.Constraints.Max.X = min(gtx.Constraints.Max.X, gtx.Dp(look.SettingsControl))

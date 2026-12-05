@@ -20,10 +20,12 @@ import (
 
 // Dialog is a protected, deferred decision surface.
 type Dialog struct {
-	Open    bool
-	Width   unit.Dp
-	Opener  any
-	Preview State
+	Open  bool
+	Width unit.Dp
+	// EdgeToEdge lets a multi-pane dialog own its insets without losing modal focus and dismissal.
+	EdgeToEdge bool
+	Opener     any
+	Preview    State
 
 	scrimTag, blockerTag int
 	enter                anim.Tween
@@ -111,6 +113,9 @@ func (d *Dialog) Layout(gtx layout.Context, th *theme.Theme, title string, body 
 	}
 	width := min(gtx.Dp(dialogWidth), max(0, window.X-2*margin))
 	padding := gtx.Dp(tokens.SizeDialogPadding)
+	if d.EdgeToEdge {
+		padding = 0
+	}
 	innerWidth := max(0, width-2*padding)
 	maxInnerHeight := max(0, window.Y-2*margin-2*padding)
 
@@ -189,22 +194,43 @@ func (d *Dialog) Layout(gtx layout.Context, th *theme.Theme, title string, body 
 	if d.Preview != StateRest {
 		overlayBounds = image.Rectangle{Max: window}
 	}
-	catcher := clip.Rect(overlayBounds).Push(gtx.Ops)
-	if d.Open {
-		event.Op(gtx.Ops, &d.scrimTag)
+	if d.Open && d.EdgeToEdge {
+		// Keep the backdrop's input area outside the dialog, not behind its controls.
+		areas := [...]image.Rectangle{
+			image.Rect(0, 0, window.X, max(0, y)),
+			image.Rect(0, min(window.Y, y+height), window.X, window.Y),
+			image.Rect(0, max(0, y), x, min(window.Y, y+height)),
+			image.Rect(x+width, max(0, y), window.X, min(window.Y, y+height)),
+		}
+		for _, bounds := range areas {
+			catcher := clip.Rect(bounds).Push(gtx.Ops)
+			event.Op(gtx.Ops, &d.scrimTag)
+			catcher.Pop()
+		}
 	} else {
-		event.Op(gtx.Ops, &d.blockerTag)
+		catcher := clip.Rect(overlayBounds).Push(gtx.Ops)
+		if d.Open {
+			event.Op(gtx.Ops, &d.scrimTag)
+		} else {
+			event.Op(gtx.Ops, &d.blockerTag)
+		}
+		catcher.Pop()
 	}
-	catcher.Pop()
 	FillCut(gtx.Ops, overlayBounds, 0, palette.SRGBAlpha(th.R.Scrim, th.R.Ground, 1))
 	offset := op.Offset(image.Pt(x, y)).Push(gtx.Ops)
 	bounds := image.Rect(0, 0, width, height)
 	cut := gtx.Dp(th.Cut.Large)
 	Fill(gtx, th, bounds, cut, th.R.Stone4)
+	if d.EdgeToEdge {
+		contentClip := clip.Outline{Path: Shape(gtx, th, bounds, cut, cut, cut, cut)}.Op().Push(gtx.Ops)
+		insideCall.Add(gtx.Ops)
+		contentClip.Pop()
+	} else {
+		contentOffset := op.Offset(image.Pt(padding, padding)).Push(gtx.Ops)
+		insideCall.Add(gtx.Ops)
+		contentOffset.Pop()
+	}
 	Stroke(gtx, th, bounds, cut, max(1, gtx.Dp(tokens.SizeHairline)), th.R.Vein)
-	contentOffset := op.Offset(image.Pt(padding, padding)).Push(gtx.Ops)
-	insideCall.Add(gtx.Ops)
-	contentOffset.Pop()
 	offset.Pop()
 	opacity.Pop()
 	presentOverlay(gtx, overlay.Stop(), d.Preview != StateRest, window)

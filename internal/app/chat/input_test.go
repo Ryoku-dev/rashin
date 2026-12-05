@@ -18,8 +18,8 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 type chatFrame struct {
@@ -382,8 +382,8 @@ func TestEnterAndEscapeAnswerOnlyFromAnEmptyComposer(t *testing.T) {
 
 func TestQuotingKeepsWhatIsAlreadyWrittenAndLeavesRoomToAnswer(t *testing.T) {
 	var composer Composer
-	composer.Quote("shugo api on\nprints the address")
-	if text := composer.state.editor.Text(); text != "> shugo api on\n> prints the address\n\n" {
+	composer.Quote("rashin api on\nprints the address")
+	if text := composer.state.editor.Text(); text != "> rashin api on\n> prints the address\n\n" {
 		t.Fatalf("a quotation went into an empty field as %q", text)
 	}
 	composer.SetText("About the port:")

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 func TestLocalModelCardNamesWholeDownloadAndCapabilities(t *testing.T) {
@@ -150,7 +150,7 @@ func TestOverrideWordsSayAutomaticOrWhatWasSet(t *testing.T) {
 	}
 }
 
-// the chips a file carries before download: the pick, how it fits, then what stops Shugo using it
+// the chips a file carries before download: the pick, how it fits, then what stops Rashin using it
 func TestFileChipsGiveTheVerdictBeforeDownload(t *testing.T) {
 	words := func(file protocol.LocalFile, recommended bool) []string {
 		var got []string
@@ -168,8 +168,8 @@ func TestFileChipsGiveTheVerdictBeforeDownload(t *testing.T) {
 		t.Fatalf("a verdict carried only by the plan is lost: %q", got)
 	}
 	tiny := protocol.LocalFile{Name: "tiny.gguf", Context: 512, Verdict: protocol.LocalVerdictUnsuitable}
-	if got := words(tiny, false); !reflect.DeepEqual(got, []string{"Unsuitable for Shugo's everyday tasks", "No tool calling", "Context too small"}) {
-		t.Fatalf("a model Shugo cannot use reads %q", got)
+	if got := words(tiny, false); !reflect.DeepEqual(got, []string{"Unsuitable for Rashin's everyday tasks", "No tool calling", "Context too small"}) {
+		t.Fatalf("a model Rashin cannot use reads %q", got)
 	}
 	if _, tone := verdictWords(tiny.Verdict); tone != palette.Failed {
 		t.Fatalf("unsuitable model needs a red warning, got %v", tone)
@@ -178,7 +178,7 @@ func TestFileChipsGiveTheVerdictBeforeDownload(t *testing.T) {
 		protocol.LocalVerdictShared:     "Fits in shared graphics memory",
 		protocol.LocalVerdictSplit:      "Split between graphics card and memory; slower",
 		protocol.LocalVerdictTooBig:     "Too big for this computer",
-		protocol.LocalVerdictUnsuitable: "Unsuitable for Shugo's everyday tasks",
+		protocol.LocalVerdictUnsuitable: "Unsuitable for Rashin's everyday tasks",
 	} {
 		if got, _ := verdictWords(verdict); got != want {
 			t.Errorf("verdict %q reads %q, want %q", verdict, got, want)

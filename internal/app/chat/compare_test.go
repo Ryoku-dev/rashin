@@ -5,8 +5,8 @@ import (
 	"image"
 	"testing"
 
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 func comparisonTranscript(t *testing.T, id, answer string, finished bool) *Model {

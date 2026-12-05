@@ -6,10 +6,10 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // what a conversation does with memory, picked before it starts and only narrowed after
@@ -34,13 +34,13 @@ func memoryValues(temporary bool) []string {
 func memoryOptions(temporary bool) []look.SelectOption {
 	if temporary {
 		return []look.SelectOption{
-			{Label: i18n.T("Use only"), Detail: i18n.T("Answers may draw on what Shugo knows about you.")},
-			{Label: i18n.T("No memory"), Detail: i18n.T("Answers draw on nothing Shugo remembers.")},
+			{Label: i18n.T("Use only"), Detail: i18n.T("Answers may draw on what Rashin knows about you.")},
+			{Label: i18n.T("No memory"), Detail: i18n.T("Answers draw on nothing Rashin remembers.")},
 		}
 	}
 	return []look.SelectOption{
-		{Label: i18n.T("Remember"), Detail: i18n.T("Answers draw on memory, and Shugo learns from this conversation.")},
-		{Label: i18n.T("Use only"), Detail: i18n.T("Answers draw on memory. Shugo learns nothing from it.")},
+		{Label: i18n.T("Remember"), Detail: i18n.T("Answers draw on memory, and Rashin learns from this conversation.")},
+		{Label: i18n.T("Use only"), Detail: i18n.T("Answers draw on memory. Rashin learns nothing from it.")},
 		{Label: i18n.T("No memory"), Detail: i18n.T("Neither draws on memory nor teaches it. It stays in your history.")},
 	}
 }
@@ -140,9 +140,9 @@ func (card *firstRun) layout(gtx layout.Context, e *env.Env) layout.Dimensions {
 	return kit.SlabRows(gtx, th.Theme,
 		func(gtx layout.Context) layout.Dimensions {
 			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-				layout.Rigid(kit.Text(th.Theme, th.T.Title, th.R.Fg, i18n.T("Shugo can remember"))),
+				layout.Rigid(kit.Text(th.Theme, th.T.Title, th.R.Fg, i18n.T("Rashin can remember"))),
 				layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout),
-				layout.Rigid(paragraph(i18n.T("When a conversation goes quiet, Shugo keeps what will help next time: what you told it about yourself, your projects and how you like answers. Asking about something doesn't make it about you."))),
+				layout.Rigid(paragraph(i18n.T("When a conversation goes quiet, Rashin keeps what will help next time: what you told it about yourself, your projects and how you like answers. Asking about something doesn't make it about you."))),
 				layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout),
 				layout.Rigid(paragraph(i18n.T("It never keeps passwords, keys or tokens, and leaves out health, beliefs and money unless you say otherwise. It doesn't learn from command output, files or web pages."))),
 				layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout),
@@ -169,7 +169,7 @@ func answerFirstRun(e *env.Env, on bool) {
 			return
 		}
 		if on {
-			e.Notify(i18n.T("Memory is on. Shugo starts with your next conversation."))
+			e.Notify(i18n.T("Memory is on. Rashin starts with your next conversation."))
 		}
 	})
 }

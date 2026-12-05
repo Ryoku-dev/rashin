@@ -3,9 +3,9 @@ package env
 import (
 	"testing"
 
-	"github.com/Ryoku-dev/shugo/internal/app/chat"
-	"github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/chat"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // A frame that brought nothing new to the transcript looks through none of

@@ -1,13 +1,13 @@
-# Shugo wire protocol
+# Rashin wire protocol
 
-`shugod` listens on `$XDG_RUNTIME_DIR/shugo/shugo.sock` (override with
-`SHUGO_SOCKET`). The transport is a Unix stream socket carrying compact JSON,
+`rashind` listens on `$XDG_RUNTIME_DIR/rashin/rashin.sock` (override with
+`RASHIN_SOCKET`). The transport is a Unix stream socket carrying compact JSON,
 one object per line, at most 16 MiB a line. Go types for every shape below are
 in this package; `methods.go` is the registry the daemon dispatches from.
 
 ```
 request   {"id": 1, "method": "hello", "params": {"client": "bar", "version": 1}}
-response  {"id": 1, "result": {"daemon": "shugod", "version": "2.0.0", "protocol": 1, "enabled": true}}
+response  {"id": 1, "result": {"daemon": "rashind", "version": "2.0.0", "protocol": 1, "enabled": true}}
 error     {"id": 2, "error": {"code": "not_found", "message": "No session ask-20261109-233200-a1f3."}}
 event     {"event": "session.event", "data": {"session": "ask-...", "seq": 4, "ts": "...", "kind": "text", "data": {"message": "m1", "delta": "Hello"}}}
 ```
@@ -20,7 +20,7 @@ event     {"event": "session.event", "data": {"session": "ask-...", "seq": 4, "t
   `disabled`, `unsupported`, `forbidden`, `internal`, `no_vision`, `local_only`.
   Messages are sentences for people.
 - `forbidden` refuses an app-only method to any connection not opened by the
-  Shugo app binary (`shugo` beside the daemon, or `/usr/bin/shugo`,
+  Rashin app binary (`rashin` beside the daemon, or `/usr/bin/rashin`,
   read from the peer's `/proc/<pid>/exe`). App-only are: a Teams or vault
   method that only the user may call (`teams.UserOnly`), `models.probe`,
   `local.devices`, `local.download`, `local.cancel`, `local.remove`, `local.add`,
@@ -34,14 +34,14 @@ event     {"event": "session.event", "data": {"session": "ask-...", "seq": 4, "t
   methods on a team task's session (`session.permission`, `set_model`,
   `set_mode`, `set_option`, `prompt`, `queue`, `unqueue`, `steer`, `goal`,
   `cancel`, `stop`, `rename`, `delete`, `handoff`, `fork`, `revert_turn`).
-- Every session runs on Shugo's own engine: a model (a route or
+- Every session runs on Rashin's own engine: a model (a route or
   `provider/model`) and its options, no external harness. A team task's
   session runs every file and shell tool in one tool host child inside a
   bubblewrap sandbox; its model calls, keys, team tools and memory stay in
   the daemon, and its team tools (`teams.agent_*`) are called in-process.
   The sandbox reaches the daemon on a socket of its own,
-  `$XDG_RUNTIME_DIR/shugo/agents/<session>/shugo.sock`, seen at the main
-  socket's path, so `shugo search` and the like work in its shell. A
+  `$XDG_RUNTIME_DIR/rashin/agents/<session>/rashin.sock`, seen at the main
+  socket's path, so `rashin search` and the like work in its shell. A
   connection there may call only the index methods that read; everything
   else is `forbidden`.
 - Optional app features live in `Settings.features`, keyed by `FeatureIDs`.
@@ -227,7 +227,7 @@ Who may call the Teams and vault methods (`internal/teams/authority.go`,
   `teams.spend`, `vault.info` and `vault.events`. None of them returns a
   credential value, and what they show is redacted before it is recorded.
 - Every other `teams.*` and `vault.*` method is the user's and is served only
-  to the Shugo app. A method added later is the user's until it is listed as
+  to the Rashin app. A method added later is the user's until it is listed as
   readable.
 - The `teams.agent_*` methods are the team tools of a team task's agent,
   called in-process by the engine, and each carries an `AgentRef` (session
@@ -257,12 +257,12 @@ Fields of the Teams shapes that clients and agents rely on:
 - `Settings.agent` carries `model` (a route or `provider/model`, default
   `auto`), `options`, `plan` (Plan first for new Agent sessions),
   `approvals` and `idleStopMinutes`. `Settings.providers.models` configures
-  Shugo's own llama.cpp: `binary` (an absolute path; empty uses the
+  Rashin's own llama.cpp: `binary` (an absolute path; empty uses the
   managed runtime, then `llama-server` on PATH), `idleMinutes` (1 to 120,
   default 5), `device`, `light` (the model for light work) and
   `remoteFirst` (false keeps models on this computer first in Auto, Fast and
   Smart). `providers.local` holds addresses for `llamacpp` and
-  `ollama-local` only; `shugo-models` has none.
+  `ollama-local` only; `rashin-models` has none.
 
 ## Events
 
@@ -309,7 +309,7 @@ Issue offsets are UTF-16 units, including for text with emoji. Categories in
 Add and remove accept `{word:"..."}` and return the updated dictionary.
 Words keep their typed casing, are deduplicated case-insensitively with the
 newest spelling kept, and are accepted in every English dialect. Up to 5,000
-words are saved privately in `words.txt` in Shugo's data directory.
+words are saved privately in `words.txt` in Rashin's data directory.
 These writing methods are open to bar, CLI and Hub.
 
 `glance` takes `session`, `mode`, `question`, `text`, `images`, `language`,
@@ -329,7 +329,7 @@ route produces `no_vision` with the provider guidance.
 
 Model events also carry `local` and `engine`, so a capture can show where its
 answer came from. Keeping a temporary session with `session.fork` copies its
-runtime-directory images into Shugo's data directory before keeping the log.
+runtime-directory images into Rashin's data directory before keeping the log.
 Oversized images are downscaled below 8 MiB without changing their shape.
 
 An Agent session reports its `model`, `mode` and `options` when it is created,
@@ -338,7 +338,7 @@ model's knobs (`effort` on a model with reasoning) plus `plan`, Plan first,
 which keeps it on read-only tools and a todo list until the user approves the
 plan. A session made before the native engine keeps its log; its next prompt
 starts a fresh engine transcript and says so in a `notice`. The subscribe
-`Snapshot` carries `local`, Shugo's own models and runtime.
+`Snapshot` carries `local`, Rashin's own models and runtime.
 
 | Kind | Data type |
 |---|---|

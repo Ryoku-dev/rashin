@@ -9,7 +9,7 @@ import (
 	"math/bits"
 	"unicode"
 
-	"github.com/Ryoku-dev/shugo/internal/grammar/text"
+	"github.com/Ryoku-dev/rashin/internal/grammar/text"
 )
 
 // CanonicalWordId identifies a word with its canonical casing.

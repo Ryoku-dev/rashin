@@ -1,8 +1,8 @@
 package rules
 
 import (
-	"github.com/Ryoku-dev/shugo/internal/grammar/dict"
-	"github.com/Ryoku-dev/shugo/internal/grammar/linttest"
+	"github.com/Ryoku-dev/rashin/internal/grammar/dict"
+	"github.com/Ryoku-dev/rashin/internal/grammar/linttest"
 	"testing"
 )
 
@@ -15,7 +15,7 @@ func TestHaveTakeALook_CorrectTakeALook(t *testing.T) {
 }
 
 func TestHaveTakeALook_CorrectHaveALook(t *testing.T) {
-	linttest.AssertSuggestionResult(t, "Have a look at this question cshugog histoire using init-state and ref.", NewHaveTakeALook(dict.American), "Take a look at this question cshugog histoire using init-state and ref.")
+	linttest.AssertSuggestionResult(t, "Have a look at this question crashing histoire using init-state and ref.", NewHaveTakeALook(dict.American), "Take a look at this question crashing histoire using init-state and ref.")
 }
 
 func TestHaveTakeALook_CorrectTakenALook(t *testing.T) {

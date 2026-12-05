@@ -2,10 +2,10 @@ package doc
 
 import (
 	"encoding/json"
+	"github.com/Ryoku-dev/rashin/internal/grammar/pos"
+	"github.com/Ryoku-dev/rashin/internal/grammar/text"
 	"os"
 	"reflect"
-	"github.com/Ryoku-dev/shugo/internal/grammar/pos"
-	"github.com/Ryoku-dev/shugo/internal/grammar/text"
 	"testing"
 )
 

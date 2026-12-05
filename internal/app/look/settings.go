@@ -1,13 +1,16 @@
 package look
 
 import (
+	"image"
 	"time"
 
 	"gioui.org/layout"
 	"gioui.org/op"
+	"gioui.org/op/clip"
 	"gioui.org/unit"
 
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
+	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 )
 
 const (
@@ -33,6 +36,20 @@ type Setting struct {
 	Highlight float32
 }
 
+const settingsPageKey = "rashin.settingsPage"
+
+// SettingsPageContext gives preference groups their edge-to-edge rows without
+// changing settings-style cards used in the rest of the workspace.
+func SettingsPageContext(gtx layout.Context) layout.Context {
+	values := make(map[string]any, len(gtx.Values)+1)
+	for k, v := range gtx.Values {
+		values[k] = v
+	}
+	values[settingsPageKey] = true
+	gtx.Values = values
+	return gtx
+}
+
 func SettingsSection(gtx layout.Context, th *Theme, head Head, rows []Setting) layout.Dimensions {
 	return Section(gtx, th, head, func(gtx layout.Context) layout.Dimensions {
 		return settingsSlab(gtx, th, head.Title, rows)
@@ -40,7 +57,67 @@ func SettingsSection(gtx layout.Context, th *Theme, head Head, rows []Setting) l
 }
 
 func SettingsSlab(gtx layout.Context, th *Theme, rows []Setting) layout.Dimensions {
+	if gtx.Values[settingsPageKey] != nil {
+		return settingsPageGroup(gtx, th, "", rows, nil)
+	}
 	return settingsSlab(gtx, th, "", rows)
+}
+
+// SettingsGroupFooter puts a disclosure or secondary action after a group's settings.
+func SettingsGroupFooter(gtx layout.Context, th *Theme, title string, rows []Setting, footer layout.Widget) layout.Dimensions {
+	return settingsPageGroup(gtx, th, title, rows, footer)
+}
+
+func settingsPageGroup(gtx layout.Context, th *Theme, title string, rows []Setting, footer layout.Widget) layout.Dimensions {
+	width, y := gtx.Constraints.Max.X, 0
+	record := op.Record(gtx.Ops)
+	for index, setting := range rows {
+		if index > 0 {
+			y += settingsDivider(gtx, th, width, y)
+		}
+		offset := op.Offset(image.Pt(0, y)).Push(gtx.Ops)
+		rowGTX := gtx
+		rowGTX.Constraints.Min = image.Pt(width, 0)
+		if setting.Control != nil && width < gtx.Dp(512) && setting.Detail != "" {
+			setting.Below = true
+		}
+		state := settingFor(gtx, title, setting.Title)
+		dims := layout.Inset{Left: th.Sp.S4, Right: th.Sp.S4, Top: th.Sp.S2, Bottom: th.Sp.S2}.Layout(rowGTX, func(gtx layout.Context) layout.Dimensions {
+			return layoutSetting(gtx, th, state, setting, true)
+		})
+		offset.Pop()
+		y += dims.Size.Y
+	}
+	if footer != nil {
+		if len(rows) > 0 {
+			y += settingsDivider(gtx, th, width, y)
+		}
+		offset := op.Offset(image.Pt(0, y)).Push(gtx.Ops)
+		gtx.Constraints.Min = image.Pt(width, 0)
+		y += footer(gtx).Size.Y
+		offset.Pop()
+	}
+	call := record.Stop()
+	size := image.Pt(width, y)
+	bounds := image.Rectangle{Max: size}
+	cut := gtx.Dp(th.Cut.Mid)
+	planes := th.Planes()
+	fill := planes.Card
+	if fill == th.R.Slab {
+		fill = th.R.Stone3
+	}
+	kit.Fill(gtx, th.Theme, bounds, cut, fill)
+	groupClip := clip.Outline{Path: kit.Shape(gtx, th.Theme, bounds, cut, cut, cut, cut)}.Op().Push(gtx.Ops)
+	call.Add(gtx.Ops)
+	groupClip.Pop()
+	kit.Stroke(gtx, th.Theme, bounds, cut, max(1, gtx.Dp(1)), palette.WithAlpha(th.R.Vein, .8))
+	return layout.Dimensions{Size: size}
+}
+
+func settingsDivider(gtx layout.Context, th *Theme, width, y int) int {
+	hairline := max(1, gtx.Dp(1))
+	FillRect(gtx, image.Rect(0, y, width, y+hairline), palette.WithAlpha(th.R.Vein, .65))
+	return hairline
 }
 
 func settingsSlab(gtx layout.Context, th *Theme, head string, rows []Setting) layout.Dimensions {

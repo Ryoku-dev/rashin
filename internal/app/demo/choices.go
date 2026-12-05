@@ -5,7 +5,7 @@ import (
 	"maps"
 	"time"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // appends one event to a session and tells the client, as the daemon does for anything a runner emits

@@ -1,9 +1,9 @@
 package doc
 
 import (
+	"github.com/Ryoku-dev/rashin/internal/grammar/dict"
+	"github.com/Ryoku-dev/rashin/internal/grammar/text"
 	"regexp"
-	"github.com/Ryoku-dev/shugo/internal/grammar/dict"
-	"github.com/Ryoku-dev/shugo/internal/grammar/text"
 	"slices"
 	"sort"
 )

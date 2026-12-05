@@ -13,8 +13,8 @@ import (
 	"gioui.org/io/pointer"
 	"gioui.org/io/semantic"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 func (s *stage) memoryPlace() env.MemoryPlace {
@@ -48,7 +48,7 @@ func TestTheMemoryPageOpensFromSettingsAndFilters(t *testing.T) {
 		t.Fatalf("the Memory page has no Add memory: %v", stage.names())
 	}
 	if _, ok := stage.named("Uses fish as their login shell"); !ok {
-		t.Fatalf("All does not list what Shugo remembers about you: %v", stage.names())
+		t.Fatalf("All does not list what Rashin remembers about you: %v", stage.names())
 	}
 	stage.click("Suggested")
 	stage.await("the Suggested filter", func() bool { return stage.memoryPlace().Filter == env.MemorySuggested })

@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // a team an agent proposed is read and made from its Inbox card, and the credential it needs is asked for there next

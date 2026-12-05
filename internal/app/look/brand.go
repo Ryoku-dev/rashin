@@ -24,7 +24,7 @@ const (
 
 var sealBox = f32.Pt(256, 256)
 
-func ShugoSeal(th *Theme, size unit.Dp) layout.Widget {
+func RashinSeal(th *Theme, size unit.Dp) layout.Widget {
 	return func(gtx layout.Context) layout.Dimensions {
 		pixels := max(0, gtx.Dp(size))
 		box := image.Pt(pixels, pixels)
@@ -35,7 +35,7 @@ func ShugoSeal(th *Theme, size unit.Dp) layout.Widget {
 	}
 }
 
-func ShugoMark(size unit.Dp, ink color.NRGBA) layout.Widget {
+func RashinMark(size unit.Dp, ink color.NRGBA) layout.Widget {
 	return func(gtx layout.Context) layout.Dimensions {
 		pixels := max(0, gtx.Dp(size))
 		box := image.Pt(pixels, pixels)

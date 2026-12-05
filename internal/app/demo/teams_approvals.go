@@ -7,7 +7,7 @@ import (
 
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // answers an approval: runs what it would run, records the answer, and lets the task go on with what its agent would read

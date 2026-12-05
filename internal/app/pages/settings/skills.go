@@ -13,22 +13,21 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/chat"
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/app/pages/memoryui"
-	"github.com/Ryoku-dev/shugo/internal/app/pages/skillsui"
-	"github.com/Ryoku-dev/shugo/internal/paths"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/chat"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/pages/skillsui"
+	"github.com/Ryoku-dev/rashin/internal/paths"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
-// each set saves as its toggle flips; a skill's SKILL.md is read in the side panel
+// Each set saves as its toggle flips; skill details open above Settings.
 type skillsPanel struct {
 	list   skillsui.List
 	folder kit.Plaque
 	sets   map[string]*skillSetControls
 
-	sheet memoryui.Sheet
+	dialog kit.Dialog
 	// the skill the sheet shows and what the daemon handed back for it
 	open    protocol.Skill
 	setName string
@@ -77,7 +76,7 @@ func (p *Page) skillsBlocks(gtx layout.Context, e *env.Env, blocks []layout.Widg
 	case k.list.Problem() != "":
 		children = append(children,
 			layout.Rigid(layout.Spacer{Height: th.Sp.S4}.Layout),
-			layout.Rigid(look.Paragraph(th, th.T.Detail, th.R.Jasper, i18n.Tf("Shugo could not list its skills: %s", k.list.Problem()))),
+			layout.Rigid(look.Paragraph(th, th.T.Detail, th.R.Jasper, i18n.Tf("Rashin could not list its skills: %s", k.list.Problem()))),
 		)
 	case !ready:
 		children = append(children,
@@ -95,14 +94,10 @@ func (p *Page) skillsBlocks(gtx layout.Context, e *env.Env, blocks []layout.Widg
 }
 
 func (k *skillsPanel) layoutTitle(gtx layout.Context, th *look.Theme, root string) layout.Dimensions {
-	proof := i18n.T("Every model Shugo runs gets the sets that are on: Ask, agent sessions and teams.")
+	proof := i18n.T("Every model Rashin runs gets the sets that are on: Ask, agent sessions and teams.")
 	k.folder.Kind, k.folder.Small, k.folder.Label = kit.PlaqueTonal, true, i18n.T("Show in files")
 	words := func(gtx layout.Context) layout.Dimensions {
-		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-			layout.Rigid(look.SectionHead(th, ordinal(sectionSkills))),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout),
-			layout.Rigid(look.Paragraph(th, th.T.Proof, th.R.Fg2, proof)),
-		)
+		return groupHead(th, i18n.T("Skill sets"), proof)(gtx)
 	}
 	if root == "" {
 		return words(gtx)
@@ -137,7 +132,7 @@ func (k *skillsPanel) layoutSet(gtx layout.Context, e *env.Env, settings protoco
 		return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
 				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-					layout.Rigid(look.SectionHead(th, look.Head{Title: group.Name})),
+					layout.Rigid(groupHead(th, group.Name, "")),
 					layout.Rigid(layout.Spacer{Height: th.Sp.S1}.Layout),
 					layout.Rigid(look.Paragraph(th, th.T.Detail, th.R.Fg2, byline)),
 				)
@@ -174,7 +169,7 @@ func (k *skillsPanel) layoutSet(gtx layout.Context, e *env.Env, settings protoco
 				if row.click.Clicked(gtx) {
 					k.openSkill(e, skill, group.Name)
 				}
-				return row.layout(gtx, th, skill, k.sheet.IsOpen() && k.open.ID == skill.ID)
+				return row.layout(gtx, th, skill, k.dialog.Open && k.open.ID == skill.ID)
 			})
 		}),
 	)
@@ -292,12 +287,9 @@ func (row *skillRow) layout(gtx layout.Context, th *look.Theme, skill protocol.S
 	return layout.Dimensions{Size: size}
 }
 
-// a sheet the user shut by its scrim is still marked open, so it is closed first and opens the panel again
 func (k *skillsPanel) openSkill(e *env.Env, skill protocol.Skill, setName string) {
-	if k.sheet.IsOpen() && !e.PanelOpen {
-		k.sheet.Close(e)
-	}
-	k.sheet.Open(e)
+	k.dialog.Open = true
+	k.dialog.Width = 720
 	if k.open.ID == skill.ID && (k.content != nil || k.problem != "") {
 		return
 	}
@@ -317,10 +309,11 @@ func (k *skillsPanel) openSkill(e *env.Env, skill protocol.Skill, setName string
 	})
 }
 
-func (p *Page) HasPanel(*env.Env) bool { return p.skills.sheet.IsOpen() }
-
-func (p *Page) Panel(gtx layout.Context, e *env.Env) layout.Dimensions {
-	return p.skills.layoutSheet(gtx, e)
+func (k *skillsPanel) detail(e *env.Env) layout.Widget {
+	return func(gtx layout.Context) layout.Dimensions {
+		gtx.Constraints.Min.Y = min(gtx.Constraints.Max.Y, gtx.Dp(400))
+		return k.layoutSheet(gtx, e)
+	}
 }
 
 func (k *skillsPanel) layoutSheet(gtx layout.Context, e *env.Env) layout.Dimensions {
@@ -328,7 +321,7 @@ func (k *skillsPanel) layoutSheet(gtx layout.Context, e *env.Env) layout.Dimensi
 	skill := k.open
 	k.close.Kind, k.close.Small, k.close.Label = kit.PlaqueQuiet, true, i18n.T("Close")
 	if k.close.Clicked(gtx) {
-		k.sheet.Close(e)
+		k.dialog.Dismiss(gtx)
 	}
 	proof := i18n.Tf("From %s. Models reach for it when the work fits.", k.setName)
 	if skill.Manual {
@@ -365,7 +358,7 @@ func (k *skillsPanel) layoutText(gtx layout.Context, e *env.Env) layout.Dimensio
 	th := e.Theme
 	switch {
 	case k.problem != "":
-		return look.Paragraph(th, th.T.Detail, th.R.Jasper, i18n.Tf("Shugo could not read this skill: %s", k.problem))(gtx)
+		return look.Paragraph(th, th.T.Detail, th.R.Jasper, i18n.Tf("Rashin could not read this skill: %s", k.problem))(gtx)
 	case k.content == nil:
 		return look.SkeletonRows(gtx, th, 6, false)
 	}

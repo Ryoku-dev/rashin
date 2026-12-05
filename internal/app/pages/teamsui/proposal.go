@@ -10,10 +10,10 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // a proposed team is read in full before it is made, since creating it grants what it may do and starts its asking
@@ -80,7 +80,7 @@ func (c *NeedCards) proposalField(gtx layout.Context, e *env.Env, snapshot state
 	return children
 }
 
-// where a session lives in Shugo mode
+// where a session lives in Rashin mode
 func sessionTab(info protocol.SessionInfo) string {
 	if info.Kind == protocol.KindAsk {
 		return protocol.TabAsk
@@ -114,7 +114,7 @@ func proposalPowers(th *look.Theme, snapshot state.Snapshot, team protocol.TeamC
 
 // the reason in the proposer's words, then the conversation it came from, which opens where it lives
 func layoutProposer(gtx layout.Context, th *look.Theme, snapshot state.Snapshot, card *needCard, session, reason string) layout.Dimensions {
-	from := layout.Rigid(kit.Text(th.Theme, th.T.Caption, th.R.Fg3, i18n.T("Proposed with the shugo command")))
+	from := layout.Rigid(kit.Text(th.Theme, th.T.Caption, th.R.Fg3, i18n.T("Proposed with the rashin command")))
 	if info, ok := snapshot.Sessions[session]; ok {
 		from = layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Baseline}.Layout(gtx,

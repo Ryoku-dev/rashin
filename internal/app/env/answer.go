@@ -3,7 +3,7 @@ package env
 import (
 	"gioui.org/layout"
 
-	"github.com/Ryoku-dev/shugo/internal/app/chat"
+	"github.com/Ryoku-dev/rashin/internal/app/chat"
 )
 
 // a key the transcript will not take as an answer is dropped, everything else passes through

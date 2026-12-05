@@ -9,11 +9,11 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/app/pages/teamsui"
-	"github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/pages/teamsui"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // what every team shares, each team's own settings live on its page; toggles and selects save as they change, numbers and text wait for their group's save
@@ -71,10 +71,7 @@ func (p *Page) teamsBlocks(gtx layout.Context, e *env.Env, blocks []layout.Widge
 	t := &p.teams
 	t.fill(snapshot.Settings.Teams)
 	running := t.runningGroup(e, snapshot.Settings.Teams, p.defaults.Teams, p.changed)
-	title := func(gtx layout.Context) layout.Dimensions {
-		return look.Section(gtx, th, ordinal(sectionTeams), running)
-	}
-	return spacedBlocks(th, append(blocks, title),
+	return spacedBlocks(th, append(blocks, running),
 		t.defaultsGroup(e, snapshot, p.defaults.Teams.Defaults, p.changed),
 		t.askingGroup(e, snapshot.Settings.Teams),
 		t.sandboxGroup(e, snapshot),
@@ -166,12 +163,12 @@ func (t *teamsPanel) runningGroup(e *env.Env, settings, stock protocol.TeamsSett
 			Control: func(gtx layout.Context) layout.Dimensions { return t.perTeam.Layout(gtx, th.Theme) },
 		},
 		{
-			Title:   i18n.T("Wake Shugo for routines"),
-			Detail:  i18n.T("A timer starts Shugo at login and every 30 minutes while a routine is on. Off, routines run only while Shugo is up."),
+			Title:   i18n.T("Wake Rashin for routines"),
+			Detail:  i18n.T("A timer starts Rashin at login and every 30 minutes while a routine is on. Off, routines run only while Rashin is up."),
 			Changed: diff.wake,
 			Reset:   func() { set(e, "teams", map[string]any{"routinesWake": stock.RoutinesWake}) },
 			Control: func(gtx layout.Context) layout.Dimensions {
-				return namedSwitch(gtx, th, i18n.T("Wake Shugo for routines"), &t.wake, func(on bool) {
+				return namedSwitch(gtx, th, i18n.T("Wake Rashin for routines"), &t.wake, func(on bool) {
 					set(e, "teams", map[string]any{"routinesWake": on})
 				})
 			},

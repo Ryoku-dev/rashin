@@ -10,7 +10,7 @@ import (
 
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // one writer per client, the request loop's answers and a playing turn's events both go through it

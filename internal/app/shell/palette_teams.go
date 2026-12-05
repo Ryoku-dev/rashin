@@ -5,11 +5,11 @@ import (
 
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/app/pages/teamsui"
-	"github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/pages/teamsui"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // how many finished tasks search offers beside the open ones
@@ -20,7 +20,7 @@ func (s *uiShell) teamsCommands(e *env.Env) []paletteAction {
 	command := i18n.T("Command")
 	switchMode := paletteAction{icon: look.Icon.Teams, label: i18n.T("Open Teams"), kind: "Ctrl T", run: s.router.SwitchMode}
 	if s.router.TeamsMode() {
-		switchMode.label = i18n.T("Back to Shugo")
+		switchMode.label = i18n.T("Back to Rashin")
 	}
 	actions := []paletteAction{
 		{icon: look.Icon.Add, label: i18n.T("Give a team a task"), kind: command, run: func() { e.NewTeamTask("") }},

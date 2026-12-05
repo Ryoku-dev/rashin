@@ -24,10 +24,10 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/anim"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 
-	"github.com/Ryoku-dev/shugo/internal/app/desktop"
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/app/desktop"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
 )
 
 // stage is the whole app against the demo daemon with a real input router and
@@ -45,7 +45,7 @@ type stage struct {
 
 	// programs the app asked the desktop to start; none is started
 	launched []string
-	// whether each of those was to arrive in front of a floating Shugo
+	// whether each of those was to arrive in front of a floating Rashin
 	fronted []bool
 	// the same programs word by word, for a test that runs what a terminal is handed
 	argv [][]string
@@ -439,7 +439,7 @@ func TestLongMenusOnTheAppStageScrollAndKeepTheirCurrentItemVisible(t *testing.T
 }
 
 func TestSettingsSectionPickerKeepsItsLastSectionInsideTheWindow(t *testing.T) {
-	stage := newStage(t, image.Pt(960, 600))
+	stage := newStage(t, image.Pt(700, 600))
 	stage.open("settings/keys")
 	var anchor image.Rectangle
 	stage.await("the section picker shows Keyboard", func() bool {
@@ -467,8 +467,13 @@ func TestSettingsSectionPickerKeepsItsLastSectionInsideTheWindow(t *testing.T) {
 		t.Fatalf("section %q is not visible in the open menu", label)
 	}
 	assertRow("Keyboard")
+	stage.press(key.NameEscape, 0)
+	if _, open := stage.shell.environment().Overlays.Top(); open || !stage.shell.settingsDialog.Open {
+		t.Fatal("Escape should close the picker without dismissing Settings")
+	}
+	stage.clickAt(centre(anchor))
 	stage.press(key.NameHome, 0)
-	assertRow("Shugo")
+	assertRow("General")
 	stage.press(key.NameEnd, 0)
 	assertRow("Keyboard")
 	stage.press(key.NameEnter, 0)

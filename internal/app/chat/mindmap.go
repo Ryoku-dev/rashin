@@ -22,12 +22,12 @@ import (
 	"gioui.org/text"
 	"gioui.org/unit"
 
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/paths"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/anim"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 	"ryoku-i18n"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/paths"
 )
 
 type mindmapNode struct {
@@ -385,7 +385,7 @@ func (m *mindmapVisual) save(th *look.Theme) (string, error) {
 	if err := window.Screenshot(picture); err != nil {
 		return "", err
 	}
-	folder := filepath.Join(paths.Home(), "Pictures", "Shugo")
+	folder := filepath.Join(paths.Home(), "Pictures", "Rashin")
 	if err := os.MkdirAll(folder, 0o700); err != nil {
 		return "", err
 	}

@@ -9,8 +9,8 @@ import (
 
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/paths"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/paths"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // the demo's dreams, named so routes and stories can open them
@@ -79,7 +79,7 @@ func addDemoDreams(result *fixtures, now time.Time, settings protocol.Settings) 
 		task.Parent, task.Origin = team.Dream.Task, protocol.TaskFromLead
 		fx.addTask(settings, result.events, team, task, preview, activity, lines...)
 	}
-	waiting := i18n.T("Waiting for the user. End your turn now; Shugo continues you with their answer.")
+	waiting := i18n.T("Waiting for the user. End your turn now; Rashin continues you with their answer.")
 	run(esp32, protocol.TeamTask{
 		ID: esp32.Dream.Task, Title: esp32.Name, Brief: esp32.Dream.Statement, Member: "member-esp32-manager",
 		Status: protocol.TaskNeedsYou, Waiting: protocol.WaitingOnYou, Session: "agent-dream-esp32-run",

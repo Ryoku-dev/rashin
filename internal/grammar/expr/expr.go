@@ -2,8 +2,8 @@
 package expr
 
 import (
-	"github.com/Ryoku-dev/shugo/internal/grammar/doc"
-	"github.com/Ryoku-dev/shugo/internal/grammar/text"
+	"github.com/Ryoku-dev/rashin/internal/grammar/doc"
+	"github.com/Ryoku-dev/rashin/internal/grammar/text"
 )
 
 // Expr returns the token window matched at a cursor, including backward windows.

@@ -1,9 +1,9 @@
 package rules
 
 import (
-	"github.com/Ryoku-dev/shugo/internal/grammar/doc"
-	"github.com/Ryoku-dev/shugo/internal/grammar/expr"
-	"github.com/Ryoku-dev/shugo/internal/grammar/lint"
+	"github.com/Ryoku-dev/rashin/internal/grammar/doc"
+	"github.com/Ryoku-dev/rashin/internal/grammar/expr"
+	"github.com/Ryoku-dev/rashin/internal/grammar/lint"
 )
 
 type TakeMedicine struct{ expression expr.Expr }

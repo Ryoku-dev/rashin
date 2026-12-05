@@ -9,9 +9,9 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 type localPanel struct {
@@ -122,7 +122,7 @@ func (p *localPanel) layout(gtx layout.Context, e *env.Env) layout.Dimensions {
 		p.load(e)
 	}
 	children := []layout.FlexChild{
-		layout.Rigid(look.Paragraph(th, th.T.Detail, th.R.Fg2, i18n.T("Shugo keeps model files here and starts llama.cpp only when a question needs one."))),
+		layout.Rigid(look.Paragraph(th, th.T.Detail, th.R.Fg2, i18n.T("Rashin keeps model files here and starts llama.cpp only when a question needs one."))),
 		layout.Rigid(layout.Spacer{Height: th.Sp.S4}.Layout),
 		layout.Rigid(look.SectionHead(th, look.Head{Title: i18n.T("Engine"), Number: 1, Of: 3})),
 		layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout),

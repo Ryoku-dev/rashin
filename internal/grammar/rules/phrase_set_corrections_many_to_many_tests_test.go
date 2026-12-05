@@ -1,8 +1,8 @@
 package rules
 
 import (
-	"github.com/Ryoku-dev/shugo/internal/grammar/lint"
-	"github.com/Ryoku-dev/shugo/internal/grammar/linttest"
+	"github.com/Ryoku-dev/rashin/internal/grammar/lint"
+	"github.com/Ryoku-dev/rashin/internal/grammar/linttest"
 	"testing"
 )
 

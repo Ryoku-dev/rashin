@@ -9,14 +9,14 @@ import (
 	"gioui.org/io/key"
 	"gioui.org/io/semantic"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // a new session has its engine and options before any prompt is sent
 func (s *stage) freshSession() protocol.SessionInfo {
 	s.t.Helper()
 	var info protocol.SessionInfo
-	params := protocol.SessionNewParams{Kind: protocol.KindAgent, Model: "shugo-models/lfm3-omni-2b", Cwd: "/home/nero/Work/hyperion"}
+	params := protocol.SessionNewParams{Kind: protocol.KindAgent, Model: "rashin-models/lfm3-omni-2b", Cwd: "/home/nero/Work/hyperion"}
 	if err := s.runtime.client.Call(context.Background(), protocol.MSessionNew, params, &info); err != nil {
 		s.t.Fatal(err)
 	}

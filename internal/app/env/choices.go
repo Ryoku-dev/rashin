@@ -3,8 +3,8 @@ package env
 import (
 	"strings"
 
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // two providers offer a model under one name and the id tells them apart, an id that only repeats the name says nothing

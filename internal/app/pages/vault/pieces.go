@@ -3,7 +3,7 @@ package vault
 import (
 	"gioui.org/layout"
 
-	"github.com/Ryoku-dev/shugo/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
 )
 
 func chip(th *look.Theme, value string) layout.Widget { return look.TokenChip(th, value) }

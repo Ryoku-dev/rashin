@@ -1,8 +1,8 @@
 package rules
 
 import (
-	"github.com/Ryoku-dev/shugo/internal/grammar/doc"
-	"github.com/Ryoku-dev/shugo/internal/grammar/lint"
+	"github.com/Ryoku-dev/rashin/internal/grammar/doc"
+	"github.com/Ryoku-dev/rashin/internal/grammar/lint"
 )
 
 // EllipsisLength checks that an ellipsis contains neither too many nor too few periods.

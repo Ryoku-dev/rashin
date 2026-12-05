@@ -7,7 +7,7 @@ import (
 
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 func offeredModels() (protocol.ModelsResult, []protocol.ProviderInfo) {
@@ -64,7 +64,7 @@ func TestAskModelsAreGroupedLocalFreePaid(t *testing.T) {
 }
 
 // A provider's own listing joins its group: a free one that answers can be picked, and says when its
-// tool support is unknown; what a key would open is too long a list, so only Shugo's picks stand for it.
+// tool support is unknown; what a key would open is too long a list, so only Rashin's picks stand for it.
 func TestAskModelsCarryTheListedModels(t *testing.T) {
 	models, providers := offeredModels()
 	models.Models = append(models.Models,

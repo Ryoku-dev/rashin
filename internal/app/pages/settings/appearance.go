@@ -10,10 +10,10 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/desktop"
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/app/desktop"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
 )
 
 // what the desktop chose, one word each; a slot keeps its word's roll when tint comes and goes
@@ -28,7 +28,7 @@ const (
 	lookCount
 )
 
-// the look is the desktop's: Shugo says what it wears and hands off to Ryoku Settings, only the zoom is its own
+// the look is the desktop's: Rashin says what it wears and hands off to Ryoku Settings, only the zoom is its own
 type appearancePanel struct {
 	words [lookCount]look.Swap
 	hub   kit.Plaque
@@ -129,13 +129,11 @@ func (p *Page) layoutAppearance(gtx layout.Context, e *env.Env) layout.Dimension
 			return dimensions
 		},
 	}}
-	return look.Section(gtx, th, ordinal(sectionAppearance), func(gtx layout.Context) layout.Dimensions {
-		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-			layout.Rigid(group(th, i18n.T("The desktop's look"), "", rows, nil)),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S5}.Layout),
-			layout.Rigid(group(th, i18n.T("Shugo's own"), "", own, nil)),
-		)
-	})
+	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+		layout.Rigid(group(th, i18n.T("Desktop style"), "", rows, nil)),
+		layout.Rigid(layout.Spacer{Height: th.Sp.S5}.Layout),
+		layout.Rigid(group(th, i18n.T("Window"), "", own, nil)),
+	)
 }
 
 // a claim's word in the row's control place: read only, and it rolls to the new word when the desktop changes

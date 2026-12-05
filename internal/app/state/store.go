@@ -7,8 +7,8 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/Ryoku-dev/shugo/internal/app/chat"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/chat"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // Connection is the app's view of the daemon connection.
@@ -67,7 +67,7 @@ type Snapshot struct {
 	// MemorySetup is the latest memory.setup progress, kept after its last
 	// step until the next setup starts or a snapshot replaces it.
 	MemorySetup *protocol.MemorySetupProgress
-	// Local is Shugo's own models and the llama.cpp runtime that serves
+	// Local is Rashin's own models and the llama.cpp runtime that serves
 	// them; LocalProgress is the latest local.progress of each download
 	// still on its way, by model id or protocol.LocalRuntimeID.
 	Local         protocol.LocalResult

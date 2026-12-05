@@ -1,4 +1,4 @@
-// Package conn keeps the Shugo app subscribed across daemon restarts.
+// Package conn keeps the Rashin app subscribed across daemon restarts.
 package conn
 
 import (
@@ -7,9 +7,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/client"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/client"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 const retryDelay = 2 * time.Second

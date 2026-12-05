@@ -12,12 +12,12 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/app/pages/teamsui"
-	appstate "github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/paths"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/pages/teamsui"
+	appstate "github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/paths"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 const (
@@ -441,7 +441,7 @@ func (s *settingsTab) credentialRows(gtx layout.Context, e *env.Env, snapshot ap
 	}
 	return append(rows, look.Setting{
 		Title: i18n.T("Agents never see these values"), Control: vaultPlaque,
-		Detail: i18n.T("Shugo adds a credential to a request for the team, only to the hosts it may go to."),
+		Detail: i18n.T("Rashin adds a credential to a request for the team, only to the hosts it may go to."),
 	})
 }
 
@@ -683,11 +683,11 @@ func (s *settingsTab) runningSetting(e *env.Env, snapshot appstate.Snapshot, tea
 func notifySentence(value string) string {
 	switch value {
 	case protocol.NotifyNeeds:
-		return i18n.T("Only its questions reach the desktop while no Shugo window is open; reports wait in the Inbox.")
+		return i18n.T("Only its questions reach the desktop while no Rashin window is open; reports wait in the Inbox.")
 	case protocol.NotifyNone:
 		return i18n.T("Nothing reaches the desktop; everything waits in the Inbox.")
 	}
-	return i18n.T("Every report and every question reaches the desktop while no Shugo window is open.")
+	return i18n.T("Every report and every question reaches the desktop while no Rashin window is open.")
 }
 
 func (s *settingsTab) notifySection(e *env.Env, snapshot appstate.Snapshot, team protocol.Team) layout.Widget {

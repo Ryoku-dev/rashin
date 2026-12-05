@@ -18,24 +18,24 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/tokens"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	activitypage "github.com/Ryoku-dev/shugo/internal/app/pages/activity"
-	agentpage "github.com/Ryoku-dev/shugo/internal/app/pages/agent"
-	askpage "github.com/Ryoku-dev/shugo/internal/app/pages/ask"
-	dreamspage "github.com/Ryoku-dev/shugo/internal/app/pages/dreams"
-	inboxpage "github.com/Ryoku-dev/shugo/internal/app/pages/inbox"
-	indexpage "github.com/Ryoku-dev/shugo/internal/app/pages/index"
-	learningpage "github.com/Ryoku-dev/shugo/internal/app/pages/learning"
-	memorypage "github.com/Ryoku-dev/shugo/internal/app/pages/memory"
-	projectspage "github.com/Ryoku-dev/shugo/internal/app/pages/projects"
-	routinespage "github.com/Ryoku-dev/shugo/internal/app/pages/routines"
-	settingspage "github.com/Ryoku-dev/shugo/internal/app/pages/settings"
-	teamspage "github.com/Ryoku-dev/shugo/internal/app/pages/teams"
-	vaultpage "github.com/Ryoku-dev/shugo/internal/app/pages/vault"
-	workpage "github.com/Ryoku-dev/shugo/internal/app/pages/work"
-	"github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	activitypage "github.com/Ryoku-dev/rashin/internal/app/pages/activity"
+	agentpage "github.com/Ryoku-dev/rashin/internal/app/pages/agent"
+	askpage "github.com/Ryoku-dev/rashin/internal/app/pages/ask"
+	dreamspage "github.com/Ryoku-dev/rashin/internal/app/pages/dreams"
+	inboxpage "github.com/Ryoku-dev/rashin/internal/app/pages/inbox"
+	indexpage "github.com/Ryoku-dev/rashin/internal/app/pages/index"
+	learningpage "github.com/Ryoku-dev/rashin/internal/app/pages/learning"
+	memorypage "github.com/Ryoku-dev/rashin/internal/app/pages/memory"
+	projectspage "github.com/Ryoku-dev/rashin/internal/app/pages/projects"
+	routinespage "github.com/Ryoku-dev/rashin/internal/app/pages/routines"
+	settingspage "github.com/Ryoku-dev/rashin/internal/app/pages/settings"
+	teamspage "github.com/Ryoku-dev/rashin/internal/app/pages/teams"
+	vaultpage "github.com/Ryoku-dev/rashin/internal/app/pages/vault"
+	workpage "github.com/Ryoku-dev/rashin/internal/app/pages/work"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 type postQueue struct {
@@ -87,17 +87,20 @@ type uiShell struct {
 	activity *activitypage.Page
 	palette  commandPalette
 
-	topBar     topBar
-	sidebar    sidebar
-	sheetBar   sidebar
-	bottom     bottomBar
-	sheet      sideSheet
-	panelScrim sideSheet
-	fold       anim.Tween
-	panel      anim.Tween
-	rise       look.Rise
-	masthead   look.Sheet
-	placards   look.Placards
+	topBar         topBar
+	sidebar        sidebar
+	sheetBar       sidebar
+	bottom         bottomBar
+	sheet          sideSheet
+	panelScrim     sideSheet
+	settingsDialog kit.Dialog
+	settingsClose  kit.IconPlaque
+	settingsChild  bool
+	fold           anim.Tween
+	panel          anim.Tween
+	rise           look.Rise
+	masthead       look.Sheet
+	placards       look.Placards
 	// what each placard's action does, by the placard's id
 	placardActs map[int]func()
 	// whose list the sidebar shows, settings keeps the list of where you came from
@@ -172,8 +175,8 @@ func newShell(r *runtime, options Options) *uiShell {
 		s.router.Replace(Place{Tab: route, SettingsSection: options.SettingsSection})
 	}
 	// the mode the window did not open in still goes back to where it stood
-	if s.router.lastShugo.Tab == "" {
-		s.router.lastShugo = restoredPlace(preferences.Last)
+	if s.router.lastRashin.Tab == "" {
+		s.router.lastRashin = restoredPlace(preferences.Last)
 	}
 	if s.router.lastTeams.Tab == "" {
 		s.router.lastTeams = restoredPlace(preferences.Teams)
@@ -189,9 +192,10 @@ func (r *runtime) runWindow(options Options) error {
 	shell.attention = r.watchAttention(work, shell)
 	window := new(gioapp.Window)
 	creation := []gioapp.Option{
-		gioapp.Title(i18n.T("Shugo Preview")), gioapp.Decorated(false),
+		gioapp.Title(i18n.T("Rashin")), gioapp.Decorated(false),
 		gioapp.Size(unit.Dp(options.Width), unit.Dp(options.Height)),
 		gioapp.MinSize(640, 520), gioapp.MaxSize(1048576, 1048576),
+		gioapp.Maximized.Option(),
 	}
 	window.Option(creation...)
 	shell.windowAction = func(action system.Action) {
@@ -265,7 +269,7 @@ func (s *uiShell) persistedPreferences(preferences state.AppPreferences) state.A
 	preferences.SidePanelOpen = s.preferences.SidePanelOpen
 	preferences.MuteNotices = s.preferences.MuteNotices
 	preferences.HiddenSteps = s.preferences.HiddenSteps
-	preferences.Last = lastPlace(s.router.lastShugo)
+	preferences.Last = lastPlace(s.router.lastRashin)
 	preferences.Teams = lastPlace(s.router.lastTeams)
 	preferences.InTeams = s.router.TeamsMode()
 	return preferences
@@ -368,6 +372,14 @@ func (s *uiShell) openDestination(tab string) {
 func (s *uiShell) applyPlace(place Place) {
 	e := s.environment()
 	s.sheet.open = false
+	if place.Tab == protocol.TabSettings {
+		section := place.SettingsSection
+		if section == "" && s.router.TeamsMode() {
+			section = "teams"
+		}
+		s.settings.OpenSection(section)
+		return
+	}
 	if !standaloneTab(place.Tab) {
 		s.listTab = place.Tab
 	}
@@ -391,13 +403,6 @@ func (s *uiShell) applyPlace(place Place) {
 		s.learning.Open(e, place.SettingsSection)
 	case protocol.TabIndex:
 		s.index.Open(e, place.Session)
-	case protocol.TabSettings:
-		section := place.SettingsSection
-		// from teams mode settings opens on what every team shares, the rest of settings is a scroll away
-		if section == "" && s.router.TeamsMode() {
-			section = "teams"
-		}
-		s.settings.OpenSection(section)
 	default:
 		if teamsTab(place.Tab) {
 			s.teamsPage(place.Tab).Select(e, place.teams())
@@ -568,7 +573,12 @@ func (s *uiShell) Frame(gtx layout.Context) layout.Dimensions {
 
 	ready := e.Snapshot().Connection == state.Ready
 	if ready {
-		s.layoutFrame(gtx, e)
+		workspace := gtx
+		if s.router.Tab == protocol.TabSettings {
+			workspace = workspace.Disabled()
+		}
+		s.layoutFrame(workspace, e)
+		s.layoutDialogs(gtx, e)
 	} else {
 		s.sidebar.updatePeek(gtx, s, e, "", "")
 		s.sheetBar.updatePeek(gtx, s, e, "", "")

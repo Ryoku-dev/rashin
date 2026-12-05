@@ -8,9 +8,9 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 type skillRow struct{ open, remove kit.Plaque }
@@ -85,7 +85,7 @@ func (s *skillsSection) layout(gtx layout.Context, e *env.Env) layout.Dimensions
 		}})
 	}
 	if len(s.result.Skills) == 0 && s.err == "" {
-		rows = append(rows, look.Setting{Title: i18n.T("No learned skills yet"), Detail: i18n.T("Shugo will list skills it writes here.")})
+		rows = append(rows, look.Setting{Title: i18n.T("No learned skills yet"), Detail: i18n.T("Rashin will list skills it writes here.")})
 	}
 	if s.opened != "" {
 		text := s.detail.Text

@@ -12,7 +12,7 @@ import (
 	"gioui.org/op"
 	"gioui.org/unit"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // stands in for a page that asks for keys of its own, between the router and the end of the frame
@@ -165,11 +165,11 @@ func TestShortcutsReachTheirActions(t *testing.T) {
 	}
 	board.press("T", key.ModShortcut)
 	if router.Tab != protocol.TabIndex || router.TeamsMode() {
-		t.Fatalf("Ctrl T back went to %q, want Index where Shugo was left", router.Tab)
+		t.Fatalf("Ctrl T back went to %q, want Index where Rashin was left", router.Tab)
 	}
 	board.press("5", key.ModShortcut)
 	if router.Tab != protocol.TabIndex {
-		t.Fatalf("Ctrl 5 in Shugo went to %q, Shugo has four destinations", router.Tab)
+		t.Fatalf("Ctrl 5 in Rashin went to %q, Rashin has four destinations", router.Tab)
 	}
 	router.Navigate(protocol.TabLearning, "")
 	board.press("5", key.ModShortcut)
@@ -285,7 +285,7 @@ func TestEachModeGoesBackToWhereItWasLeft(t *testing.T) {
 	}
 	router.SwitchMode()
 	if current := router.Current(); current.Tab != protocol.TabAgent || current.Session != "agent-one" {
-		t.Fatalf("back to Shugo went to %#v, want the agent session", current)
+		t.Fatalf("back to Rashin went to %#v, want the agent session", current)
 	}
 	router.SwitchMode()
 	if current := router.Current(); current != task {

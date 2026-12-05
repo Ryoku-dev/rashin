@@ -7,7 +7,7 @@ import (
 	"gioui.org/op"
 	"gioui.org/unit"
 
-	"github.com/Ryoku-dev/shugo/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
 )
 
 const (

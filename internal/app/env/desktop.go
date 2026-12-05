@@ -3,8 +3,8 @@ package env
 import (
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/chat"
-	"github.com/Ryoku-dev/shugo/internal/app/desktop"
+	"github.com/Ryoku-dev/rashin/internal/app/chat"
+	"github.com/Ryoku-dev/rashin/internal/app/desktop"
 )
 
 // answers arrive on the frame goroutine, a headless render has no desktop so its hooks are nil

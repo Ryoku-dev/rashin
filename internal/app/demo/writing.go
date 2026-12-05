@@ -10,8 +10,8 @@ import (
 	"time"
 	"unicode/utf16"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
-	"github.com/Ryoku-dev/shugo/internal/writing"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/writing"
 )
 
 var demoVoices sync.Map

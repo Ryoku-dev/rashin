@@ -1,6 +1,6 @@
 package memoryui
 
-import "github.com/Ryoku-dev/shugo/internal/app/env"
+import "github.com/Ryoku-dev/rashin/internal/app/env"
 
 // Sheet is a read-only sheet in the side panel. Closing it puts the panel
 // back as it stood before the sheet opened.

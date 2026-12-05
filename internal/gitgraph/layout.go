@@ -3,7 +3,7 @@ package gitgraph
 import (
 	"sort"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 type SegmentKind uint8

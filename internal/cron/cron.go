@@ -12,7 +12,7 @@ import (
 
 	i18n "ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // Preview counts: how many next runs a preview lists unless asked, and at

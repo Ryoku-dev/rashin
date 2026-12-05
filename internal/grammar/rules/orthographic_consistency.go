@@ -2,11 +2,11 @@ package rules
 
 import (
 	"fmt"
+	"github.com/Ryoku-dev/rashin/internal/grammar/dict"
+	"github.com/Ryoku-dev/rashin/internal/grammar/doc"
+	"github.com/Ryoku-dev/rashin/internal/grammar/expr"
+	"github.com/Ryoku-dev/rashin/internal/grammar/lint"
 	"math/bits"
-	"github.com/Ryoku-dev/shugo/internal/grammar/dict"
-	"github.com/Ryoku-dev/shugo/internal/grammar/doc"
-	"github.com/Ryoku-dev/shugo/internal/grammar/expr"
-	"github.com/Ryoku-dev/shugo/internal/grammar/lint"
 	"unicode"
 )
 

@@ -3,9 +3,9 @@ package teams
 import (
 	"fmt"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	appstate "github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	appstate "github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // a fetch made once per key, so the page asks the daemon again only when what it shows could have changed

@@ -10,9 +10,9 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/tokens"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 const (
@@ -29,14 +29,14 @@ func memoryOn(settings protocol.MemorySettings) bool { return settings.Asked && 
 func leadWords(status protocol.MemoryStatus, settings protocol.MemorySettings) (claim, proof string) {
 	counts := status.Counts
 	if !memoryOn(settings) {
-		return i18n.T("Memory is off."), i18n.T("What Shugo remembers stays here until you forget it.")
+		return i18n.T("Memory is off."), i18n.T("What Rashin remembers stays here until you forget it.")
 	}
-	claim = i18n.Tf("Shugo remembers %s things.", look.Count(counts.All))
+	claim = i18n.Tf("Rashin remembers %s things.", look.Count(counts.All))
 	switch counts.All {
 	case 0:
-		claim = i18n.T("Shugo remembers nothing yet.")
+		claim = i18n.T("Rashin remembers nothing yet.")
 	case 1:
-		claim = i18n.T("Shugo remembers one thing.")
+		claim = i18n.T("Rashin remembers one thing.")
 	}
 	proof = i18n.Tf("It learned %s this month and you forgot %s.", look.Count(counts.LearnedMonth), look.Count(counts.ForgotMonth))
 	if counts.LearnedMonth == 0 && counts.ForgotMonth == 0 {
@@ -105,9 +105,9 @@ func (p *Page) layoutTrend(gtx layout.Context, e *env.Env, status protocol.Memor
 	days := status.Days
 	head := look.Head{Title: i18n.T("Over time"), Number: 1, Of: sectionCount}
 	if len(days) < 7 {
-		started := i18n.T("Shugo started remembering today. The chart starts after a week.")
+		started := i18n.T("Rashin started remembering today. The chart starts after a week.")
 		if len(days) > 1 {
-			started = i18n.Tf("Shugo started remembering %s days ago. The chart starts after a week.", look.Count(len(days)-1))
+			started = i18n.Tf("Rashin started remembering %s days ago. The chart starts after a week.", look.Count(len(days)-1))
 		}
 		return look.Section(gtx, th, head, look.Paragraph(th, th.T.Detail, th.R.Fg3, started))
 	}
@@ -140,7 +140,7 @@ func trendProof(days []protocol.MemoryDay, busiest string, learned int) string {
 		proof = i18n.Tf("%d memories in use, as many as a month ago.", last)
 	}
 	if day, err := time.Parse("2006-01-02", busiest); err == nil && learned > 0 {
-		proof += " " + i18n.Tf("The busiest day was %s, when Shugo learned %s.", day.Format("2 January"), look.Count(learned))
+		proof += " " + i18n.Tf("The busiest day was %s, when Rashin learned %s.", day.Format("2 January"), look.Count(learned))
 	}
 	return proof
 }
@@ -193,7 +193,7 @@ func (p *Page) layoutTools(gtx layout.Context, e *env.Env, status protocol.Memor
 		number, total = 1, 1
 	}
 	children := []layout.FlexChild{
-		layout.Rigid(look.SectionHead(th, look.Head{Title: i18n.T("What Shugo remembers"), Number: number, Of: total})),
+		layout.Rigid(look.SectionHead(th, look.Head{Title: i18n.T("What Rashin remembers"), Number: number, Of: total})),
 		layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			gtx.Constraints.Min.X = gtx.Constraints.Max.X

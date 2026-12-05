@@ -13,10 +13,10 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	projectspage "github.com/Ryoku-dev/shugo/internal/app/pages/projects"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	projectspage "github.com/Ryoku-dev/rashin/internal/app/pages/projects"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // keeps the results a list the eye can take in at once
@@ -183,7 +183,7 @@ func (s *uiShell) filteredPaletteActions(e *env.Env) []paletteAction {
 				}
 				tab := item.tab
 				nearby = append(nearby, paletteAction{icon: item.icon, label: item.label, kind: i18n.T("Page"),
-					crumb: look.Crumb(i18n.T("Shugo"), item.label), run: func() { s.openDestination(tab) }})
+					crumb: look.Crumb(i18n.T("Rashin"), item.label), run: func() { s.openDestination(tab) }})
 				if len(nearby) == 4 {
 					break
 				}
@@ -220,7 +220,7 @@ func (s *uiShell) commands(e *env.Env) []paletteAction {
 	if s.router.TeamsMode() {
 		newAsk = command
 	}
-	shugo := []paletteAction{
+	rashin := []paletteAction{
 		action(look.Icon.Add, i18n.T("New ask"), newAsk, func() { s.ask.New(e) }),
 		action(look.Icon.Add, i18n.T("New agent session"), command, func() { s.openDestination(protocol.TabAgent); s.agent.New(e) }),
 		action(look.Icon.Add, i18n.T("Add project"), command, func() { s.openDestination(protocol.TabProjects); s.projects.New(e) }),
@@ -242,16 +242,16 @@ func (s *uiShell) commands(e *env.Env) []paletteAction {
 		action(look.Icon.Add, i18n.T("Zoom in"), "Ctrl +", func() { s.changeZoom(10) }),
 		action(look.Icon.Undo, i18n.T("Reset zoom"), "Ctrl 0", func() { s.changeZoom(0) }),
 		// it stops every agent, so it goes through the same question as the switch in Settings
-		action(look.Icon.Close, i18n.T("Turn Shugo off"), command, func() {
-			s.openSettings("shugo")
+		action(look.Icon.Close, i18n.T("Turn Rashin off"), command, func() {
+			s.openSettings("rashin")
 			s.settings.AskTurnOff()
 		}),
 	}
 	// the first four are what an empty search offers, so the mode shown leads
 	if s.router.TeamsMode() {
-		return slices.Concat(s.teamsCommands(e), shugo, shared)
+		return slices.Concat(s.teamsCommands(e), rashin, shared)
 	}
-	return slices.Concat(shugo, s.teamsCommands(e), shared)
+	return slices.Concat(rashin, s.teamsCommands(e), shared)
 }
 
 func (s *uiShell) recentPlaces(e *env.Env) []paletteAction {
@@ -284,7 +284,7 @@ func (s *uiShell) placeAction(e *env.Env, place Place) (paletteAction, bool) {
 			if project.ID == place.Project {
 				run := func() { s.router.Push(place) }
 				return paletteAction{icon: look.Icon.Projects, label: project.Name, kind: i18n.T("Project"),
-					group: i18n.T("Projects"), crumb: look.Crumb(i18n.T("Shugo"), i18n.T("Projects"), project.Name), run: run}, true
+					group: i18n.T("Projects"), crumb: look.Crumb(i18n.T("Rashin"), i18n.T("Projects"), project.Name), run: run}, true
 			}
 		}
 		return paletteAction{}, false
@@ -299,7 +299,7 @@ func (s *uiShell) placeAction(e *env.Env, place Place) (paletteAction, bool) {
 			icon = look.Icon.Skills
 		}
 		return paletteAction{icon: icon, label: section.Title(), kind: i18n.T("Page"),
-			group: section.Title(), crumb: look.Crumb(i18n.T("Shugo"), section.Title()), run: func() { s.router.Push(place) }}, true
+			group: section.Title(), crumb: look.Crumb(i18n.T("Rashin"), section.Title()), run: func() { s.router.Push(place) }}, true
 	}
 	if teamsTab(place.Tab) {
 		return s.teamsPlaceAction(snapshot, place)
@@ -308,7 +308,7 @@ func (s *uiShell) placeAction(e *env.Env, place Place) (paletteAction, bool) {
 	for _, item := range items[:count] {
 		if item.tab == place.Tab {
 			return paletteAction{icon: item.icon, label: item.label, group: item.label,
-				crumb: look.Crumb(i18n.T("Shugo"), item.label), run: func() { s.openDestination(place.Tab) }}, true
+				crumb: look.Crumb(i18n.T("Rashin"), item.label), run: func() { s.openDestination(place.Tab) }}, true
 		}
 	}
 	return paletteAction{}, false
@@ -324,14 +324,14 @@ func (s *uiShell) sessionAction(info protocol.SessionInfo) paletteAction {
 		title = i18n.T("Untitled")
 	}
 	return paletteAction{icon: icon, label: title, kind: kind, group: kind,
-		crumb: look.Crumb(i18n.T("Shugo"), kind, title), run: func() { s.navigate(tab, info.ID) }}
+		crumb: look.Crumb(i18n.T("Rashin"), kind, title), run: func() { s.navigate(tab, info.ID) }}
 }
 
 func (s *uiShell) places(e *env.Env) []paletteAction {
 	snapshot := e.Snapshot()
 	actions := make([]paletteAction, 0, len(snapshot.Order)+len(snapshot.Projects)*4+14)
 	for _, mode := range []bool{false, true} {
-		category := i18n.T("Shugo")
+		category := i18n.T("Rashin")
 		if mode {
 			category = i18n.T("Teams")
 		}
@@ -357,14 +357,14 @@ func (s *uiShell) places(e *env.Env) []paletteAction {
 		id := project.ID
 		actions = append(actions, paletteAction{
 			icon: look.Icon.Projects, label: project.Name, kind: i18n.T("Project"), group: i18n.T("Projects"),
-			crumb: look.Crumb(i18n.T("Shugo"), i18n.T("Projects"), project.Name),
+			crumb: look.Crumb(i18n.T("Rashin"), i18n.T("Projects"), project.Name),
 			run:   func() { s.navigateWork(id, projectspage.TabOverview, "") },
 		})
 		for _, worktree := range snapshot.Worktrees[id] {
 			path := worktree.Path
 			actions = append(actions, paletteAction{
 				icon: look.Icon.Branch, label: worktree.Name, kind: i18n.T("Worktree"), group: i18n.T("Projects"),
-				crumb: look.Crumb(i18n.T("Shugo"), i18n.T("Projects"), project.Name, worktree.Name),
+				crumb: look.Crumb(i18n.T("Rashin"), i18n.T("Projects"), project.Name, worktree.Name),
 				run:   func() { s.navigateWork(id, projectspage.TabOverview, path) },
 			})
 		}

@@ -42,8 +42,8 @@ func TestStrict(t *testing.T) {
 	clean := []string{
 		"Prefers fish as the login shell",
 		"Ignores lint warnings in generated code",
-		"Uses `shugo memory list` to check memory",
-		"Works on the Shugo daemon in Go",
+		"Uses `rashin memory list` to check memory",
+		"Works on the Rashin daemon in Go",
 		`Keeps the key in env var: token = "MYPLUGIN_APP_TOKEN_VALUE"`,
 		"Registers for conferences early",
 	}

@@ -21,8 +21,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 	"ryoku-i18n"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
 )
 
 const MaxBytes = 1 << 20

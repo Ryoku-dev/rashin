@@ -8,7 +8,7 @@ import (
 
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 func compareAnswerEvents(question, answer, model string) []protocol.SessionEvent {

@@ -11,8 +11,8 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // the head's inset, so the line under it starts where its title does
@@ -34,7 +34,7 @@ func withLimitLine(gtx layout.Context, th *look.Theme, provider protocol.Provide
 }
 
 // the one plain sentence about what is left: a live daily figure first, then credits, then a live
-// monthly or minute one; without any, the documented limit beside what Shugo sent
+// monthly or minute one; without any, the documented limit beside what Rashin sent
 func limitLine(provider protocol.ProviderInfo, now time.Time) string {
 	limits := provider.Limits
 	if provider.Local || limits == nil {
@@ -59,19 +59,19 @@ func limitLine(provider protocol.ProviderInfo, now time.Time) string {
 		return ""
 	}
 	if w, ok := documentedWindow(limits, protocol.LimitSpanDay); ok {
-		return i18n.Tf("Documented free limit: %s. Shugo sent %s today.", windowRule(w), sentWords(limits.Today, w.Unit))
+		return i18n.Tf("Documented free limit: %s. Rashin sent %s today.", windowRule(w), sentWords(limits.Today, w.Unit))
 	}
 	if w, ok := documentedWindow(limits, protocol.LimitSpanMonth); ok {
-		return i18n.Tf("Documented free limit: %s. Shugo sent %s this month.", windowRule(w), sentWords(limits.Month, w.Unit))
+		return i18n.Tf("Documented free limit: %s. Rashin sent %s this month.", windowRule(w), sentWords(limits.Month, w.Unit))
 	}
 	if w, ok := documentedWindow(limits, protocol.LimitSpanMinute); ok {
-		return i18n.Tf("Documented free limit: %s. Shugo sent %s today.", windowRule(w), sentWords(limits.Today, w.Unit))
+		return i18n.Tf("Documented free limit: %s. Rashin sent %s today.", windowRule(w), sentWords(limits.Today, w.Unit))
 	}
 	unit := protocol.LimitUnitTokens
 	if limits.Today.Tokens == 0 {
 		unit = protocol.LimitUnitRequests
 	}
-	return i18n.Tf("%s does not report a daily limit. Shugo sent %s today.", provider.Name, sentWords(limits.Today, unit))
+	return i18n.Tf("%s does not report a daily limit. Rashin sent %s today.", provider.Name, sentWords(limits.Today, unit))
 }
 
 // a live window that says what is left, tokens before requests
@@ -153,7 +153,7 @@ func windowRule(w protocol.LimitWindow) string {
 	}
 }
 
-// what Shugo sent, counted in the unit the limit is
+// what Rashin sent, counted in the unit the limit is
 func sentWords(use protocol.LimitUse, unit string) string {
 	switch {
 	case use.Requests == 0:
@@ -199,7 +199,7 @@ func money(value float64, currency string) string {
 	return amount + " " + currency
 }
 
-// the unfolded provider's breakdown: each window with where it came from, the credits, and what Shugo sent
+// the unfolded provider's breakdown: each window with where it came from, the credits, and what Rashin sent
 func limitsDetail(th *look.Theme, provider protocol.ProviderInfo) []layout.FlexChild {
 	limits := provider.Limits
 	if provider.Local || limits == nil {
@@ -232,8 +232,8 @@ func limitsDetail(th *look.Theme, provider protocol.ProviderInfo) []layout.FlexC
 		}))
 	}
 	children = append(children,
-		fact(i18n.T("Shugo sent today"), func(time.Time) string { return useWords(limits.Today) }),
-		fact(i18n.T("Shugo sent this month"), func(time.Time) string { return useWords(limits.Month) }),
+		fact(i18n.T("Rashin sent today"), func(time.Time) string { return useWords(limits.Today) }),
+		fact(i18n.T("Rashin sent this month"), func(time.Time) string { return useWords(limits.Month) }),
 	)
 	if len(limits.Windows) == 0 && limits.Credits == nil {
 		children = append(children, layout.Rigid(func(gtx layout.Context) layout.Dimensions {

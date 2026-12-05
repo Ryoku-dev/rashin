@@ -1,10 +1,10 @@
 package rules
 
 import (
-	"github.com/Ryoku-dev/shugo/internal/grammar/doc"
-	"github.com/Ryoku-dev/shugo/internal/grammar/expr"
-	"github.com/Ryoku-dev/shugo/internal/grammar/lint"
-	"github.com/Ryoku-dev/shugo/internal/grammar/text"
+	"github.com/Ryoku-dev/rashin/internal/grammar/doc"
+	"github.com/Ryoku-dev/rashin/internal/grammar/expr"
+	"github.com/Ryoku-dev/rashin/internal/grammar/lint"
+	"github.com/Ryoku-dev/rashin/internal/grammar/text"
 )
 
 type OutOfCuriosity struct{ expression expr.Expr }

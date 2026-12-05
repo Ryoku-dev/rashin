@@ -38,13 +38,13 @@ func TestVerifySocketDirRequiresPrivateOwnedDirectory(t *testing.T) {
 func TestSpawnDaemonStartsInHome(t *testing.T) {
 	root := isolateClient(t)
 	result := filepath.Join(root, "cwd")
-	script := filepath.Join(root, "shugod-test")
-	body := "#!/bin/sh\npwd > \"$SHUGO_TEST_CWD\"\n"
+	script := filepath.Join(root, "rashind-test")
+	body := "#!/bin/sh\npwd > \"$RASHIN_TEST_CWD\"\n"
 	if err := os.WriteFile(script, []byte(body), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("SHUGO_DAEMON", script)
-	t.Setenv("SHUGO_TEST_CWD", result)
+	t.Setenv("RASHIN_DAEMON", script)
+	t.Setenv("RASHIN_TEST_CWD", result)
 	if err := spawnDaemon(); err != nil {
 		t.Fatal(err)
 	}

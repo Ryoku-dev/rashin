@@ -7,8 +7,8 @@ import (
 	"gioui.org/f32"
 	"gioui.org/io/pointer"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 func TestEveryTeamsRouteParses(t *testing.T) {
@@ -57,19 +57,19 @@ func TestTheModeSwitchGoesBothWays(t *testing.T) {
 		}
 	}
 	if _, ok := stage.named("Projects"); ok {
-		t.Error("Teams mode still shows Shugo's Projects")
+		t.Error("Teams mode still shows Rashin's Projects")
 	}
-	stage.click("Shugo")
+	stage.click("Rashin")
 	if stage.shell.router.Tab != protocol.TabAsk || stage.shell.router.TeamsMode() {
-		t.Fatalf("the Shugo segment went to %q, want Ask", stage.shell.router.Tab)
+		t.Fatalf("the Rashin segment went to %q, want Ask", stage.shell.router.Tab)
 	}
 	for _, name := range []string{"Ask", "Agents", "Projects", "Index"} {
 		if _, ok := stage.named(name); !ok {
-			t.Errorf("Shugo mode shows no %s", name)
+			t.Errorf("Rashin mode shows no %s", name)
 		}
 	}
 	if _, ok := stage.named("Routines"); ok {
-		t.Error("Shugo mode still shows Teams' Routines")
+		t.Error("Rashin mode still shows Teams' Routines")
 	}
 }
 

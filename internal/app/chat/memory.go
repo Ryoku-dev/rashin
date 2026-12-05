@@ -12,8 +12,8 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // what a memory line keeps between frames: the event and its change as last drawn, read again by its popover after the frame
@@ -50,9 +50,9 @@ type pendingCall struct {
 	turn       *turnState
 }
 
-// a call to Shugo's remember, forget or session search, as its title names it
+// a call to Rashin's remember, forget or session search, as its title names it
 func memoryTool(tool protocol.ToolData) string {
-	name, ours := strings.CutPrefix(strings.TrimPrefix(tool.Title, "mcp__"), "shugo_")
+	name, ours := strings.CutPrefix(strings.TrimPrefix(tool.Title, "mcp__"), "rashin_")
 	if !ours || (name != "remember" && name != "forget" && name != "session_search") {
 		return ""
 	}
@@ -234,9 +234,9 @@ func refusedWords(reason string) string {
 
 func narrowedWords(mode string) string {
 	if mode == protocol.MemoryNone {
-		return i18n.T("Shugo won't use memory or learn from this conversation")
+		return i18n.T("Rashin won't use memory or learn from this conversation")
 	}
-	return i18n.T("Shugo won't learn from this conversation")
+	return i18n.T("Rashin won't learn from this conversation")
 }
 
 func (state *viewState) layoutMemoryPopover(gtx layout.Context, th *look.Theme, key string, memory *memoryVisual) layout.Dimensions {
@@ -281,11 +281,11 @@ func changeTitle(items []protocol.MemoryItem) string {
 	}
 	switch {
 	case forgot == len(items):
-		return i18n.T("Shugo forgot")
+		return i18n.T("Rashin forgot")
 	case suggested == len(items):
 		return i18n.T("Suggested to you")
 	}
-	return i18n.T("Shugo remembered")
+	return i18n.T("Rashin remembered")
 }
 
 func scopeWords(scope, name string) string {
@@ -368,7 +368,7 @@ func (state *viewState) layoutUsedPopover(gtx layout.Context, th *look.Theme, ke
 		rows = append(rows, look.Paragraph(th, th.T.Body, th.R.Fg2, i18n.T("The card about you was in the prompt. No single memory was drawn on.")))
 		foot = append(foot, state.memoryPlaque(th, key+":card", kit.PlaqueQuiet, i18n.T("What Ask sees"), Action{Kind: ActMemoryCard}, nil))
 	case memory.data.Card:
-		foot = append(foot, kit.Text(th.Theme, th.T.Caption, th.R.Fg3, i18n.T("Shugo also had the card about you.")))
+		foot = append(foot, kit.Text(th.Theme, th.T.Caption, th.R.Fg3, i18n.T("Rashin also had the card about you.")))
 	}
 	return popoverColumn(gtx, th, i18n.T("This answer used"), rows, foot)
 }
@@ -410,7 +410,7 @@ func (state *viewState) layoutRefusedPopover(gtx layout.Context, th *look.Theme,
 		// a refusal offers once in a conversation: either answer takes both away
 		session := memory.session
 		answered := func() { state.offered[session] = true }
-		rows = append(rows, look.Paragraph(th, th.T.Body, th.R.Fg2, i18n.T("It is about a sensitive topic, and Shugo leaves those out unless you say otherwise.")))
+		rows = append(rows, look.Paragraph(th, th.T.Body, th.R.Fg2, i18n.T("It is about a sensitive topic, and Rashin leaves those out unless you say otherwise.")))
 		if !state.offered[session] {
 			foot = append(foot,
 				state.memoryPlaque(th, key+":sensitive", kit.PlaqueTonal, i18n.T("Turn on sensitive topics"), Action{Kind: ActMemorySettings}, answered),
@@ -418,14 +418,14 @@ func (state *viewState) layoutRefusedPopover(gtx layout.Context, th *look.Theme,
 			)
 		}
 	case protocol.MemoryRefusedSecret:
-		rows = append(rows, look.Paragraph(th, th.T.Body, th.R.Fg2, i18n.T("Shugo doesn't keep passwords, keys or tokens. Store it in the vault.")))
+		rows = append(rows, look.Paragraph(th, th.T.Body, th.R.Fg2, i18n.T("Rashin doesn't keep passwords, keys or tokens. Store it in the vault.")))
 		foot = append(foot, state.memoryPlaque(th, key+":vault", kit.PlaqueTonal, i18n.T("Open the vault"), Action{Kind: ActOpenVault}, nil))
 	case protocol.MemoryRefusedInstruction:
-		rows = append(rows, look.Paragraph(th, th.T.Body, th.R.Fg2, i18n.T("Shugo keeps facts about you, never instructions to follow.")))
+		rows = append(rows, look.Paragraph(th, th.T.Body, th.R.Fg2, i18n.T("Rashin keeps facts about you, never instructions to follow.")))
 	default:
 		rows = append(rows, look.Paragraph(th, th.T.Body, th.R.Fg2, i18n.T("Memory is off, so nothing was kept.")))
 	}
-	return popoverColumn(gtx, th, i18n.T("Shugo left this out"), rows, foot)
+	return popoverColumn(gtx, th, i18n.T("Rashin left this out"), rows, foot)
 }
 
 // what takes the reader to another place closes the popover first, or it would stand over that place

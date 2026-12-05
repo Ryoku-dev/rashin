@@ -2,7 +2,7 @@ package dict
 
 import (
 	"encoding/json"
-	"github.com/Ryoku-dev/shugo/internal/grammar/pos"
+	"github.com/Ryoku-dev/rashin/internal/grammar/pos"
 	"strings"
 )
 

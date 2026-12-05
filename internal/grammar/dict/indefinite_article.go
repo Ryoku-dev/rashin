@@ -3,7 +3,7 @@ package dict
 import (
 	"unicode"
 
-	"github.com/Ryoku-dev/shugo/internal/grammar/text"
+	"github.com/Ryoku-dev/rashin/internal/grammar/text"
 )
 
 type InitialSound uint8

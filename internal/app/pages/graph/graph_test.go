@@ -22,13 +22,13 @@ import (
 
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 
-	"github.com/Ryoku-dev/shugo/internal/app/conn"
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/client"
-	"github.com/Ryoku-dev/shugo/internal/gitgraph"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/conn"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/client"
+	"github.com/Ryoku-dev/rashin/internal/gitgraph"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 type fakeGraphServer struct {
@@ -44,7 +44,7 @@ func newFakeGraphServer(t *testing.T, pages map[string]protocol.GitLogResult) (*
 	if err := os.Chmod(socketDir, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	socket := filepath.Join(socketDir, "shugod.sock")
+	socket := filepath.Join(socketDir, "rashind.sock")
 	listener, err := net.Listen("unix", socket)
 	if err != nil {
 		t.Fatal(err)

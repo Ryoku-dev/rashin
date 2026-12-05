@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 func agents(sessions ...protocol.SessionInfo) state.Snapshot {
@@ -31,7 +31,7 @@ func TestAttentionSaysNothingAboutHowThingsStoodAtStart(t *testing.T) {
 	watch := new(attention)
 	waiting := protocol.SessionInfo{ID: "a", Title: "Add the panel", State: protocol.StateWaiting}
 	if said := titles(watch, agents(waiting)); said != "" {
-		t.Fatalf("a session that already needed the reader when Shugo started was announced: %s", said)
+		t.Fatalf("a session that already needed the reader when Rashin started was announced: %s", said)
 	}
 	if said := titles(watch, agents(waiting)); said != "" {
 		t.Fatalf("nothing changed and it said: %s", said)

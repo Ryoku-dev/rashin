@@ -17,8 +17,8 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/tokens"
 
-	"github.com/Ryoku-dev/shugo/internal/app/look/logos"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/look/logos"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // Mark identifies a model provider's mark or its fallback initial
@@ -33,8 +33,8 @@ func Logo(gtx layout.Context, th *Theme, mark Mark, size unit.Dp, ink color.NRGB
 	if !gtx.Source.Enabled() {
 		ink = palette.WithAlpha(ink, tokens.AlphaDisabled)
 	}
-	if mark.ID == protocol.ProviderShugoModels {
-		return ShugoMark(size, ink)(gtx)
+	if mark.ID == protocol.ProviderRashinModels {
+		return RashinMark(size, ink)(gtx)
 	}
 	if drawn, ok := logos.Image(mark.ID, pixels, ink); ok {
 		area := clip.Rect{Max: box}.Push(gtx.Ops)

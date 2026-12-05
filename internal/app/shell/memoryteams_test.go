@@ -9,8 +9,8 @@ import (
 	"gioui.org/f32"
 	"gioui.org/io/pointer"
 
-	"github.com/Ryoku-dev/shugo/internal/app/pages/teamsui"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/pages/teamsui"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 func (s *stage) memories(params protocol.MemoryListParams) []protocol.Memory {

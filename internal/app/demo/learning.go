@@ -12,8 +12,8 @@ import (
 
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/paths"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/paths"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 type learningFixtures struct {
@@ -38,7 +38,7 @@ func demoLearning(now time.Time) learningFixtures {
 		},
 		banks: []protocol.DecisionBank{
 			{Project: demoHyperionRoot, Bank: demoBankName(demoHyperionRoot), Queued: 2, Consolidated: consolidated(3 * time.Hour),
-				Architecture: i18n.T("## Portability\n- Everything works on systemd and runit, and on Hyprland and niri\n- QML never probes the system itself: the daemon gathers and hands over\n\n## Shugo\n- Shugo keeps no credentials of its own: it uses the Ryoku vault\n"),
+				Architecture: i18n.T("## Portability\n- Everything works on systemd and runit, and on Hyprland and niri\n- QML never probes the system itself: the daemon gathers and hands over\n\n## Rashin\n- Rashin keeps no credentials of its own: it uses the Ryoku vault\n"),
 				Product:      i18n.T("## Updates\n- A branch switch or an update never loses local work\n\n## Defaults\n- A new default comes with a toggle\n"),
 				Style:        i18n.T("## Lithic\n- No lit top edge on a button, no accent bar on the left of an option\n- Type is Geologica and Martian Mono\n")},
 			{Project: demoRyotunesRoot, Bank: demoBankName(demoRyotunesRoot), Consolidated: consolidated(4 * 24 * time.Hour),

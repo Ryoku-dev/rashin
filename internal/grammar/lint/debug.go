@@ -1,7 +1,7 @@
 package lint
 
 import (
-	"github.com/Ryoku-dev/shugo/internal/grammar/doc"
+	"github.com/Ryoku-dev/rashin/internal/grammar/doc"
 	"strings"
 )
 

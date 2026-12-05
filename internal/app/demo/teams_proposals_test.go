@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 func call(t *testing.T, s *server, method string, params any) any {

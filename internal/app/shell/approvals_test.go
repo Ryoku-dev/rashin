@@ -7,7 +7,7 @@ import (
 
 	"gioui.org/io/key"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 func (s *stage) settings() protocol.Settings { return s.runtime.store.Snapshot().Settings }

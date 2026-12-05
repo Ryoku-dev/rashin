@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // light, medium and advanced in that order whatever order the daemon sends, the blank one and any level unknown here last

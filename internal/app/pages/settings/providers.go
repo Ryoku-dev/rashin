@@ -13,9 +13,9 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // a provider's answers are counted over the last week, the same week the chart draws
@@ -81,7 +81,7 @@ func (p *Page) providerBlocks(gtx layout.Context, e *env.Env, blocks []layout.Wi
 	})
 	if len(local) > 0 {
 		blocks = append(blocks, p.providerGroup(e, i18n.T("On this computer"),
-			i18n.T("Models on this computer answer first. Shugo starts its own when a question needs one and stops it when idle."), local))
+			i18n.T("Models on this computer answer first. Rashin starts its own when a question needs one and stops it when idle."), local))
 	}
 	blocks = append(blocks, func(gtx layout.Context) layout.Dimensions {
 		return layout.Inset{Top: th.Sp.S5}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
@@ -101,7 +101,7 @@ func (p *Page) providerBlocks(gtx layout.Context, e *env.Env, blocks []layout.Wi
 		return layout.Inset{Top: th.Sp.S3}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 			if len(online) == 0 {
 				return look.SettingsSlab(gtx, th, []look.Setting{{
-					Title: i18n.T("No providers yet"), Detail: i18n.T("The list arrives when Shugo has read its catalogue."),
+					Title: i18n.T("No providers yet"), Detail: i18n.T("The list arrives when Rashin has read its catalogue."),
 				}})
 			}
 			return p.providerGroup(e, i18n.T("Online"),
@@ -158,11 +158,11 @@ func (p *Page) layoutProvider(gtx layout.Context, e *env.Env, provider protocol.
 	word, tone := providerState(provider)
 	detail := providerMeta(provider, p.usage.Words(provider.ID))
 	head := foldHead{Title: provider.Name, Detail: detail, Mark: look.Mark{ID: provider.ID, Name: provider.Name}}
-	if provider.ID == protocol.ProviderShugoModels {
+	if provider.ID == protocol.ProviderRashinModels {
 		word, tone = p.local.standing(e.Snapshot().Local, provider)
 	}
 	head.Trail = kit.Claim(th.Theme, tone, word)
-	if provider.ID == protocol.ProviderShugoModels && p.open == provider.ID {
+	if provider.ID == protocol.ProviderRashinModels && p.open == provider.ID {
 		p.local.load(e)
 		p.local.loadDevices(e)
 	}
@@ -200,7 +200,7 @@ func (row *providerRow) layoutDetail(gtx layout.Context, e *env.Env, provider pr
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return row.layoutKey(gtx, e, provider, key) }),
 		)
 	}
-	if provider.ID == protocol.ProviderShugoModels {
+	if provider.ID == protocol.ProviderRashinModels {
 		children = append(children, layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout), layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			return local.layout(gtx, e)
 		}))
@@ -250,7 +250,7 @@ func (row *providerRow) layoutDetail(gtx layout.Context, e *env.Env, provider pr
 			)
 		}),
 	)
-	if provider.ID != protocol.ProviderShugoModels {
+	if provider.ID != protocol.ProviderRashinModels {
 		children = append(children,
 			layout.Rigid(layout.Spacer{Height: th.Sp.S5}.Layout),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return row.models.layout(gtx, e, provider) }),
@@ -345,7 +345,7 @@ func (row *providerRow) update(gtx layout.Context, e *env.Env, provider protocol
 			}
 		})
 	}
-	if provider.Local && provider.ID != protocol.ProviderShugoModels {
+	if provider.Local && provider.ID != protocol.ProviderRashinModels {
 		row.signup.Label = i18n.Tf("Get %s", provider.Name)
 		row.updateAddress(gtx, e, provider)
 	}

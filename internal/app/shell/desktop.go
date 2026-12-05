@@ -4,9 +4,9 @@ import (
 	"context"
 	"sync/atomic"
 
-	"github.com/Ryoku-dev/shugo/internal/app/desktop"
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/paths"
+	"github.com/Ryoku-dev/rashin/internal/app/desktop"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/paths"
 )
 
 // the work runs off the frame goroutine and comes back through posts

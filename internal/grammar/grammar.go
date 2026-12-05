@@ -12,10 +12,10 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/Ryoku-dev/shugo/internal/grammar/dict"
-	"github.com/Ryoku-dev/shugo/internal/grammar/doc"
-	"github.com/Ryoku-dev/shugo/internal/grammar/lint"
-	"github.com/Ryoku-dev/shugo/internal/grammar/rules"
+	"github.com/Ryoku-dev/rashin/internal/grammar/dict"
+	"github.com/Ryoku-dev/rashin/internal/grammar/doc"
+	"github.com/Ryoku-dev/rashin/internal/grammar/lint"
+	"github.com/Ryoku-dev/rashin/internal/grammar/rules"
 )
 
 type Options struct {

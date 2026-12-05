@@ -6,11 +6,11 @@ import (
 
 	"gioui.org/io/semantic"
 	"gioui.org/layout"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"ryoku-i18n"
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
 )
 
 type profileBlock struct {
@@ -92,5 +92,5 @@ func (p *Page) profileBlocks(gtx layout.Context, e *env.Env, blocks []layout.Wid
 		}
 		return groupSave(th, &b.save, changed)(gtx)
 	}
-	return spacedBlocks(th, blocks, teamsGroup(th, i18n.T("About you"), i18n.T("A few things Shugo should not have to guess."), rows, save))
+	return spacedBlocks(th, blocks, teamsGroup(th, i18n.T("About you"), i18n.T("A few things Rashin should not have to guess."), rows, save))
 }

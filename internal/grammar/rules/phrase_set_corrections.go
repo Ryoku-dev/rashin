@@ -1,6 +1,6 @@
 package rules
 
-import "github.com/Ryoku-dev/shugo/internal/grammar/lint"
+import "github.com/Ryoku-dev/rashin/internal/grammar/lint"
 
 // NewPhraseSetCorrectionsLintGroup produces a lint group that looks for errors in sets of common phrases.
 func NewPhraseSetCorrectionsLintGroup() *lint.LintGroup {

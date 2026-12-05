@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 func TestOrderedProvidersPutsAnsweringKeyedThenKeylessFirst(t *testing.T) {
@@ -88,9 +88,9 @@ func TestProviderMetaSaysRunningOrHowToStart(t *testing.T) {
 func TestLocalProvidersAreGroupedApartInTheirOwnOrder(t *testing.T) {
 	local, online := splitProviders([]protocol.ProviderInfo{
 		{ID: "ollama-local", Local: true}, {ID: "groq"}, {ID: "llamacpp", Local: true},
-		{ID: "other-local", Local: true}, {ID: "openai"}, {ID: protocol.ProviderShugoModels, Local: true},
+		{ID: "other-local", Local: true}, {ID: "openai"}, {ID: protocol.ProviderRashinModels, Local: true},
 	})
-	want := []string{protocol.ProviderShugoModels, protocol.ProviderLlamaCpp, protocol.ProviderOllamaLocal, "other-local"}
+	want := []string{protocol.ProviderRashinModels, protocol.ProviderLlamaCpp, protocol.ProviderOllamaLocal, "other-local"}
 	got := make([]string, len(local))
 	for at, provider := range local {
 		got[at] = provider.ID

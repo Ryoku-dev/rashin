@@ -13,12 +13,12 @@ import (
 
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/desktop"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/desktop"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
-// what stands between a question and a model Shugo runs itself, worst first so pages can offer the one step that fixes it
+// what stands between a question and a model Rashin runs itself, worst first so pages can offer the one step that fixes it
 type LocalStanding uint8
 
 const (
@@ -72,7 +72,7 @@ func LocalStand(local protocol.LocalResult) (LocalStanding, protocol.LocalModel)
 }
 
 // what a local model is routed as
-func LocalRoute(id string) string { return protocol.ProviderShugoModels + "/" + id }
+func LocalRoute(id string) string { return protocol.ProviderRashinModels + "/" + id }
 
 // how much of a model is on disk and how much it is in all, over its files
 func LocalBytes(model protocol.LocalModel) (done, total int64) {
@@ -347,7 +347,7 @@ func LightChoices(e *Env, current string) (options []look.SelectOption, ids []st
 	if !found {
 		selected = len(options)
 		options = append(options, look.SelectOption{
-			Label: strings.TrimPrefix(current, protocol.ProviderShugoModels+"/"), Detail: i18n.T("Not on this computer now"), Disabled: true,
+			Label: strings.TrimPrefix(current, protocol.ProviderRashinModels+"/"), Detail: i18n.T("Not on this computer now"), Disabled: true,
 		})
 		ids = append(ids, current)
 	}
@@ -359,7 +359,7 @@ var nixos struct {
 	is   bool
 }
 
-// Shugo cannot put a llama-server on NixOS itself, so the manager points at the package option there
+// Rashin cannot put a llama-server on NixOS itself, so the manager points at the package option there
 func OnNixOS() bool {
 	nixos.once.Do(func() {
 		data, err := os.ReadFile("/etc/os-release")

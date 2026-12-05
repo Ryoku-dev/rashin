@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // A local provider's address is one the gateway will call, so only this
@@ -59,9 +59,9 @@ func TestLoadFallsBackToTheDefaultLocalAddress(t *testing.T) {
 	}
 }
 
-// Shugo's own llama.cpp is never configured to stay up forever, never runs a
+// Rashin's own llama.cpp is never configured to stay up forever, never runs a
 // program that is not there, and light work only goes to a routable model.
-func TestShugoModelsSettings(t *testing.T) {
+func TestRashinModelsSettings(t *testing.T) {
 	if got := Defaults().Providers.Models.IdleMinutes; got != protocol.DefaultLocalIdleMinutes {
 		t.Fatalf("default idle minutes = %d", got)
 	}
@@ -73,12 +73,12 @@ func TestShugoModelsSettings(t *testing.T) {
 	if err := os.WriteFile(binary, []byte("#!/bin/sh\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	patch, _ := json.Marshal(map[string]any{"providers": map[string]any{"models": map[string]any{"binary": binary, "light": "shugo-models/lfm3-omni-2b", "remoteFirst": true}}})
+	patch, _ := json.Marshal(map[string]any{"providers": map[string]any{"models": map[string]any{"binary": binary, "light": "rashin-models/lfm3-omni-2b", "remoteFirst": true}}})
 	next, err := Merge(Defaults(), patch)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if m := next.Providers.Models; m.Binary != binary || m.Light != "shugo-models/lfm3-omni-2b" || !m.RemoteFirst {
+	if m := next.Providers.Models; m.Binary != binary || m.Light != "rashin-models/lfm3-omni-2b" || !m.RemoteFirst {
 		t.Fatalf("models = %#v", m)
 	}
 	for _, bad := range []map[string]any{
@@ -91,8 +91,8 @@ func TestShugoModelsSettings(t *testing.T) {
 			t.Fatalf("%v was accepted", bad)
 		}
 	}
-	if _, err := Merge(Defaults(), json.RawMessage(`{"providers":{"local":{"shugo-models":"http://127.0.0.1:8080/v1"}}}`)); err == nil {
-		t.Fatal("shugo-models was given an address")
+	if _, err := Merge(Defaults(), json.RawMessage(`{"providers":{"local":{"rashin-models":"http://127.0.0.1:8080/v1"}}}`)); err == nil {
+		t.Fatal("rashin-models was given an address")
 	}
 }
 

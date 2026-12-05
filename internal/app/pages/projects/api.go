@@ -1,4 +1,4 @@
-// Package projects is the Projects destination: the projects Shugo knows,
+// Package projects is the Projects destination: the projects Rashin knows,
 // and one project's worktrees, commit graph, changes, tasks and activity.
 package projects
 
@@ -7,8 +7,8 @@ import (
 
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
 )
 
 // Project views, as navigation names them.

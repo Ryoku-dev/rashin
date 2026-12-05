@@ -18,9 +18,9 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 type destination struct {
@@ -43,7 +43,7 @@ func (item destination) glyph(current bool) *widget.Icon {
 // the most destinations a mode has, Teams' seven
 const destinationsMax = 7
 
-// each mode's destinations, Shugo's fill the first four
+// each mode's destinations, Rashin's fill the first four
 func destinations(teams bool) (items [destinationsMax]destination, count int) {
 	if teams {
 		return [destinationsMax]destination{
@@ -77,12 +77,10 @@ type navContent struct {
 	// zero draws no number
 	count         int
 	current, slab bool
-	tab           string
-	hint          string
 }
 
 type sidebar struct {
-	// leaves out the destinations and settings, for a window whose bottom bar already has them
+	// leaves out the destinations when the bottom bar already has them
 	bare bool
 
 	freshPlaque kit.Plaque
@@ -92,13 +90,13 @@ type sidebar struct {
 	peekTab     string
 	peekSince   time.Time
 	peekPointer image.Point
-	foot        [3]navRow
+	foot        [2]navRow
 	slab        look.Selection
 }
 
 type sidebarLayout struct {
 	fresh image.Rectangle
-	foot  [3]image.Rectangle
+	foot  [2]image.Rectangle
 	rows  [destinationsMax]image.Rectangle
 	list  image.Rectangle
 	vein  int
@@ -115,8 +113,8 @@ func resolveSidebar(gtx layout.Context, size image.Point, bare bool, count int) 
 	y += row + gtx.Dp(13)
 	if bare {
 		foot := gtx.Dp(34)
-		for index := range resolved.foot[:2] {
-			y := size.Y - gtx.Dp(13) - (2-index)*foot
+		for index := range resolved.foot {
+			y := size.Y - gtx.Dp(13) - (len(resolved.foot)-index)*foot
 			resolved.foot[index] = image.Rect(inset, y, inset+width, y+foot)
 		}
 		resolved.vein = resolved.foot[0].Min.Y - gtx.Dp(9)
@@ -153,9 +151,9 @@ func (bar *sidebar) Layout(gtx layout.Context, s *uiShell, e *env.Env, page env.
 	bar.layoutNew(gtx, s, e, geometry.fresh, fold)
 	onList := list.HasSelected && fold < 1
 	for index, item := range items[:count] {
-		current := s.router.Tab == item.tab
+		current := s.workspacePlace().Tab == item.tab
 		content := navContent{
-			icon: item.glyph(current), label: item.label, tab: item.tab, hint: item.shortcut, current: current, slab: current && !onList,
+			icon: item.glyph(current), label: item.label, current: current, slab: current && !onList,
 		}
 		switch item.tab {
 		case protocol.TabAgent:
@@ -167,17 +165,12 @@ func (bar *sidebar) Layout(gtx layout.Context, s *uiShell, e *env.Env, page env.
 	}
 	peekTab, peekTitle := "", ""
 	for index, item := range items[:count] {
-		if bar.rows[index].click.Hovered() {
+		if bar.rows[index].click.Hovered() && item.tab != s.workspacePlace().Tab {
 			peekTab, peekTitle = item.tab, item.label
 		}
 	}
 	if fold < 1 {
 		opacity := paint.PushOpacity(gtx.Ops, 1-fold)
-		if !bar.bare && geometry.list.Dy() > 0 {
-			x := geometry.list.Min.X + gtx.Dp(look.SideInset) + gtx.Dp(look.SideIndent)/2
-			line := max(1, gtx.Dp(1))
-			kit.Fill(gtx, th.Theme, image.Rect(x, geometry.list.Min.Y, x+line, geometry.list.Max.Y), 0, th.R.Guide())
-		}
 		offset := op.Offset(geometry.list.Min).Push(gtx.Ops)
 		area := clip.Rect(image.Rectangle{Max: geometry.list.Size()}).Push(gtx.Ops)
 		listCall.Add(gtx.Ops)
@@ -186,13 +179,8 @@ func (bar *sidebar) Layout(gtx layout.Context, s *uiShell, e *env.Env, page env.
 		opacity.Pop()
 	}
 
-	if bar.bare {
-		bar.layoutFoot(gtx, s, e, geometry, fold, onList, 2)
-		bar.updatePeek(gtx, s, e, "", "")
-		return layout.Dimensions{Size: size}
-	}
-	bar.layoutFoot(gtx, s, e, geometry, fold, onList, 3)
-	for index, tab := range []string{protocol.TabMemory, protocol.TabLearning, protocol.TabSettings} {
+	bar.layoutFoot(gtx, s, e, geometry, fold, onList)
+	for index, tab := range sidebarUtilities {
 		if bar.foot[index].click.Hovered() {
 			place, _ := look.PlaceFor(tab)
 			peekTab, peekTitle = tab, place.Title()
@@ -205,22 +193,21 @@ func (bar *sidebar) Layout(gtx layout.Context, s *uiShell, e *env.Env, page env.
 	return layout.Dimensions{Size: size}
 }
 
-func (bar *sidebar) layoutFoot(gtx layout.Context, s *uiShell, e *env.Env, geometry sidebarLayout, fold float32, onList bool, count int) {
+var sidebarUtilities = [...]string{protocol.TabMemory, protocol.TabLearning}
+
+func (bar *sidebar) layoutFoot(gtx layout.Context, s *uiShell, e *env.Env, geometry sidebarLayout, fold float32, onList bool) {
 	th := e.Theme
 	inset, line := gtx.Dp(8), max(1, gtx.Dp(1))
 	kit.Fill(gtx, th.Theme, image.Rect(inset, geometry.vein, gtx.Constraints.Max.X-inset, geometry.vein+line), 0, th.R.Line())
-	for index, tab := range []string{protocol.TabMemory, protocol.TabLearning, protocol.TabSettings}[:count] {
+	for index, tab := range sidebarUtilities {
 		place, _ := look.PlaceFor(tab)
-		current := s.router.Tab == tab
+		current := s.workspacePlace().Tab == tab
 		icon := look.Icon.Memory
-		switch tab {
-		case protocol.TabLearning:
+		if tab == protocol.TabLearning {
 			icon = look.Icon.Skills
-		case protocol.TabSettings:
-			icon = look.Icon.Settings
 		}
 		bar.layoutRow(gtx, th, &bar.foot[index], geometry.foot[index], fold, navContent{
-			icon: icon, label: place.Title(), tab: tab, current: current, slab: current && !onList,
+			icon: icon, label: place.Title(), current: current, slab: current && !onList,
 		})
 	}
 }
@@ -235,7 +222,7 @@ func (bar *sidebar) handle(gtx layout.Context, s *uiShell, e *env.Env) {
 			s.openDestination(item.tab)
 		}
 	}
-	for index, tab := range []string{protocol.TabMemory, protocol.TabLearning, protocol.TabSettings} {
+	for index, tab := range sidebarUtilities {
 		if bar.foot[index].click.Clicked(gtx) {
 			s.openDestination(tab)
 		}
@@ -307,20 +294,21 @@ func (bar *sidebar) recordList(
 }
 
 func (bar *sidebar) layoutSlab(gtx layout.Context, th *look.Theme, s *uiShell, geometry sidebarLayout, list look.ListDimensions, fold float32) {
-	key, target, inList := s.router.Tab, image.Rectangle{}, false
+	tab := s.workspacePlace().Tab
+	key, target, inList := tab, image.Rectangle{}, false
 	switch {
 	case list.HasSelected && fold < 1:
 		key, target, inList = "row:"+list.Key, list.Selected.Add(geometry.list.Min), true
-	case standaloneTab(s.router.Tab):
-		for index, tab := range []string{protocol.TabMemory, protocol.TabLearning, protocol.TabSettings} {
-			if tab == s.router.Tab {
+	case standaloneTab(tab):
+		for index, item := range sidebarUtilities {
+			if item == tab {
 				target = geometry.foot[index]
 			}
 		}
 	default:
 		items, count := destinations(s.router.TeamsMode())
 		for index, item := range items[:count] {
-			if item.tab == s.router.Tab {
+			if item.tab == tab {
 				target = geometry.rows[index]
 			}
 		}
@@ -371,10 +359,10 @@ func drawNavRow(gtx layout.Context, th *look.Theme, row *navRow, fold float32, c
 	bounds := image.Rectangle{Max: size}
 	hover := look.Transition(gtx, &row.hover, row.click.Hovered() && gtx.Source.Enabled(), th.Motion.HoverIn, th.Motion.HoverOut)
 	press := look.Transition(gtx, &row.press, row.click.Pressed(), th.Motion.Press, th.Motion.Press)
-	ink, hint := palette.Mix(th.R.Fg2, th.R.Fg, hover), th.R.Fg3
+	ink := palette.Mix(th.R.Fg2, th.R.Fg, hover)
 	mark := ink
 	if content.slab {
-		ink, hint = look.RowInk(th, true)
+		ink, _ = look.RowInk(th, true)
 		mark = th.R.Sel
 	} else if content.current {
 		ink, mark = th.R.Fg, th.R.Sel
@@ -394,25 +382,10 @@ func drawNavRow(gtx layout.Context, th *look.Theme, row *navRow, fold float32, c
 	opacity := paint.PushOpacity(gtx.Ops, 1-fold)
 	defer opacity.Pop()
 	trailing := gtx.Dp(look.SideInset)
-	number, gloss := look.Numbered(content.tab)
 	if content.count > 0 {
 		trailing += drawTrailingText(gtx, th, th.T.MonoSm, strconv.Itoa(content.count), th.R.Amber)
-	} else if th.Desktop.Gloss && gloss != "" {
-		glossInk := th.R.Fg3
-		if content.current {
-			glossInk = mark
-		}
-		trailing += drawTrailingText(gtx, th, th.T.Caption, gloss, glossInk)
-	} else if content.hint != "" {
-		trailing += drawTrailingText(gtx, th, th.T.MonoSm, content.hint, hint)
 	}
 	left := gtx.Dp(look.SideInset) + glyph + gtx.Dp(8) + int(float32(gtx.Dp(2))*hover+.5)
-	if number != "" {
-		look.Place(gtx, image.Rect(left, 0, left+gtx.Dp(24), size.Y), func(gtx layout.Context) layout.Dimensions {
-			return layout.W.Layout(gtx, kit.RawText(th.Theme, th.T.MonoSm, mark, number))
-		})
-		left += gtx.Dp(28)
-	}
 	label := gtx
 	label.Constraints = layout.Exact(image.Pt(max(0, gtx.Dp(look.SidebarExpanded)-2*gtx.Dp(8)-left-trailing), size.Y))
 	offset := op.Offset(image.Pt(left, 0)).Push(gtx.Ops)

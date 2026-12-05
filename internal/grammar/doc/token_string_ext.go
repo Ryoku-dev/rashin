@@ -1,6 +1,6 @@
 package doc
 
-import "github.com/Ryoku-dev/shugo/internal/grammar/text"
+import "github.com/Ryoku-dev/rashin/internal/grammar/text"
 
 func matchingIndices(tokens []Token, pred func(TokenKind) bool) []int {
 	var out []int

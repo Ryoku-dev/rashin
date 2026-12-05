@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/client"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/client"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // privateSocket returns a socket path in a 0700 directory, which the client
@@ -21,7 +21,7 @@ func privateSocket(t *testing.T) string {
 	if err := os.Chmod(dir, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	return filepath.Join(dir, "shugod.sock")
+	return filepath.Join(dir, "rashind.sock")
 }
 
 func TestReconnectAttachesFromModelLastSeq(t *testing.T) {

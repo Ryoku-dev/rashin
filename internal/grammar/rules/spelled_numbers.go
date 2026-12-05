@@ -1,9 +1,9 @@
 package rules
 
 import (
+	"github.com/Ryoku-dev/rashin/internal/grammar/doc"
+	"github.com/Ryoku-dev/rashin/internal/grammar/lint"
 	"math"
-	"github.com/Ryoku-dev/shugo/internal/grammar/doc"
-	"github.com/Ryoku-dev/shugo/internal/grammar/lint"
 )
 
 // SpelledNumbers checks that small integers (less than ten) are spelled out.

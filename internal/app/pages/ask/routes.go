@@ -1,6 +1,6 @@
 package ask
 
-import "github.com/Ryoku-dev/shugo/internal/protocol"
+import "github.com/Ryoku-dev/rashin/internal/protocol"
 
 // a route picked is followed wherever it leads, a model picked is held to
 func pinned(model string) bool {

@@ -7,11 +7,11 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	agentpage "github.com/Ryoku-dev/shugo/internal/app/pages/agent"
-	"github.com/Ryoku-dev/shugo/internal/app/pages/teamsui"
-	"github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	agentpage "github.com/Ryoku-dev/rashin/internal/app/pages/agent"
+	"github.com/Ryoku-dev/rashin/internal/app/pages/teamsui"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // the member's own screen at the top of a task's details: watched, taken with Take

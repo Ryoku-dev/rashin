@@ -9,7 +9,7 @@ import (
 	"gioui.org/f32"
 	"gioui.org/io/pointer"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // Keep the owner-facing set explicit so a removed or missing switch cannot make
@@ -35,18 +35,22 @@ func (s *stage) wantFeatures(enabled ...string) {
 	}
 }
 
-// Settings is one scrollable document. Reach the actual named control by wheel
-// rather than bypassing the input router or its off-screen hit regions.
+// Reach the control by scrolling the active category through the input router.
 func (s *stage) scrollToFeatureControl(name string) {
 	s.t.Helper()
+	close, ok := s.named("Close settings")
+	if !ok {
+		s.t.Fatal("Settings is not open")
+	}
+	top, bottom := close.Desc.Bounds.Max.Y+32, s.size.Y-close.Desc.Bounds.Min.Y-16
 	for range 120 {
 		scroll := float32(40)
 		if node, ok := s.named(name); ok {
 			at := centre(node.Desc.Bounds)
-			if at.In(image.Rect(0, 100, s.size.X, s.size.Y-20)) {
+			if at.Y >= top && at.Y < bottom {
 				return
 			}
-			if at.Y < 100 {
+			if at.Y < top {
 				scroll = -scroll
 			}
 		}
@@ -185,11 +189,11 @@ func TestLearningFeatureSwitchesPersistIndependently(t *testing.T) {
 	stage.wantFeatures(protocol.FeatureAutolearn, protocol.FeatureDecisions, protocol.FeatureRules, protocol.FeatureGrievances)
 }
 
-func TestShugoExplainsAllOffAndLinksToFeatures(t *testing.T) {
+func TestRashinExplainsAllOffAndLinksToFeatures(t *testing.T) {
 	stage := newStage(t, image.Pt(1440, 900))
-	stage.open("settings/shugo")
+	stage.open("settings/rashin")
 	if _, shown := stage.named("24 optional features are off"); !shown {
-		t.Fatalf("Shugo does not explain the quiet default; on screen: %v", stage.names())
+		t.Fatalf("Rashin does not explain the quiet default; on screen: %v", stage.names())
 	}
 	stage.click("Open Features")
 	if _, shown := stage.named("0 of 24 on"); !shown {
@@ -197,7 +201,7 @@ func TestShugoExplainsAllOffAndLinksToFeatures(t *testing.T) {
 	}
 	stage.click("Turn all on")
 	stage.await("Compare models turns on", func() bool { return stage.settings().Features["compare"] })
-	stage.open("settings/shugo")
+	stage.open("settings/rashin")
 	if _, shown := stage.named("24 optional features are off"); shown {
 		t.Fatal("the all-off explanation remains after features turn on")
 	}
@@ -211,12 +215,12 @@ func TestFeatureSettingsOpensTheDesktopTheiaControls(t *testing.T) {
 	if len(stage.argv) != 1 {
 		t.Fatalf("the desktop was asked to start %v, want one Theia settings launch", stage.argv)
 	}
-	want := []string{"ryoku-shell", "hub", "open", "shugo/theia-on"}
+	want := []string{"ryoku-shell", "hub", "open", "rashin/theia-on"}
 	if !slices.Equal(stage.argv[0], want) {
 		t.Fatalf("Theia settings argv = %q, want %q", stage.argv[0], want)
 	}
 	if _, fronted := stage.lastLaunch(); !fronted {
-		t.Fatal("Theia settings was not asked to arrive in front of Shugo")
+		t.Fatal("Theia settings was not asked to arrive in front of Rashin")
 	}
 }
 

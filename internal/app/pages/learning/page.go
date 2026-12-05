@@ -1,4 +1,4 @@
-// Package learning shows everything Shugo learned and lets its owner remove it.
+// Package learning shows everything Rashin learned and lets its owner remove it.
 package learning
 
 import (
@@ -12,10 +12,10 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/tokens"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 const (
@@ -174,7 +174,7 @@ func (p *Page) Content(gtx layout.Context, e *env.Env) layout.Dimensions {
 	if p.selected == "" {
 		items = append(items, func(gtx layout.Context) layout.Dimensions {
 			return layout.Inset{Top: th.Sp.S5, Bottom: th.Sp.S3}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				return look.Monument(gtx, th, i18n.T("What Shugo has learned"), i18n.T("Skills, decisions and rules stay on this computer. Review or remove anything it kept."))
+				return look.Monument(gtx, th, i18n.T("What Rashin has learned"), i18n.T("Skills, decisions and rules stay on this computer. Review or remove anything it kept."))
 			})
 		})
 		items = append(items, func(gtx layout.Context) layout.Dimensions {
@@ -246,13 +246,13 @@ func (p *Page) off(gtx layout.Context, e *env.Env, id string) layout.Dimensions 
 	detail := ""
 	switch id {
 	case sectionSkills:
-		detail = i18n.T("Shugo is not learning skills from its work. Anything learned earlier is still here to review or remove.")
+		detail = i18n.T("Rashin is not learning skills from its work. Anything learned earlier is still here to review or remove.")
 	case sectionDecisions:
-		detail = i18n.T("Shugo is not learning project decisions. Earlier decisions remain here until you remove them.")
+		detail = i18n.T("Rashin is not learning project decisions. Earlier decisions remain here until you remove them.")
 	case sectionRules:
 		detail = i18n.T("Rules are off. Existing rules can still be read, edited or removed.")
 	case sectionReports:
-		detail = i18n.T("Shugo is not collecting tool reports. Earlier reports remain here until you clear them.")
+		detail = i18n.T("Rashin is not collecting tool reports. Earlier reports remain here until you clear them.")
 	}
 	return layout.Inset{Bottom: e.Theme.Sp.S4}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		return look.SettingsSlab(gtx, e.Theme, []look.Setting{{Title: i18n.T("This feature is off"), Detail: detail, Control: func(gtx layout.Context) layout.Dimensions {

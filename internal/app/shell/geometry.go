@@ -1,6 +1,6 @@
 package shell
 
-import "github.com/Ryoku-dev/shugo/internal/app/look"
+import "github.com/Ryoku-dev/rashin/internal/app/look"
 
 // docks only while the content keeps its minimum width, otherwise it's raised as a sheet
 func panelDockEligible(widthDP float32, class look.Class, folded bool) bool {

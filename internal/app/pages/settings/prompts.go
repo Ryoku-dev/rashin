@@ -8,9 +8,9 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 type promptActions struct {
@@ -48,9 +48,7 @@ func (p *Page) promptsBlocks(gtx layout.Context, e *env.Env, blocks []layout.Wid
 			b.load(e)
 		}
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-			layout.Rigid(look.SectionHead(th, look.Head{Title: i18n.T("Prompt library")})),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S1}.Layout),
-			layout.Rigid(look.Paragraph(th, th.T.Detail, th.R.Fg2, i18n.T("Type / in Ask to use a prompt, template or snippet. Built-ins stay unchanged, but you can copy them."))),
+			layout.Rigid(groupHead(th, i18n.T("Prompt library"), i18n.T("Type / in Ask to use a prompt, template or snippet. Built-ins stay unchanged, but you can copy them."))),
 			layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 				return look.Flow{Gap: th.Sp.S2, LineGap: th.Sp.S2}.Layout(gtx, 2, func(gtx layout.Context, index int) layout.Dimensions {

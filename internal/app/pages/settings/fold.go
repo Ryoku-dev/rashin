@@ -3,13 +3,14 @@ package settings
 import (
 	"image"
 
+	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op"
 
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 
-	"github.com/Ryoku-dev/shugo/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
 )
 
 type foldRow struct {
@@ -22,9 +23,10 @@ type foldRow struct {
 type foldHead struct {
 	Title, Detail string
 	// sets the detail in mono, for a command or a path
-	Mono  bool
-	Mark  look.Mark
-	Trail layout.Widget
+	Mono   bool
+	Inline bool
+	Mark   look.Mark
+	Trail  layout.Widget
 }
 
 func (row *foldRow) toggled(gtx layout.Context) bool { return row.click.Clicked(gtx) }
@@ -43,9 +45,16 @@ func (row *foldRow) layout(gtx layout.Context, th *look.Theme, open bool, head f
 
 func (row *foldRow) layoutHead(gtx layout.Context, th *look.Theme, open bool, head foldHead) layout.Dimensions {
 	size := image.Pt(gtx.Constraints.Max.X, gtx.Dp(look.SideRowTall))
+	if head.Inline {
+		size.Y = gtx.Dp(40)
+	}
 	gtx.Constraints = layout.Exact(size)
 	dimensions, hover := row.hover.Layout(gtx, th, func(gtx layout.Context) layout.Dimensions {
-		return row.click.Layout(gtx, func(gtx layout.Context) layout.Dimensions { return layout.Dimensions{Size: size} })
+		return row.click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+			semantic.Button.Add(gtx.Ops)
+			semantic.LabelOp(head.Title).Add(gtx.Ops)
+			return layout.Dimensions{Size: size}
+		})
 	})
 	fill := hover
 	if open {
@@ -60,7 +69,9 @@ func (row *foldRow) layoutHead(gtx layout.Context, th *look.Theme, open bool, he
 	look.MiddleLeft(content, inset, size.Y, func(gtx layout.Context) layout.Dimensions {
 		gtx.Constraints.Min.X = gtx.Constraints.Max.X
 		icon := look.Icon.ExpandMore
-		if open {
+		if head.Inline && !open {
+			icon = look.Icon.ChevronRight
+		} else if !head.Inline && open {
 			icon = look.Icon.ExpandLess
 		}
 		detail := th.T.Detail
@@ -68,6 +79,12 @@ func (row *foldRow) layoutHead(gtx layout.Context, th *look.Theme, open bool, he
 			detail = th.T.MonoSm
 		}
 		var children []layout.FlexChild
+		chevron := func(gtx layout.Context) layout.Dimensions {
+			return row.chevron.Layout(gtx, th, icon, th.R.Fg3, 18)
+		}
+		if head.Inline {
+			children = append(children, layout.Rigid(chevron), layout.Rigid(layout.Spacer{Width: th.Sp.S2}.Layout))
+		}
 		if head.Mark.ID != "" {
 			ink := th.R.Fg2
 			if open || row.click.Hovered() {
@@ -80,6 +97,9 @@ func (row *foldRow) layoutHead(gtx layout.Context, th *look.Theme, open bool, he
 		}
 		children = append(children,
 			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+				if head.Detail == "" {
+					return kit.RawText(th.Theme, th.T.Row, th.R.Fg, head.Title)(gtx)
+				}
 				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 					layout.Rigid(kit.RawText(th.Theme, th.T.Row, th.R.Fg, head.Title)),
 					layout.Rigid(kit.RawText(th.Theme, detail, th.R.Fg2, head.Detail)),
@@ -90,9 +110,9 @@ func (row *foldRow) layoutHead(gtx layout.Context, th *look.Theme, open bool, he
 		if head.Trail != nil {
 			children = append(children, layout.Rigid(head.Trail), layout.Rigid(layout.Spacer{Width: th.Sp.S3}.Layout))
 		}
-		children = append(children, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return row.chevron.Layout(gtx, th, icon, th.R.Fg3, 18)
-		}))
+		if !head.Inline {
+			children = append(children, layout.Rigid(chevron))
+		}
 		return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx, children...)
 	})
 	return dimensions

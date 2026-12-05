@@ -14,13 +14,13 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/app/pages/memoryui"
-	"github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/memory/backend"
-	"github.com/Ryoku-dev/shugo/internal/paths"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/pages/memoryui"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/memory/backend"
+	"github.com/Ryoku-dev/rashin/internal/paths"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // the vault credential a Honcho key is kept under when nothing names one yet
@@ -60,11 +60,11 @@ var engineName = memoryui.EngineName
 func engineDetail(engine string) string {
 	switch engine {
 	case protocol.MemoryHindsight:
-		return i18n.Tf("Runs %s on this computer, starting and stopping with Shugo. It uses about 1.2 GB while it runs.", engineName(engine))
+		return i18n.Tf("Runs %s on this computer, starting and stopping with Rashin. It uses about 1.2 GB while it runs.", engineName(engine))
 	case protocol.MemoryHoncho:
 		return i18n.Tf("Talks to a %s server you run. What you remember is sent to that server.", engineName(engine))
 	}
-	return i18n.T("Plain files Shugo keeps and indexes. Nothing else runs.")
+	return i18n.T("Plain files Rashin keeps and indexes. Nothing else runs.")
 }
 
 func memoryProof(settings protocol.MemorySettings, status *protocol.MemoryStatus) string {
@@ -72,7 +72,7 @@ func memoryProof(settings protocol.MemorySettings, status *protocol.MemoryStatus
 	case !settings.Asked:
 		return i18n.T("Memory has not been turned on.")
 	case !settings.Use:
-		return i18n.T("Memory is off. Shugo keeps nothing between conversations.")
+		return i18n.T("Memory is off. Rashin keeps nothing between conversations.")
 	case status == nil:
 		return i18n.T("Memory is on.")
 	}
@@ -85,7 +85,7 @@ func memoryProof(settings protocol.MemorySettings, status *protocol.MemoryStatus
 			teams++
 		}
 	}
-	proof := i18n.Tf("Shugo remembers %s things about you, %s projects and %s teams.", look.Count(status.Counts.All), look.Count(projects), look.Count(teams))
+	proof := i18n.Tf("Rashin remembers %s things about you, %s projects and %s teams.", look.Count(status.Counts.All), look.Count(projects), look.Count(teams))
 	switch waiting := status.Counts.Suggested; {
 	case waiting == 1:
 		proof += " " + i18n.T("One is waiting for you.")
@@ -118,11 +118,7 @@ func (m *memoryPanel) layoutTitle(gtx layout.Context, th *look.Theme, proof stri
 	m.open.Kind, m.open.Small, m.open.Label = kit.PlaqueTonal, true, i18n.T("Open memory")
 	m.forget.Kind, m.forget.Small, m.forget.Label = kit.PlaqueDangerLine, true, i18n.T("Forget everything")
 	words := func(gtx layout.Context) layout.Dimensions {
-		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-			layout.Rigid(look.SectionHead(th, ordinal(sectionMemory))),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout),
-			layout.Rigid(look.Paragraph(th, th.T.Proof, th.R.Fg2, proof)),
-		)
+		return groupHead(th, i18n.T("Stored memories"), proof)(gtx)
 	}
 	acts := func(gtx layout.Context) layout.Dimensions {
 		return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
@@ -246,7 +242,7 @@ func (m *memoryPanel) storeHonchoKey(e *env.Env, settings protocol.MemorySetting
 		return
 	}
 	params := protocol.VaultAddParams{
-		Name: name, Description: i18n.Tf("The key Shugo's memory uses to reach your %s server.", engineName(protocol.MemoryHoncho)),
+		Name: name, Description: i18n.Tf("The key Rashin's memory uses to reach your %s server.", engineName(protocol.MemoryHoncho)),
 		Use: protocol.CredentialHeader, Prefix: "Bearer ", Hosts: hosts, Value: value,
 	}
 	e.Call(protocol.MVaultAdd, params, new(protocol.Credential), done)
@@ -299,7 +295,7 @@ func (m *memoryPanel) usingGroup(e *env.Env, settings, stock protocol.MemorySett
 			return namedSwitch(gtx, th, name, control, func(on bool) { set(e, "memory", map[string]any{key: on}) })
 		}
 	}
-	learnDetail := i18n.T("When a conversation goes quiet, Shugo reads what you wrote and its final answers, and remembers what will help later. It never learns from command output, files or web pages.")
+	learnDetail := i18n.T("When a conversation goes quiet, Rashin reads what you wrote and its final answers, and remembers what will help later. It never learns from command output, files or web pages.")
 	if !using {
 		learnDetail = i18n.T("Turn on Use memory first.")
 	}
@@ -314,7 +310,7 @@ func (m *memoryPanel) usingGroup(e *env.Env, settings, stock protocol.MemorySett
 	rows := []look.Setting{
 		{
 			Title:   i18n.T("Use memory"),
-			Detail:  i18n.T("Answers can draw on what Shugo remembers about you, your projects and your teams. Off keeps what it remembers and uses none of it."),
+			Detail:  i18n.T("Answers can draw on what Rashin remembers about you, your projects and your teams. Off keeps what it remembers and uses none of it."),
 			Changed: diff.memoryUse,
 			Reset:   func() { set(e, "memory", map[string]any{"asked": stock.Asked, "use": stock.Use}) },
 			Control: func(gtx layout.Context) layout.Dimensions {
@@ -335,14 +331,14 @@ func (m *memoryPanel) usingGroup(e *env.Env, settings, stock protocol.MemorySett
 		},
 		{
 			Title:   i18n.T("Search past conversations"),
-			Detail:  i18n.T("When you ask about an earlier conversation, Shugo may look through your past asks and sessions, and shows which ones it opened."),
+			Detail:  i18n.T("When you ask about an earlier conversation, Rashin may look through your past asks and sessions, and shows which ones it opened."),
 			Changed: diff.sessions,
 			Reset:   func() { set(e, "memory", map[string]any{"sessions": stock.Sessions}) },
 			Control: dependent(using, toggle(i18n.T("Search past conversations"), &m.sessions, "sessions")),
 		},
 		{
 			Title:   i18n.T("Memory in agent sessions"),
-			Detail:  i18n.T("Shugo's native agents can read and remember through its memory tools. Each remembered thing appears in the session."),
+			Detail:  i18n.T("Rashin's native agents can read and remember through its memory tools. Each remembered thing appears in the session."),
 			Changed: diff.agents,
 			Reset:   func() { set(e, "memory", map[string]any{"agents": stock.Agents}) },
 			Control: dependent(using, toggle(i18n.T("Memory in agent sessions"), &m.agents, "agents")),
@@ -547,7 +543,7 @@ func (m *memoryPanel) engineGroup(e *env.Env, snapshot state.Snapshot) layout.Wi
 	rows = append(rows, func(gtx layout.Context) layout.Dimensions { return m.layoutEngineActs(gtx, th, settings, picked) })
 	return func(gtx layout.Context) layout.Dimensions {
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-			layout.Rigid(look.SectionHead(th, look.Head{Title: i18n.T("Engine")})),
+			layout.Rigid(groupHead(th, i18n.T("Engine"), "")),
 			layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return kit.SlabRows(gtx, th.Theme, rows...) }),
 		)
@@ -589,7 +585,7 @@ func (m *memoryPanel) layoutHoncho(gtx layout.Context, e *env.Env, snapshot stat
 	m.address.Label, m.address.Placeholder, m.address.Mono = i18n.T("Address"), "http://127.0.0.1:8000", true
 	m.saveAddress.Kind, m.saveAddress.Small, m.saveAddress.Label = kit.PlaqueTonal, true, i18n.T("Save address")
 	m.key.Label, m.key.Secret = i18n.T("Key"), true
-	m.key.Help = i18n.T("Shugo keeps it in the vault and only ever names it.")
+	m.key.Help = i18n.T("Rashin keeps it in the vault and only ever names it.")
 	if honcho.URL == "" {
 		m.key.Help = i18n.T("Save the address first: the key may only go there.")
 	}
@@ -723,11 +719,11 @@ func (m *memoryPanel) overlay(gtx layout.Context, e *env.Env) bool {
 	var body string
 	switch {
 	case m.movingTo == protocol.MemoryBuiltin:
-		body = i18n.Tf("Shugo copies your %s memories back into its own files and uses them from now on. %s keeps its copy until you forget it there.", look.Count(count), from)
+		body = i18n.Tf("Rashin copies your %s memories back into its own files and uses them from now on. %s keeps its copy until you forget it there.", look.Count(count), from)
 	case settings.Engine == protocol.MemoryBuiltin || settings.Engine == "":
-		body = i18n.Tf("Shugo copies your %s memories to %s and uses it from now on. The built-in files stay until you forget them.", look.Count(count), name)
+		body = i18n.Tf("Rashin copies your %s memories to %s and uses it from now on. The built-in files stay until you forget them.", look.Count(count), name)
 	default:
-		body = i18n.Tf("Shugo copies your %s memories to %s and uses it from now on. %s keeps its copy until you forget it there.", look.Count(count), name, from)
+		body = i18n.Tf("Rashin copies your %s memories to %s and uses it from now on. %s keeps its copy until you forget it there.", look.Count(count), name, from)
 	}
 	if leaves(settings, m.movingTo) {
 		address := settings.Honcho.URL

@@ -1,4 +1,4 @@
-module github.com/Ryoku-dev/shugo
+module github.com/Ryoku-dev/rashin
 
 go 1.26
 

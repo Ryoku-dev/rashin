@@ -6,8 +6,8 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
 )
 
 type keyRow struct {
@@ -22,7 +22,7 @@ func everywhereKeys() []keyRow {
 		{i18n.T("Start something new where you are"), [][]string{{"Ctrl", "N"}}},
 		{i18n.T("Make a new conversation temporary"), [][]string{{"Ctrl", "Shift", "N"}}},
 		{i18n.T("Ask, Agents, Projects, Index"), [][]string{{"Ctrl", "1"}, {"Ctrl", "2"}, {"Ctrl", "3"}, {"Ctrl", "4"}}},
-		{i18n.T("Switch between Shugo and Teams"), [][]string{{"Ctrl", "T"}}},
+		{i18n.T("Switch between Rashin and Teams"), [][]string{{"Ctrl", "T"}}},
 		{
 			i18n.T("In Teams: Inbox, Teams, Work, Routines, Vault, Activity"),
 			[][]string{{"Ctrl", "1"}, {"Ctrl", "2"}, {"Ctrl", "3"}, {"Ctrl", "4"}, {"Ctrl", "5"}, {"Ctrl", "6"}},
@@ -42,7 +42,7 @@ func writingKeys() []keyRow {
 		{i18n.T("Start a new line"), [][]string{{"Shift", "Enter"}}},
 		{i18n.T("Steer the turn that is running"), [][]string{{"Ctrl", "Enter"}}},
 		{i18n.T("Bring back what you sent, from an empty field"), [][]string{{"↑"}, {"↓"}}},
-		{i18n.T("List Shugo's commands"), [][]string{{"/"}}},
+		{i18n.T("List Rashin's commands"), [][]string{{"/"}}},
 		{i18n.T("Paste text, or an image as an attachment"), [][]string{{"Ctrl", "V"}}},
 	}
 }
@@ -70,30 +70,22 @@ func memoryKeys() []keyRow {
 
 func (p *Page) layoutKeys(gtx layout.Context, e *env.Env) layout.Dimensions {
 	th := e.Theme
-	slab := func(rows []keyRow) layout.Widget {
+	keys := func(title string, rows []keyRow) layout.Widget {
 		settings := make([]look.Setting, len(rows))
 		for index, row := range rows {
 			settings[index] = look.Setting{Title: row.does, Control: keyChords(th, row.chords)}
 		}
-		return func(gtx layout.Context) layout.Dimensions { return look.SettingsSlab(gtx, th, settings) }
+		return group(th, title, "", settings, nil)
 	}
-	return look.Section(gtx, th, ordinal(sectionKeys), func(gtx layout.Context) layout.Dimensions {
-		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-			layout.Rigid(slab(everywhereKeys())),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S4}.Layout),
-			layout.Rigid(look.SectionHead(th, look.Head{Title: i18n.T("While writing")})),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout),
-			layout.Rigid(slab(writingKeys())),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S4}.Layout),
-			layout.Rigid(look.SectionHead(th, look.Head{Title: i18n.T("In a conversation")})),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout),
-			layout.Rigid(slab(readingKeys())),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S4}.Layout),
-			layout.Rigid(look.SectionHead(th, look.Head{Title: i18n.T("On the Memory page")})),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout),
-			layout.Rigid(slab(memoryKeys())),
-		)
-	})
+	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+		layout.Rigid(keys(i18n.T("Everywhere"), everywhereKeys())),
+		layout.Rigid(layout.Spacer{Height: th.Sp.S5}.Layout),
+		layout.Rigid(keys(i18n.T("While writing"), writingKeys())),
+		layout.Rigid(layout.Spacer{Height: th.Sp.S5}.Layout),
+		layout.Rigid(keys(i18n.T("In a conversation"), readingKeys())),
+		layout.Rigid(layout.Spacer{Height: th.Sp.S5}.Layout),
+		layout.Rigid(keys(i18n.T("On the Memory page"), memoryKeys())),
+	)
 }
 
 func keyChords(th *look.Theme, chords [][]string) layout.Widget {

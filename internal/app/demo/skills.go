@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Ryoku-dev/shugo/internal/paths"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/paths"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // the demo's built-in sets: the four real ones with a few of their real skills each, and the openspec command missing
@@ -24,7 +24,7 @@ type demoSkill struct {
 }
 
 func demoSkillsRoot() string {
-	return filepath.Join(paths.DataHome(), "ryoku", "shugo", "skills", "3c9e41a7d0b2")
+	return filepath.Join(paths.DataHome(), "ryoku", "rashin", "skills", "3c9e41a7d0b2")
 }
 
 var demoSkillSets = []demoSkillSet{

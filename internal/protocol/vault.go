@@ -6,7 +6,7 @@ import (
 )
 
 // Credential is a secret the vault keeps for teams. Its value never leaves
-// the daemon and no method returns it: Shugo adds it to a request or a mail
+// the daemon and no method returns it: Rashin adds it to a request or a mail
 // on a team's behalf, only where the credential may go.
 type Credential struct {
 	ID string `json:"id"`

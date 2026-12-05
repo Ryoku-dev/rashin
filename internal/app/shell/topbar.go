@@ -11,15 +11,15 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
 )
 
 // its empty stretches move the window
 type topBar struct {
 	move                  kit.Click
 	toggle, back, forward kit.IconPlaque
-	search                kit.IconPlaque
+	search, settings      kit.IconPlaque
 	mode                  kit.Segmented
 	maximize, close       kit.IconPlaque
 	searchAnchor          image.Rectangle
@@ -29,7 +29,7 @@ type topBar struct {
 
 type barState struct {
 	class look.Class
-	// false while Shugo is off or unreachable, the bar then shows only the mark and the window controls
+	// false while Rashin is off or unreachable, the bar then shows only the mark and the window controls
 	ready bool
 	// left edge of the content pane, where the frame controls start
 	content int
@@ -75,6 +75,10 @@ func (bar *topBar) Layout(gtx layout.Context, s *uiShell, e *env.Env, state barS
 
 	leading, searchEnd := mark, mark
 	if state.ready {
+		set(&bar.settings, i18n.T("Settings"))
+		bar.settings.Icon = look.Icon.Settings
+		controls -= plaque + gtx.Dp(8)
+		place(controls, &bar.settings, true)
 		leading, searchEnd = bar.layoutControls(gtx, s, e, state, place, set, mark, controls)
 	}
 	bar.moveRegion(gtx, image.Rect(0, 0, leading, size.Y))
@@ -91,12 +95,12 @@ func (bar *topBar) layoutMark(gtx layout.Context, th *look.Theme, state barState
 	} else if state.class == look.Compact {
 		x = gtx.Dp(13)
 	}
-	look.Place(gtx, image.Rect(x, (size.Y-glyph)/2, x+glyph, (size.Y+glyph)/2), look.ShugoSeal(th, 24))
+	look.Place(gtx, image.Rect(x, (size.Y-glyph)/2, x+glyph, (size.Y+glyph)/2), look.RashinSeal(th, 24))
 	end := x + glyph
-	// once Shugo answers the mode switch names it, beside the mark or at the end of the bar
+	// once Rashin answers the mode switch names it, beside the mark or at the end of the bar
 	if !state.ready {
 		look.Place(gtx, image.Rect(end+gtx.Dp(8), 0, end+gtx.Dp(8)+gtx.Dp(200), size.Y), func(gtx layout.Context) layout.Dimensions {
-			return layout.W.Layout(gtx, kit.RawText(th.Theme, th.T.Title, th.R.Fg, i18n.T("Shugo")))
+			return layout.W.Layout(gtx, kit.RawText(th.Theme, th.T.Title, th.R.Fg, i18n.T("Rashin")))
 		})
 	}
 	return end
@@ -187,7 +191,7 @@ func (bar *topBar) layoutControls(
 // laid out before it is placed, the bar needs its width to share the row
 func (bar *topBar) recordMode(gtx layout.Context, s *uiShell, e *env.Env, teams bool, room int) (op.CallOp, image.Point) {
 	th := e.Theme
-	bar.mode.Labels = append(bar.mode.Labels[:0], i18n.T("Shugo"), i18n.T("Teams"))
+	bar.mode.Labels = append(bar.mode.Labels[:0], i18n.T("Rashin"), i18n.T("Teams"))
 	bar.mode.Selected = 0
 	if teams {
 		bar.mode.Selected = 1
@@ -267,6 +271,9 @@ func (bar *topBar) handle(gtx layout.Context, s *uiShell) {
 		bar.searchShown = true
 		s.router.OpenPalette()
 		s.palette.search.Focus(gtx)
+	}
+	if bar.settings.Clicked(gtx) {
+		s.openSettings("")
 	}
 	if bar.maximize.Clicked(gtx) {
 		toggleMaximise()

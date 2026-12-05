@@ -3,7 +3,7 @@ package shell
 import (
 	"testing"
 
-	"github.com/Ryoku-dev/shugo/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
 )
 
 func TestPanelDocksOnlyWhileContentKeepsItsMinimum(t *testing.T) {

@@ -3,7 +3,7 @@ package rules
 import (
 	_ "embed"
 	"encoding/json"
-	"github.com/Ryoku-dev/shugo/internal/grammar/expr"
+	"github.com/Ryoku-dev/rashin/internal/grammar/expr"
 )
 
 //go:embed proper_noun_rules.json

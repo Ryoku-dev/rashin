@@ -7,17 +7,17 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
-// Shugo's own gloss, the motto at the sheet's foot and the gloss of a project's graph
+// Rashin's own gloss, the motto at the sheet's foot and the gloss of a project's graph
 const (
-	GlossShugo = "羅針"
+	GlossRashin = "羅針"
 	GlossGraph  = "譜"
 	Motto       = "力と美のために"
 )
 
-// SheetPlace identifies one numbered destination in Shugo's sheet
+// SheetPlace identifies one numbered destination in Rashin's sheet
 type SheetPlace struct {
 	ID, Number, Gloss string
 

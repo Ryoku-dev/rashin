@@ -8,8 +8,8 @@ import (
 
 	"gioui.org/io/key"
 
-	"github.com/Ryoku-dev/shugo/internal/app/desktop"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/desktop"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // saving a local server address must not allow a host outside this computer and the local network
@@ -50,14 +50,14 @@ func TestALocalProviderAddressIsSavedAndRefusedOffTheNetwork(t *testing.T) {
 	}
 }
 
-func TestShugoModelsManagerShowsRuntimeModelsAndLocalFirstSwitch(t *testing.T) {
+func TestRashinModelsManagerShowsRuntimeModelsAndLocalFirstSwitch(t *testing.T) {
 	stage := newStage(t, image.Pt(1440, 900))
 	stage.open("settings/providers")
-	if _, ok := stage.named("Shugo models"); !ok {
-		t.Fatalf("Shugo's managed provider is absent: %v", stage.names())
+	if _, ok := stage.named("Rashin models"); !ok {
+		t.Fatalf("Rashin's managed provider is absent: %v", stage.names())
 	}
-	stage.scrollToFeatureControl("Shugo models")
-	stage.click("Shugo models")
+	stage.scrollToFeatureControl("Rashin models")
+	stage.click("Rashin models")
 	stage.await("the local model inventory arrives", func() bool {
 		return len(stage.runtime.store.Snapshot().Local.Models) >= 3
 	})
@@ -86,11 +86,11 @@ func TestShugoModelsManagerShowsRuntimeModelsAndLocalFirstSwitch(t *testing.T) {
 	})
 }
 
-func TestShugoManagedModelDownloadRequiresLicenceConfirmation(t *testing.T) {
+func TestRashinManagedModelDownloadRequiresLicenceConfirmation(t *testing.T) {
 	stage := newStage(t, image.Pt(1440, 900))
 	stage.open("settings/providers")
-	stage.scrollToFeatureControl("Shugo models")
-	stage.click("Shugo models")
+	stage.scrollToFeatureControl("Rashin models")
+	stage.click("Rashin models")
 	stage.await("the local model inventory arrives", func() bool {
 		return len(stage.runtime.store.Snapshot().Local.Models) >= 3
 	})
@@ -116,8 +116,8 @@ func TestShugoManagedModelDownloadRequiresLicenceConfirmation(t *testing.T) {
 func TestManagedModelStopShowsConfirmation(t *testing.T) {
 	stage := newStage(t, image.Pt(1440, 900))
 	stage.open("settings/providers")
-	stage.scrollToFeatureControl("Shugo models")
-	stage.click("Shugo models")
+	stage.scrollToFeatureControl("Rashin models")
+	stage.click("Rashin models")
 	stage.await("local inventory", func() bool { return len(stage.runtime.store.Snapshot().Local.Models) > 0 })
 	stage.scrollToFeatureControl("Load now")
 	stage.click("Load now")
@@ -141,8 +141,8 @@ func TestManagedModelStopShowsConfirmation(t *testing.T) {
 func TestInstalledModelSaysWhatItRunsWithAndTakesAnOverride(t *testing.T) {
 	stage := newStage(t, image.Pt(1440, 900))
 	stage.open("settings/providers")
-	stage.scrollToFeatureControl("Shugo models")
-	stage.click("Shugo models")
+	stage.scrollToFeatureControl("Rashin models")
+	stage.click("Rashin models")
 	stage.await("the local model inventory arrives", func() bool {
 		return len(stage.runtime.store.Snapshot().Local.Models) >= 3
 	})
@@ -204,8 +204,8 @@ func TestInstalledModelSaysWhatItRunsWithAndTakesAnOverride(t *testing.T) {
 func TestCustomGGUFWarningAppearsBeforeDownload(t *testing.T) {
 	stage := newStage(t, image.Pt(1612, 1043))
 	stage.open("settings/providers")
-	stage.scrollToFeatureControl("Shugo models")
-	stage.click("Shugo models")
+	stage.scrollToFeatureControl("Rashin models")
+	stage.click("Rashin models")
 	stage.await("the local model inventory arrives", func() bool {
 		return len(stage.runtime.store.Snapshot().Local.Models) >= 3
 	})
@@ -221,7 +221,7 @@ func TestCustomGGUFWarningAppearsBeforeDownload(t *testing.T) {
 		return stage.anyNamed("This model was trained on 512 tokens") != ""
 	})
 	stage.scrollToFeatureControl("Add and download")
-	for _, chip := range []string{"512 context tokens", "0.07B parameters", "No tool calling", "Context too small", "Unsuitable for Shugo's everyday tasks"} {
+	for _, chip := range []string{"512 context tokens", "0.07B parameters", "No tool calling", "Context too small", "Unsuitable for Rashin's everyday tasks"} {
 		if _, shown := stage.named(chip); !shown {
 			t.Fatalf("the verdict chip %q is missing before download: %v", chip, stage.names())
 		}
@@ -247,8 +247,8 @@ func TestCustomGGUFWarningAppearsBeforeDownload(t *testing.T) {
 func TestAddFromARepositoryStartsOnTheRecommendedFile(t *testing.T) {
 	stage := newStage(t, image.Pt(1612, 1043))
 	stage.open("settings/providers")
-	stage.scrollToFeatureControl("Shugo models")
-	stage.click("Shugo models")
+	stage.scrollToFeatureControl("Rashin models")
+	stage.click("Rashin models")
 	stage.await("the local model inventory arrives", func() bool {
 		return len(stage.runtime.store.Snapshot().Local.Models) >= 3
 	})
@@ -299,8 +299,8 @@ func TestAddTakesAModelFileFromTheSystemChooser(t *testing.T) {
 		return []string{path}
 	}
 	stage.open("settings/providers")
-	stage.scrollToFeatureControl("Shugo models")
-	stage.click("Shugo models")
+	stage.scrollToFeatureControl("Rashin models")
+	stage.click("Rashin models")
 	stage.await("the local model inventory arrives", func() bool {
 		return len(stage.runtime.store.Snapshot().Local.Models) >= 3
 	})

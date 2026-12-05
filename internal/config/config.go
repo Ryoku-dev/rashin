@@ -1,5 +1,5 @@
-// Package config reads and writes shugo.json: defaults, validation, merge
-// patches and the one-time translation of Shugo 1's file.
+// Package config reads and writes rashin.json: defaults, validation, merge
+// patches and the one-time translation of Rashin 1's file.
 package config
 
 import (
@@ -7,20 +7,20 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/Ryoku-dev/rashin/internal/paths"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 	"io/fs"
 	"os"
 	"path/filepath"
 	i18n "ryoku-i18n"
-	"github.com/Ryoku-dev/shugo/internal/paths"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
 	"strings"
 	"syscall"
 )
 
-// Version is the shugo.json schema this package writes.
+// Version is the rashin.json schema this package writes.
 const Version = 2
 
-// Defaults are the settings of a machine that never changed one. Shugo is off
+// Defaults are the settings of a machine that never changed one. Rashin is off
 // until the user turns it on.
 func Defaults() protocol.Settings {
 	return protocol.Settings{
@@ -43,7 +43,7 @@ func Defaults() protocol.Settings {
 	}
 }
 
-// legacyKeys are Shugo 1 keys dropped on the first version 2 write.
+// legacyKeys are Rashin 1 keys dropped on the first version 2 write.
 var legacyKeys = []string{
 	"port", "quick", "chatAgent", "fix", "prowlHarnesses", "keepProwl",
 	"approvals", "intro", "habits", "optedOut",
@@ -128,8 +128,8 @@ func clamp(v, lo, hi, def int) int {
 	return v
 }
 
-// Load reads shugo.json. A missing file yields the defaults (Shugo off). A
-// Shugo 1 file is translated in memory; Save writes the translation.
+// Load reads rashin.json. A missing file yields the defaults (Rashin off). A
+// Rashin 1 file is translated in memory; Save writes the translation.
 func Load() (protocol.Settings, error) {
 	raw, err := readRaw()
 	if err != nil {
@@ -184,9 +184,9 @@ func decodeInto(b json.RawMessage, v any) {
 	}
 }
 
-// MigrateV1 translates a Shugo 1 file. Shugo stays on only when it was on and
-// the user had not opted out; approvals carry over. Shugo 1's chatAgent named
-// an external harness, which Shugo no longer runs, so it is dropped.
+// MigrateV1 translates a Rashin 1 file. Rashin stays on only when it was on and
+// the user had not opted out; approvals carry over. Rashin 1's chatAgent named
+// an external harness, which Rashin no longer runs, so it is dropped.
 func MigrateV1(raw map[string]json.RawMessage) protocol.Settings {
 	s := Defaults()
 	var enabled, optedOut bool
@@ -208,7 +208,7 @@ func MigrateV1(raw map[string]json.RawMessage) protocol.Settings {
 }
 
 // Save writes s atomically, keeping keys this package does not know and
-// dropping Shugo 1 keys.
+// dropping Rashin 1 keys.
 func Save(s protocol.Settings) error {
 	return withConfigLock(func() error { return saveUnlocked(s) })
 }
@@ -344,7 +344,7 @@ func writeAtomic(path string, b []byte) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".shugo.json.*")
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".rashin.json.*")
 	if err != nil {
 		return err
 	}

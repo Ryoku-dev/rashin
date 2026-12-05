@@ -3,9 +3,9 @@ package weir
 import (
 	"embed"
 	"fmt"
+	"github.com/Ryoku-dev/rashin/internal/grammar/lint"
 	"io/fs"
 	"path"
-	"github.com/Ryoku-dev/shugo/internal/grammar/lint"
 	"strings"
 	"sync"
 )

@@ -1,5 +1,5 @@
-// Package paths names every file and directory Shugo reads or writes. Nothing
-// else in Shugo spells a path; tests and sandboxes move all of them with the
+// Package paths names every file and directory Rashin reads or writes. Nothing
+// else in Rashin spells a path; tests and sandboxes move all of them with the
 // XDG variables.
 package paths
 
@@ -57,11 +57,11 @@ func DataHome() string { return xdg("XDG_DATA_HOME", ".local/share") }
 // CacheHome is $XDG_CACHE_HOME.
 func CacheHome() string { return xdg("XDG_CACHE_HOME", ".cache") }
 
-// ConfigFile is shugo.json.
-func ConfigFile() string { return filepath.Join(ConfigHome(), "ryoku", "shugo.json") }
+// ConfigFile is rashin.json.
+func ConfigFile() string { return filepath.Join(ConfigHome(), "ryoku", "rashin.json") }
 
 // StateDir holds sessions, the key store and the index registry.
-func StateDir() string { return filepath.Join(StateHome(), "ryoku", "shugo") }
+func StateDir() string { return filepath.Join(StateHome(), "ryoku", "rashin") }
 
 // SessionsDir holds one directory per session.
 func SessionsDir() string { return filepath.Join(StateDir(), "sessions") }
@@ -101,7 +101,7 @@ func ToolHome(team, task string) string { return filepath.Join(ToolHomes(), team
 // and pip caches. "cache" is never a task id: those are generated.
 func ToolCache(team string) string { return filepath.Join(ToolHomes(), team, "cache") }
 
-// LlamaStateDir holds what Shugo's llama-server needs between starts: the
+// LlamaStateDir holds what Rashin's llama-server needs between starts: the
 // generated presets, its log and the key of the running server.
 func LlamaStateDir() string { return filepath.Join(StateDir(), "llama") }
 
@@ -117,7 +117,7 @@ func LlamaLog() string { return filepath.Join(LlamaStateDir(), "llama-server.log
 func LlamaKey() string { return filepath.Join(LlamaStateDir(), "key") }
 
 // DaemonLog keeps the daemon's warnings and errors.
-func DaemonLog() string { return filepath.Join(StateDir(), "shugod.log") }
+func DaemonLog() string { return filepath.Join(StateDir(), "rashind.log") }
 
 // MigrationMarker records that migration step name ran.
 func MigrationMarker(name string) string {
@@ -125,31 +125,31 @@ func MigrationMarker(name string) string {
 }
 
 // CacheDir holds derived data that can be rebuilt.
-func CacheDir() string { return filepath.Join(CacheHome(), "ryoku", "shugo") }
+func CacheDir() string { return filepath.Join(CacheHome(), "ryoku", "rashin") }
 
 // IndexDir is one index's directory.
 func IndexDir(id string) string { return filepath.Join(CacheDir(), "index", id) }
 
-// LlamaCache is the private LLAMA_CACHE of Shugo's llama-server, so it never
+// LlamaCache is the private LLAMA_CACHE of Rashin's llama-server, so it never
 // writes to the user's own llama.cpp cache.
 func LlamaCache() string { return filepath.Join(CacheDir(), "llama") }
 
-// RuntimeDir holds the socket and locks: $XDG_RUNTIME_DIR/shugo.
+// RuntimeDir holds the socket and locks: $XDG_RUNTIME_DIR/rashin.
 func RuntimeDir() string {
 	base := os.Getenv("XDG_RUNTIME_DIR")
 	if base == "" || !filepath.IsAbs(base) {
-		base = filepath.Join(os.TempDir(), fmt.Sprintf("shugo-%d", os.Getuid()))
+		base = filepath.Join(os.TempDir(), fmt.Sprintf("rashin-%d", os.Getuid()))
 		return base
 	}
-	return filepath.Join(base, "shugo")
+	return filepath.Join(base, "rashin")
 }
 
 // socketName is the daemon socket's file name in its dir.
-const socketName = "shugo.sock"
+const socketName = "rashin.sock"
 
-// Socket is the daemon socket; SHUGO_SOCKET overrides it for a client.
+// Socket is the daemon socket; RASHIN_SOCKET overrides it for a client.
 func Socket() string {
-	if v := os.Getenv("SHUGO_SOCKET"); v != "" {
+	if v := os.Getenv("RASHIN_SOCKET"); v != "" {
 		return v
 	}
 	return filepath.Join(RuntimeDir(), socketName)
@@ -164,17 +164,17 @@ func AgentSocketsDir() string { return filepath.Join(RuntimeDir(), "agents") }
 func AgentSocket(id string) string { return filepath.Join(AgentSocketsDir(), id, socketName) }
 
 // DaemonLock keeps a second daemon from starting.
-func DaemonLock() string { return filepath.Join(RuntimeDir(), "shugod.lock") }
+func DaemonLock() string { return filepath.Join(RuntimeDir(), "rashind.lock") }
 
 // AppLock keeps a second app from starting.
 func AppLock() string { return filepath.Join(RuntimeDir(), "app.lock") }
 
-// ConfigLock serialises writes of shugo.json between the daemon and the CLI
-// (settings.set against shugo on and off).
+// ConfigLock serialises writes of rashin.json between the daemon and the CLI
+// (settings.set against rashin on and off).
 func ConfigLock() string { return filepath.Join(RuntimeDir(), "config.lock") }
 
 // AppState holds the app's window size and view state.
-func AppState() string { return filepath.Join(StateHome(), "ryoku", "shugo.json") }
+func AppState() string { return filepath.Join(StateHome(), "ryoku", "rashin.json") }
 
 // PastedDir holds images pasted into a composer until the session ends.
 func PastedDir() string { return filepath.Join(RuntimeDir(), "pasted") }
@@ -183,9 +183,9 @@ func PastedDir() string { return filepath.Join(RuntimeDir(), "pasted") }
 // latest frame.
 func ScreensDir() string { return filepath.Join(RuntimeDir(), "screens") }
 
-// DataDir holds what Shugo keeps that is neither state nor cache: the
+// DataDir holds what Rashin keeps that is neither state nor cache: the
 // screen home, the skills, the models and the self-improvement stores.
-func DataDir() string { return filepath.Join(DataHome(), "ryoku", "shugo") }
+func DataDir() string { return filepath.Join(DataHome(), "ryoku", "rashin") }
 
 // AttachmentsDir holds images in conversations kept past the login session.
 func AttachmentsDir() string { return filepath.Join(DataDir(), "attachments") }
@@ -195,7 +195,7 @@ func AttachmentsDir() string { return filepath.Join(DataDir(), "attachments") }
 // in it, so nothing else lives there.
 func SkillsDir() string { return filepath.Join(DataDir(), "skills", "builtin") }
 
-// ManagedSkillsDir holds the skills Shugo writes itself, one folder per
+// ManagedSkillsDir holds the skills Rashin writes itself, one folder per
 // name with its SKILL.md. They lose to any built-in or authored skill of the
 // same name.
 func ManagedSkillsDir() string { return filepath.Join(DataDir(), "skills", "managed") }
@@ -203,12 +203,12 @@ func ManagedSkillsDir() string { return filepath.Join(DataDir(), "skills", "mana
 // ManagedSkill is one managed skill's folder.
 func ManagedSkill(name string) string { return filepath.Join(ManagedSkillsDir(), name) }
 
-// ModelsDir holds the models Shugo runs itself, as
+// ModelsDir holds the models Rashin runs itself, as
 // <owner>/<repo>/<file> with each model's manifest beside its files. Data, not
 // cache: they are big and the user chose them, so no cache sweep takes them.
 func ModelsDir() string { return filepath.Join(DataDir(), "models") }
 
-// LlamaRuntimeDir holds Shugo's own llama.cpp builds (llama-b<build>/) and
+// LlamaRuntimeDir holds Rashin's own llama.cpp builds (llama-b<build>/) and
 // runtime.json, which names the active one.
 func LlamaRuntimeDir() string { return filepath.Join(DataDir(), "llama.cpp") }
 
@@ -224,13 +224,13 @@ func DecisionBank(bank string) string { return filepath.Join(DecisionsDir(), ban
 func RulesDir() string { return filepath.Join(DataDir(), "rules") }
 
 // ProjectRulesDir holds a project's own rule files.
-func ProjectRulesDir(project string) string { return filepath.Join(project, ".shugo", "rules") }
+func ProjectRulesDir(project string) string { return filepath.Join(project, ".rashin", "rules") }
 
 // ScreenHome is the HOME of the apps agents open on their screens, kept apart
 // from the user's and kept between screens so a login made there lasts.
 func ScreenHome() string { return filepath.Join(DataDir(), "screen-home") }
 
-// LegacyHarnessState are where external harnesses kept Shugo's state for
+// LegacyHarnessState are where external harnesses kept Rashin's state for
 // them: the team homes with their logins, the sign-in guard with its
 // quarantine, the capability cache and the Check work dirs. Only the
 // native-engine migration reads them, to delete them.
@@ -254,10 +254,10 @@ func Keyrings() string { return filepath.Join(DataHome(), "keyrings") }
 // SystemConfig is Ryoku's system-wide configuration directory.
 func SystemConfig() string { return "/etc/ryoku" }
 
-// WorktreesDir is the default home of worktrees Shugo creates.
+// WorktreesDir is the default home of worktrees Rashin creates.
 func WorktreesDir() string { return filepath.Join(DataHome(), "ryoku", "worktrees") }
 
-// Projects holds projects, their settings, Shugo-made worktrees, tasks and
+// Projects holds projects, their settings, Rashin-made worktrees, tasks and
 // review comments.
 func Projects() string { return filepath.Join(StateDir(), "projects.json") }
 
@@ -287,17 +287,17 @@ func VaultDir() string { return filepath.Join(DataHome(), "ryoku", "vault") }
 // SystemShare is the shipped Ryoku data root.
 func SystemShare() string { return "/usr/share/ryoku" }
 
-// LegacyVaultDir is where Shugo 1 kept the vault.
-func LegacyVaultDir() string { return filepath.Join(DataHome(), "ryoku", "shugo") }
+// LegacyVaultDir is where Rashin 1 kept the vault.
+func LegacyVaultDir() string { return filepath.Join(DataHome(), "ryoku", "rashin") }
 
-// LegacyAskHistory is Shugo 1's ask log.
-func LegacyAskHistory() string { return filepath.Join(StateHome(), "ryoku", "shugo-asks.jsonl") }
+// LegacyAskHistory is Rashin 1's ask log.
+func LegacyAskHistory() string { return filepath.Join(StateHome(), "ryoku", "rashin-asks.jsonl") }
 
-// LegacyStateDirs are Shugo 1's lane directories, removed by migration.
+// LegacyStateDirs are Rashin 1's lane directories, removed by migration.
 func LegacyStateDirs() []string {
 	return []string{
-		filepath.Join(StateHome(), "ryoku", "shugo-chat"),
-		filepath.Join(StateHome(), "ryoku", "shugo-ask"),
+		filepath.Join(StateHome(), "ryoku", "rashin-chat"),
+		filepath.Join(StateHome(), "ryoku", "rashin-ask"),
 	}
 }
 

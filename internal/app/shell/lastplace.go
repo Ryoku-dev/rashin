@@ -1,8 +1,8 @@
 package shell
 
 import (
-	"github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // an agent session, a project view or a Teams place is worth coming back to, a question is one exchange so the app opens on a new one

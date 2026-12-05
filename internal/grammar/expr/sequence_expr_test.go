@@ -1,9 +1,9 @@
 package expr
 
 import (
+	"github.com/Ryoku-dev/rashin/internal/grammar/doc"
+	"github.com/Ryoku-dev/rashin/internal/grammar/text"
 	"reflect"
-	"github.com/Ryoku-dev/shugo/internal/grammar/doc"
-	"github.com/Ryoku-dev/shugo/internal/grammar/text"
 	"testing"
 )
 

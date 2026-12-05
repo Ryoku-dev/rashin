@@ -7,13 +7,13 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 	i18n "ryoku-i18n"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
 )
 
-// HonchoWorkspace is the workspace Shugo keeps on a Honcho server unless the
+// HonchoWorkspace is the workspace Rashin keeps on a Honcho server unless the
 // user names another. It is never shared with another program's users.
-const HonchoWorkspace = "shugo-desktop"
+const HonchoWorkspace = "rashin-desktop"
 
 // memoryFadeMonths are the values FadeMonths may take; 0 never fades.
 var memoryFadeMonths = []int{0, 6, 12, 18}

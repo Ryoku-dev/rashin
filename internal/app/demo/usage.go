@@ -3,7 +3,7 @@ package demo
 import (
 	"time"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // one model's requests and failures on each of the days before today, newest first; a run longer than the table starts it again

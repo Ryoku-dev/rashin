@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 func (s *stage) skillsOff() []string {
@@ -41,17 +41,17 @@ func TestSettingsSkillsTurnsASetOffReadsASkillAndCopiesTheInstall(t *testing.T) 
 	stage.click("Skills")
 	stage.await("the sets arrive", func() bool { _, ok := stage.named("Superpowers for every model"); return ok })
 
-	stage.reveal("OpenSpec for every model")
+	stage.scrollToFeatureControl("OpenSpec for every model")
 	stage.click("OpenSpec for every model")
 	stage.await("the daemon stores OpenSpec as off", func() bool { return slices.Equal(stage.skillsOff(), []string{"openspec"}) })
 
-	stage.reveal("Copy the openspec install command")
+	stage.scrollToFeatureControl("Copy the openspec install command")
 	stage.click("Copy the openspec install command")
 	if got := stage.clipboard(); got != "npm install -g @fission-ai/openspec" {
 		t.Fatalf("the clipboard holds %q", got)
 	}
 
-	stage.reveal("systematic-debugging")
+	stage.scrollToFeatureControl("systematic-debugging")
 	stage.click("systematic-debugging")
 	stage.await("the skill's text in the side panel", func() bool { _, ok := stage.named("Systematic Debugging"); return ok })
 	if _, ok := stage.named("Close systematic-debugging"); !ok {

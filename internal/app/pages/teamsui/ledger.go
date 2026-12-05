@@ -10,8 +10,8 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // one ledger entry as a sentence: who did what to what, in plain words
@@ -132,10 +132,10 @@ func InitiatorWord(initiator string) string {
 	case protocol.InitiatorAgent:
 		return i18n.T("Started by an agent")
 	}
-	return i18n.T("Started by Shugo")
+	return i18n.T("Started by Rashin")
 }
 
-// a small mark for who started it: you, a routine, an agent or Shugo itself
+// a small mark for who started it: you, a routine, an agent or Rashin itself
 func InitiatorMark(th *look.Theme, initiator string) layout.Widget {
 	switch initiator {
 	case protocol.InitiatorYou:
@@ -145,7 +145,7 @@ func InitiatorMark(th *look.Theme, initiator string) layout.Widget {
 	case protocol.InitiatorAgent:
 		return look.IconWidget(look.Icon.Agents, 16, th.R.Fg3)
 	}
-	return look.ShugoMark(14, th.R.Fg3)
+	return look.RashinMark(14, th.R.Fg3)
 }
 
 // one ledger entry as a row: when, in a column of whenWidth, who started it,

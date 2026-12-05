@@ -10,10 +10,10 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 type localRuntimePanel struct {
@@ -79,7 +79,7 @@ func (r *localRuntimePanel) layout(gtx layout.Context, e *env.Env, snapshot stat
 		children = append(children, layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout), layout.Rigid(look.Paragraph(th, th.T.Detail, th.R.Jasper, runtime.Error)))
 	}
 	if env.OnNixOS() && (runtime.State == protocol.RuntimeMissing || runtime.State == protocol.RuntimeTooOld) {
-		children = append(children, layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout), layout.Rigid(look.Paragraph(th, th.T.Detail, th.R.Fg2, i18n.T("On NixOS, enable the llama.cpp option in your Shugo package and rebuild your system."))))
+		children = append(children, layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout), layout.Rigid(look.Paragraph(th, th.T.Detail, th.R.Fg2, i18n.T("On NixOS, enable the llama.cpp option in your Rashin package and rebuild your system."))))
 	}
 	if len(runtime.Offer) > 1 && (runtime.State == protocol.RuntimeMissing || runtime.State == protocol.RuntimeTooOld) {
 		choices := make([]string, 0, len(runtime.Offer))
@@ -174,7 +174,7 @@ func runtimeWords(runtime protocol.LocalRuntime) string {
 	kind := i18n.T("Your llama.cpp")
 	switch runtime.Source {
 	case protocol.RuntimeManaged:
-		kind = i18n.T("Shugo's llama.cpp")
+		kind = i18n.T("Rashin's llama.cpp")
 	case protocol.RuntimeSystem:
 		kind = i18n.T("System llama.cpp")
 	}

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Ryoku-dev/shugo/internal/collections"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/collections"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 type collectionFixtures struct {

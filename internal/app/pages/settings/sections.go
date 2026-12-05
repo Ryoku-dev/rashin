@@ -6,14 +6,14 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/paths"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/paths"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
-func (p *Page) layoutShugo(gtx layout.Context, e *env.Env) layout.Dimensions {
+func (p *Page) layoutRashin(gtx layout.Context, e *env.Env) layout.Dimensions {
 	th := e.Theme
 	snapshot := e.Snapshot()
 	status := snapshot.Status
@@ -32,7 +32,7 @@ func (p *Page) layoutShugo(gtx layout.Context, e *env.Env) layout.Dimensions {
 	rows := []look.Setting{
 		{
 			Title:   i18n.T("Running"),
-			Detail:  i18n.T("While Shugo is off nothing runs, nothing is indexed and it uses no memory."),
+			Detail:  rashinProof(snapshot),
 			Control: func(gtx layout.Context) layout.Dimensions { return p.turnOff.Layout(gtx, th.Theme) },
 		},
 		{
@@ -41,20 +41,14 @@ func (p *Page) layoutShugo(gtx layout.Context, e *env.Env) layout.Dimensions {
 			Control: func(gtx layout.Context) layout.Dimensions { return p.log.Layout(gtx, th.Theme) },
 		},
 	}
-	return look.Section(gtx, th, ordinal(sectionShugo), func(gtx layout.Context) layout.Dimensions {
-		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				return look.Monument(gtx, th, i18n.T("Shugo is on."), shugoProof(snapshot))
-			}),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S4}.Layout),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return look.SettingsSlab(gtx, th, rows) }),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return p.featuresOff(gtx, e) }),
-		)
-	})
+	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+		layout.Rigid(group(th, i18n.T("Application"), "", rows, nil)),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return p.featuresOff(gtx, e) }),
+	)
 }
 
 // the proof counts what the daemon reports, so the claim never outruns it
-func shugoProof(snapshot state.Snapshot) string {
+func rashinProof(snapshot state.Snapshot) string {
 	ready := 0
 	for _, provider := range snapshot.Providers {
 		if provider.Enabled && provider.Available > 0 {
@@ -96,7 +90,7 @@ func (p *Page) layoutAsk(gtx layout.Context, e *env.Env) layout.Dimensions {
 			selectedMay = index
 		}
 	}
-	return look.SettingsSection(gtx, th, ordinal(sectionAsk), []look.Setting{
+	rows := []look.Setting{
 		{
 			Title:   i18n.T("Ask answers with"),
 			Detail:  i18n.T("Auto tries a model on this computer first, then a free provider. Name a model to use only that one; paid models run only when you pick them."),
@@ -118,7 +112,7 @@ func (p *Page) layoutAsk(gtx layout.Context, e *env.Env) layout.Dimensions {
 			Changed: p.changed.askApprovals,
 			Reset:   func() { set(e, "ask", map[string]any{"approvals": stock.Approvals}) },
 			Control: func(gtx layout.Context) layout.Dimensions {
-				gtx.Constraints.Min.X = gtx.Dp(selectWidth)
+				gtx.Constraints.Min.X = gtx.Dp(184)
 				dimensions := p.askMay.Layout(gtx, th, e.Overlays, mayLabels, selectedMay)
 				if index, changed := p.askMay.Changed(); changed && index < len(mayIDs) {
 					set(e, "ask", map[string]any{"approvals": mayIDs[index]})
@@ -137,7 +131,27 @@ func (p *Page) layoutAsk(gtx layout.Context, e *env.Env) layout.Dimensions {
 				})
 			},
 		},
-	})
+	}
+	if p.askAdvanced.toggled(gtx) {
+		p.askAdvancedOpen = !p.askAdvancedOpen
+	}
+	advanced := func(gtx layout.Context) layout.Dimensions {
+		return p.askAdvanced.layout(gtx, th, p.askAdvancedOpen, foldHead{
+			Title: i18n.T("Advanced"), Inline: true,
+		}, func(gtx layout.Context) layout.Dimensions {
+			return look.SettingsSlab(gtx, th, rows[2:])
+		})
+	}
+	title := i18n.T("Permissions")
+	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+		layout.Rigid(group(th, i18n.T("Model"), "", rows[:1], nil)),
+		layout.Rigid(layout.Spacer{Height: th.Sp.S5}.Layout),
+		layout.Rigid(groupHead(th, title, "")),
+		layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			return look.SettingsGroupFooter(gtx, th, title, rows[1:2], advanced)
+		}),
+	)
 }
 
 func (p *Page) layoutAgents(gtx layout.Context, e *env.Env) layout.Dimensions {
@@ -158,7 +172,7 @@ func (p *Page) layoutAgents(gtx layout.Context, e *env.Env) layout.Dimensions {
 	p.plan.Value = settings.Plan
 	p.idle.Value, p.idle.Min, p.idle.Max, p.idle.Step, p.idle.Unit = settings.IdleStopMinutes, 1, 120, 1, i18n.T("min")
 	p.notices.Value = e.Notices
-	return look.SettingsSection(gtx, th, ordinal(sectionAgents), []look.Setting{
+	rows := []look.Setting{
 		{
 			Title:   i18n.T("New sessions use"),
 			Detail:  i18n.T("The model a new session starts on and how hard it thinks. Auto takes one on this computer first. Picking another when you start a session changes it here too."),
@@ -201,7 +215,7 @@ func (p *Page) layoutAgents(gtx layout.Context, e *env.Env) layout.Dimensions {
 		},
 		{
 			Title:   i18n.T("Tell me when an agent needs me"),
-			Detail:  i18n.T("A desktop notification when one asks, fails or finishes while Shugo is not the window in front."),
+			Detail:  i18n.T("A desktop notification when one asks, fails or finishes while Rashin is not the window in front."),
 			Changed: p.changed.notices,
 			Reset:   func() { e.SetNotices(true) },
 			Control: func(gtx layout.Context) layout.Dimensions {
@@ -221,7 +235,16 @@ func (p *Page) layoutAgents(gtx layout.Context, e *env.Env) layout.Dimensions {
 				return dimensions
 			},
 		},
-	})
+	}
+	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+		layout.Rigid(group(th, i18n.T("Sessions"), "", rows[:1], nil)),
+		layout.Rigid(layout.Spacer{Height: th.Sp.S5}.Layout),
+		layout.Rigid(group(th, i18n.T("Permissions"), "", rows[1:3], nil)),
+		layout.Rigid(layout.Spacer{Height: th.Sp.S5}.Layout),
+		layout.Rigid(group(th, i18n.T("Notifications"), "", rows[3:4], nil)),
+		layout.Rigid(layout.Spacer{Height: th.Sp.S5}.Layout),
+		layout.Rigid(group(th, i18n.T("Idle sessions"), "", rows[4:], nil)),
+	)
 }
 
 func (p *Page) layoutIndex(gtx layout.Context, e *env.Env) layout.Dimensions {
@@ -229,7 +252,7 @@ func (p *Page) layoutIndex(gtx layout.Context, e *env.Env) layout.Dimensions {
 	settings := e.Snapshot().Settings.Index
 	stock := p.defaults.Index
 	p.system.Value, p.semantic.Value = settings.System, settings.Semantic
-	return look.SettingsSection(gtx, th, ordinal(sectionIndex), []look.Setting{
+	return group(th, i18n.T("Search sources"), "", []look.Setting{
 		{
 			Title:   i18n.T("Read this system"),
 			Detail:  i18n.T("Ask answers from your configuration, the manuals and Ryoku's documentation instead of from memory."),
@@ -252,5 +275,5 @@ func (p *Page) layoutIndex(gtx layout.Context, e *env.Env) layout.Dimensions {
 				})
 			},
 		},
-	})
+	}, nil)(gtx)
 }

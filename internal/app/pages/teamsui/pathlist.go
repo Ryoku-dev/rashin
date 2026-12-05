@@ -8,9 +8,9 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // paths a sandbox adds or hides, one row each with its own remove, and a field that adds one; the caller saves what Changed reports
@@ -113,7 +113,7 @@ func HiddenKindName(kind string) string {
 	case protocol.HiddenHistories:
 		return i18n.T("Shell histories")
 	case protocol.HiddenRyoku:
-		return i18n.T("Shugo and Ryoku private state")
+		return i18n.T("Rashin and Ryoku private state")
 	case protocol.HiddenAgents:
 		return i18n.T("Other AI tools' logins and state")
 	case protocol.HiddenHost:

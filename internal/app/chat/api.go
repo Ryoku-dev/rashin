@@ -1,4 +1,4 @@
-// Package chat is the conversation surface of the Shugo app: the transcript
+// Package chat is the conversation surface of the Rashin app: the transcript
 // model reduced from session events, the transcript view (Markdown, code
 // blocks, tool calls, subagent boxes, diffs, terminal output, plans, requests
 // and questions, notices, answer actions) and the multi-line composer. It
@@ -16,8 +16,8 @@ import (
 
 	"gioui.org/layout"
 
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // ActionKind says what the user asked for from inside the transcript.
@@ -365,7 +365,7 @@ type ComposerOptions struct {
 	Controls []layout.Widget
 	// CanAttach shows the attach control.
 	CanAttach bool
-	// Disabled greys the composer (Shugo off or no session).
+	// Disabled greys the composer (Rashin off or no session).
 	Disabled bool
 	// Answer is the keys that answer a request waiting in the transcript.
 	// With nothing typed, Enter and Escape raise ActAllow and ActRefuse, and

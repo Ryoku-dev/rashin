@@ -11,11 +11,11 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	appstate "github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/paths"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	appstate "github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/paths"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 type overviewState struct {
@@ -392,7 +392,7 @@ func (o *overviewState) openWorktreeMenu(gtx layout.Context, e *env.Env, page *p
 		e.Overlays.Close(tag)
 		switch item {
 		case 0:
-			params := protocol.WorktreeLockParams{Path: worktree.Path, Lock: !worktree.Locked, Reason: i18n.T("Locked in Shugo")}
+			params := protocol.WorktreeLockParams{Path: worktree.Path, Lock: !worktree.Locked, Reason: i18n.T("Locked in Rashin")}
 			e.Call(protocol.MWorktreesLock, params, new(protocol.WorktreeInfo), func(err error) {
 				page.fail(err)
 				e.LoadWorktrees(page.project, nil)

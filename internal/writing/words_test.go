@@ -57,7 +57,7 @@ func TestCancelledDictionaryChangeKeepsFile(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := WordsAdd(ctx, "shugo"); err == nil {
+	if _, err := WordsAdd(ctx, "rashin"); err == nil {
 		t.Fatal("accepted cancelled dictionary change")
 	}
 	raw, err := os.ReadFile(wordsPath())

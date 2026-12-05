@@ -8,12 +8,12 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/app/pages/skillsui"
-	"github.com/Ryoku-dev/shugo/internal/app/pages/teamsui"
-	appstate "github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/pages/skillsui"
+	"github.com/Ryoku-dev/rashin/internal/app/pages/teamsui"
+	appstate "github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // a team's members get a set only while it is on here and in Settings, so a set off for every model stands disabled
@@ -79,7 +79,7 @@ func (k *skillsSection) layout(e *env.Env, snapshot appstate.Snapshot, team prot
 		body := func(gtx layout.Context) layout.Dimensions {
 			switch {
 			case k.list.Problem() != "":
-				return look.Paragraph(th, th.T.Detail, th.R.Jasper, i18n.Tf("Shugo could not list its skills: %s", k.list.Problem()))(gtx)
+				return look.Paragraph(th, th.T.Detail, th.R.Jasper, i18n.Tf("Rashin could not list its skills: %s", k.list.Problem()))(gtx)
 			case !ready:
 				return look.SkeletonRows(gtx, th, 4, true)
 			default:

@@ -3,7 +3,7 @@ package env
 import (
 	"gioui.org/layout"
 
-	"github.com/Ryoku-dev/shugo/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
 )
 
 // Page is what the frame asks of a destination. The frame owns the panes, the

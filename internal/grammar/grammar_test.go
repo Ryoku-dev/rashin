@@ -9,9 +9,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/Ryoku-dev/shugo/internal/grammar/dict"
-	"github.com/Ryoku-dev/shugo/internal/grammar/lint"
-	"github.com/Ryoku-dev/shugo/internal/grammar/text"
+	"github.com/Ryoku-dev/rashin/internal/grammar/dict"
+	"github.com/Ryoku-dev/rashin/internal/grammar/lint"
+	"github.com/Ryoku-dev/rashin/internal/grammar/text"
 )
 
 func TestDialectMapping(t *testing.T) {
@@ -209,7 +209,7 @@ func TestIssueKindDisplayNames(t *testing.T) {
 
 func BenchmarkCheckUserWords(b *testing.B) {
 	source := strings.Repeat("The team reviewed the latest changes this morning and agreed to share the updated draft with everyone before lunch tomorrow. ", 50)
-	opts := Options{Words: []string{"ryoku", "shugo", "theia", "hyperion", "orpheus", "kairos", "ryotunes", "ryogami", "ryostore", "ryoshot", "ryolink", "ryovm", "neurmap", "lithic", "quickshell", "matugen", "niri", "hyprland", "glazepkg", "ryoport"}}
+	opts := Options{Words: []string{"ryoku", "rashin", "theia", "hyperion", "orpheus", "kairos", "ryotunes", "ryogami", "ryostore", "ryoshot", "ryolink", "ryovm", "neurmap", "lithic", "quickshell", "matugen", "niri", "hyprland", "glazepkg", "ryoport"}}
 	if _, err := Check(context.Background(), source, opts); err != nil {
 		b.Fatal(err)
 	}

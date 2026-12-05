@@ -9,8 +9,8 @@ import (
 
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/cron"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/cron"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // routines read their next run off the demo's clock, so a rendered page shows the same times on any day

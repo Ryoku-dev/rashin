@@ -1,6 +1,6 @@
 package work
 
-import "github.com/Ryoku-dev/shugo/internal/protocol"
+import "github.com/Ryoku-dev/rashin/internal/protocol"
 
 // the sidebar keeps the newest finished tasks, the board loads older ones
 const sideDone = 30

@@ -8,7 +8,7 @@ import (
 	"gioui.org/f32"
 	"gioui.org/io/pointer"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 func (s *stage) provider(id string) protocol.ProviderInfo {
@@ -24,7 +24,6 @@ func (s *stage) provider(id string) protocol.ProviderInfo {
 // Every switch in Settings is driven here by the pointer. One that reads its
 // own flip a frame late sends back the value it had, and looks fine doing it.
 func TestSettingsSwitchesChangeWhatTheyName(t *testing.T) {
-	// tall enough that an unfolded provider's switch is in view under the allowance lines of the rows above it
 	stage := newStage(t, image.Pt(1440, 1300))
 	settings := func() protocol.Settings { return stage.runtime.store.Snapshot().Settings }
 
@@ -32,7 +31,9 @@ func TestSettingsSwitchesChangeWhatTheyName(t *testing.T) {
 	if !stage.provider("openrouter").Enabled {
 		t.Fatal("the demo daemon starts with OpenRouter in use")
 	}
+	stage.scrollToFeatureControl("OpenRouter")
 	stage.click("OpenRouter")
+	stage.scrollToFeatureControl("Use OpenRouter")
 	stage.click("Use OpenRouter")
 	stage.await("the switch stops using the provider", func() bool { return !stage.provider("openrouter").Enabled })
 	stage.click("Use OpenRouter")
@@ -40,6 +41,7 @@ func TestSettingsSwitchesChangeWhatTheyName(t *testing.T) {
 
 	stage.open("settings/ask")
 	habits := settings().Ask.Habits
+	stage.click("Advanced")
 	stage.click("Learn from the shell")
 	stage.await("Learn from the shell flips", func() bool { return settings().Ask.Habits != habits })
 
@@ -89,18 +91,22 @@ func TestSettingsSteppersChangeWhatTheyName(t *testing.T) {
 func TestTheWheelMovesSettingsFromBesideItsColumn(t *testing.T) {
 	for _, size := range []image.Point{{1440, 900}, {700, 800}} {
 		stage := newStage(t, size)
-		stage.open("settings")
-		top, ok := stage.named("Running")
+		stage.open("settings/features")
+		top, ok := stage.named("Prompt library")
 		if !ok {
 			t.Fatalf("at %v Settings does not open on its first switch: %v", size, stage.names())
 		}
-		beside := f32.Pt(float32(size.X-12), float32(size.Y/2))
+		close, ok := stage.named("Close settings")
+		if !ok {
+			t.Fatal("Settings is not open")
+		}
+		beside := f32.Pt(float32(close.Desc.Bounds.Max.X-5), float32(size.Y/2))
 		stage.queue(
 			pointer.Event{Kind: pointer.Move, Position: beside},
 			pointer.Event{Kind: pointer.Scroll, Position: beside, Scroll: f32.Pt(0, 240)},
 		)
 		stage.settle()
-		if moved, still := stage.named("Running"); still && moved.Desc.Bounds.Min.Y >= top.Desc.Bounds.Min.Y {
+		if moved, still := stage.named("Prompt library"); still && moved.Desc.Bounds.Min.Y >= top.Desc.Bounds.Min.Y {
 			t.Fatalf("at %v the wheel beside the column left the first switch at %d", size, moved.Desc.Bounds.Min.Y)
 		}
 	}

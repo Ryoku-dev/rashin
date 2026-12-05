@@ -9,9 +9,9 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 type renameDialog struct {
@@ -169,7 +169,7 @@ func (d *keepDialog) layout(gtx layout.Context, e *env.Env, page *Page) {
 	if d.info.ID == "" {
 		return
 	}
-	body := i18n.T("It moves to your Ask history. Shugo still won't learn from it.")
+	body := i18n.T("It moves to your Ask history. Rashin still won't learn from it.")
 	if d.confirm.Layout(gtx, e.Theme.Theme, i18n.T("Keep this conversation?"), body, i18n.T("Keep"), "") {
 		temporary := d.info.ID
 		e.KeepTemporary(d.info, func(kept protocol.SessionInfo) {

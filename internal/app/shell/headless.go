@@ -18,7 +18,7 @@ import (
 
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/anim"
 
-	"github.com/Ryoku-dev/shugo/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
 )
 
 func (r *runtime) renderPNG(options Options) error {

@@ -11,7 +11,7 @@ import (
 
 	i18n "ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // MaxHosts is how many hosts one credential may go to.

@@ -11,8 +11,8 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 func (state *viewState) layoutPlan(gtx layout.Context, th *look.Theme, entries []protocol.PlanEntry, key string, live bool) layout.Dimensions {

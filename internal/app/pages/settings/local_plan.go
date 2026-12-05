@@ -10,10 +10,10 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // the least each override select takes, so three stand in one line of a wide pane and stack in a narrow one
@@ -71,10 +71,10 @@ func planDrift(plan protocol.LocalPlan) string {
 	if plan.Retry != "" || plan.ActualContext <= 0 || plan.Context <= 0 || plan.ActualContext == plan.Context {
 		return ""
 	}
-	return i18n.Tf("llama.cpp loaded it with %s context, where Shugo planned %s.", env.ShortContext(plan.ActualContext), env.ShortContext(plan.Context))
+	return i18n.Tf("llama.cpp loaded it with %s context, where Rashin planned %s.", env.ShortContext(plan.ActualContext), env.ShortContext(plan.Context))
 }
 
-// the line every installed model carries, with why Shugo chose it and what a load changed
+// the line every installed model carries, with why Rashin chose it and what a load changed
 func planBlock(th *look.Theme, plan protocol.LocalPlan) layout.Widget {
 	return func(gtx layout.Context) layout.Dimensions {
 		lead := look.Paragraph(th, th.T.Detail, th.R.Fg, i18n.Tf("Runs with: %s", planWords(plan)))
@@ -96,7 +96,7 @@ func planBlock(th *look.Theme, plan protocol.LocalPlan) layout.Widget {
 	}
 }
 
-// one glance at what a file would do on this computer, the fit first and what stops Shugo using it after
+// one glance at what a file would do on this computer, the fit first and what stops Rashin using it after
 type verdictChip struct {
 	Word string
 	Tone palette.Tone
@@ -113,7 +113,7 @@ func verdictWords(verdict string) (string, palette.Tone) {
 	case protocol.LocalVerdictCPU:
 		return i18n.T("Runs on the processor, slowly"), palette.Attention
 	case protocol.LocalVerdictUnsuitable:
-		return i18n.T("Unsuitable for Shugo's everyday tasks"), palette.Failed
+		return i18n.T("Unsuitable for Rashin's everyday tasks"), palette.Failed
 	case protocol.LocalVerdictTooBig:
 		return i18n.T("Too big for this computer"), palette.Failed
 	}

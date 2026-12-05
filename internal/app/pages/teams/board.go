@@ -11,11 +11,11 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/app/pages/teamsui"
-	appstate "github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/pages/teamsui"
+	appstate "github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 const (
@@ -87,7 +87,7 @@ func (b *board) layoutHeader(gtx layout.Context, e *env.Env, p *Page) layout.Dim
 	return dimensions
 }
 
-// the sentence that says how the teams stand, one line of proof under it as the Inbox leads, and what keeps Shugo up
+// the sentence that says how the teams stand, one line of proof under it as the Inbox leads, and what keeps Rashin up
 func (b *board) layoutLead(gtx layout.Context, e *env.Env, snapshot appstate.Snapshot) layout.Dimensions {
 	th := e.Theme
 	working, needs := 0, 0
@@ -291,7 +291,7 @@ func boardProof(now time.Time, snapshot appstate.Snapshot) string {
 	return strings.Join(sentences, " ")
 }
 
-// what keeps Shugo running once its window closes: the routines that are on, the local API, or nothing
+// what keeps Rashin running once its window closes: the routines that are on, the local API, or nothing
 func upSentence(now time.Time, snapshot appstate.Snapshot) string {
 	on := 0
 	var next time.Time
@@ -312,13 +312,13 @@ func upSentence(now time.Time, snapshot appstate.Snapshot) string {
 	var sentences []string
 	switch {
 	case on == 1:
-		sentences = append(sentences, i18n.T("Shugo stays up while one routine is on."))
+		sentences = append(sentences, i18n.T("Rashin stays up while one routine is on."))
 	case on > 1:
-		sentences = append(sentences, i18n.Tf("Shugo stays up while %d routines are on.", on))
+		sentences = append(sentences, i18n.Tf("Rashin stays up while %d routines are on.", on))
 	case api:
-		return i18n.T("The local API keeps Shugo up while it is on.")
+		return i18n.T("The local API keeps Rashin up while it is on.")
 	default:
-		return i18n.T("Nothing keeps Shugo up; it stops when you close the window.")
+		return i18n.T("Nothing keeps Rashin up; it stops when you close the window.")
 	}
 	if !next.IsZero() {
 		sentences = append(sentences, i18n.Tf("Next run %s.", look.When(now, next)))

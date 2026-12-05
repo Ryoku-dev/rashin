@@ -6,7 +6,7 @@ import (
 
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // the build question shows every memory line a conversation can carry: what the answer drew on and read, what was told and left out, what learning kept afterwards, and the narrowing that followed
@@ -47,7 +47,7 @@ func cardTranscript(events []protocol.SessionEvent) []protocol.SessionEvent {
 	return insertAfter(events, protocol.EvTurnStart, memoryEvent(protocol.MemoryEventData{Kind: protocol.MemoryUsed, Card: true}))
 }
 
-// the agent remembered through Shugo's tools: its call gives way to the memory line
+// the agent remembered through Rashin's tools: its call gives way to the memory line
 func agentMemoryTranscript(events []protocol.SessionEvent) []protocol.SessionEvent {
 	memory := makeMemoryFixtures()
 	change := memory.change("chg-demo-agent")
@@ -55,7 +55,7 @@ func agentMemoryTranscript(events []protocol.SessionEvent) []protocol.SessionEve
 		return events
 	}
 	call := protocol.ToolData{
-		Call: "remember-1", Title: "mcp__shugo_remember", Kind: protocol.ToolOther, Status: protocol.ToolDone,
+		Call: "remember-1", Title: "mcp__rashin_remember", Kind: protocol.ToolOther, Status: protocol.ToolDone,
 		Input: change.Items[0].Text,
 	}
 	return insertAfter(events, protocol.EvTool,

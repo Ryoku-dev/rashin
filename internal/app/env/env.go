@@ -1,4 +1,4 @@
-// Package env defines the narrow environment shared by Shugo app pages.
+// Package env defines the narrow environment shared by Rashin app pages.
 package env
 
 import (
@@ -11,11 +11,11 @@ import (
 	"gioui.org/io/clipboard"
 	"gioui.org/layout"
 
-	"github.com/Ryoku-dev/shugo/internal/app/chat"
-	"github.com/Ryoku-dev/shugo/internal/app/conn"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/chat"
+	"github.com/Ryoku-dev/rashin/internal/app/conn"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 type Navigate func(tab, session string)
@@ -27,7 +27,7 @@ type TeamsNavigate func(place TeamsPlace)
 type Env struct {
 	// Theme is the look the desktop asks for; Theme.Desktop is what the
 	// desktop chose (design, colours, light or dark, contrast, tint, reduced
-	// motion, gloss), read only: Shugo keeps no copy of the choice and offers
+	// motion, gloss), read only: Rashin keeps no copy of the choice and offers
 	// none, it hands off to Ryoku Settings › Style.
 	Theme        *look.Theme
 	Store        *state.Store
@@ -55,7 +55,7 @@ type Env struct {
 	// NotifyAction shows a transient result with one action beside it, run
 	// when it is pressed before the notice goes.
 	NotifyAction func(text, action string, act func())
-	// Zoom is the app's own zoom in percent, the one look setting Shugo
+	// Zoom is the app's own zoom in percent, the one look setting Rashin
 	// keeps; SetZoom changes it.
 	Zoom    int
 	SetZoom func(percent int)

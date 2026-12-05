@@ -12,9 +12,9 @@ import (
 
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/cron"
-	"github.com/Ryoku-dev/shugo/internal/paths"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/cron"
+	"github.com/Ryoku-dev/rashin/internal/paths"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // answers one call with params of the method's type
@@ -411,7 +411,7 @@ func (s *server) exportTeam(id string) (protocol.TeamExportResult, error) {
 		}
 	}
 	s.record(protocol.Activity{Action: "team.export", Target: team.Name, OK: true, Team: id})
-	return protocol.TeamExportResult{Export: export, Path: team.Folder + "/" + slugName(team.Name) + ".shugo.json"}, nil
+	return protocol.TeamExportResult{Export: export, Path: team.Folder + "/" + slugName(team.Name) + ".rashin.json"}, nil
 }
 
 // reads the file the user picked, as the daemon does; the team arrives paused with its routines off
@@ -523,7 +523,7 @@ func (s *server) beginTeamTask(team protocol.Team, task protocol.TeamTask) proto
 	s.data.events[task.Session] = transcript
 	t.sessions = append([]protocol.SessionInfo{teamSession(team, task, transcript, i18n.T("Reading the brief."), i18n.T("Reading the brief"))}, t.sessions...)
 	s.record(protocol.Activity{
-		Actor: "Shugo", Initiator: protocol.InitiatorShugo, Action: "task.start", Target: task.Title, OK: true, Team: team.ID, Task: task.ID,
+		Actor: "Rashin", Initiator: protocol.InitiatorRashin, Action: "task.start", Target: task.Title, OK: true, Team: team.ID, Task: task.ID,
 		Detail: i18n.Tf("%s started work on it with %s.", member.Name, engineModel(task.Model)),
 	})
 	return task

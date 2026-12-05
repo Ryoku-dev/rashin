@@ -1,4 +1,4 @@
-// Package demo serves deterministic Shugo fixtures over the real wire protocol.
+// Package demo serves deterministic Rashin fixtures over the real wire protocol.
 package demo
 
 import (
@@ -18,8 +18,8 @@ import (
 
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/config"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/config"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 func Serve(ctx context.Context, socket string, features ...string) error {
@@ -128,7 +128,7 @@ func (s *server) call(method string, raw json.RawMessage) (any, error) {
 	}
 	switch method {
 	case protocol.MHello:
-		return protocol.HelloResult{Daemon: "shugod-demo", Version: "2.0.0-demo", Protocol: protocol.Version, Enabled: true}, nil
+		return protocol.HelloResult{Daemon: "rashind-demo", Version: "2.0.0-demo", Protocol: protocol.Version, Enabled: true}, nil
 	case protocol.MSubscribe:
 		snapshot := s.data.snapshot
 		s.fillTeamsSnapshot(&snapshot)
@@ -445,20 +445,20 @@ func (s *server) call(method string, raw json.RawMessage) (any, error) {
 			Semantic: true,
 			Hits: []protocol.SearchHit{
 				{
-					Path:    "ryoku/shugo/internal/app/shell/run.go",
+					Path:    "ryoku/rashin/internal/app/shell/run.go",
 					Start:   42,
 					End:     78,
 					Score:   .94,
 					Symbol:  "Run",
-					Snippet: i18n.T("Run owns the Shugo client until its window closes."),
+					Snippet: i18n.T("Run owns the Rashin client until its window closes."),
 				},
 				{
-					Path:    "docs/shugo.md",
+					Path:    "docs/rashin.md",
 					Start:   591,
 					End:     635,
 					Score:   .87,
 					Symbol:  i18n.T("The app"),
-					Snippet: i18n.T("shugo is a Gio client drawn with the Lithic library."),
+					Snippet: i18n.T("rashin is a Gio client drawn with the Lithic library."),
 				},
 			},
 		}, nil
@@ -531,7 +531,7 @@ func (s *server) call(method string, raw json.RawMessage) (any, error) {
 			Status:  &protocol.WorktreeStatus{Checked: time.Now()},
 		}
 		if info.Branch == "" {
-			info.Branch = "shugo/" + params.Name
+			info.Branch = "rashin/" + params.Name
 		}
 		result := s.data.worktrees[params.Project]
 		result.Project = params.Project
@@ -826,7 +826,7 @@ func (s *server) call(method string, raw json.RawMessage) (any, error) {
 			Path:    path,
 			Project: task.Project,
 			Name:    task.ID,
-			Branch:  "shugo/" + task.ID,
+			Branch:  "rashin/" + task.ID,
 			Head:    "demo-task",
 			Owned:   true,
 		}

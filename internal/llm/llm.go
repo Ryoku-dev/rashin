@@ -1,5 +1,5 @@
 // Package llm holds the chat-completion types shared by the gateway, which
-// serves them, and the engine and Shugo's other model callers, which consume
+// serves them, and the engine and Rashin's other model callers, which consume
 // them. Content stays the text body of every message, so callers that build
 // plain system and user messages ignore the fields an engine turn adds.
 package llm

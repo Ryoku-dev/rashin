@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/Ryoku-dev/shugo/internal/paths"
+	"github.com/Ryoku-dev/rashin/internal/paths"
 )
 
 func TestAppPreferencesPersistTheFrame(t *testing.T) {
@@ -25,7 +25,7 @@ func TestAppPreferencesPersistTheFrame(t *testing.T) {
 	}
 }
 
-// A file written while Shugo kept its own look still opens the window where
+// A file written while Rashin kept its own look still opens the window where
 // it was; the old look and harness keys are dropped by the next save.
 func TestAppPreferencesFromBeforeTheDesktopLookStillOpen(t *testing.T) {
 	root := t.TempDir()

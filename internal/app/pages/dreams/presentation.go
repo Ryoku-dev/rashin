@@ -6,13 +6,13 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/chat"
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/app/pages/teamsui"
-	"github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/paths"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/chat"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/pages/teamsui"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/paths"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // the manager's hand-over, set as the transcript sets an answer, and the CEO's answer to it
@@ -130,7 +130,7 @@ func builtBy(th *look.Theme, snapshot state.Snapshot, dream protocol.Team) layou
 	widgets := []layout.Widget{
 		kit.Text(th.Theme, th.T.Label, th.R.Fg, i18n.T("Who built it")),
 		gap(th.Sp.S1),
-		look.Paragraph(th, th.T.Caption, th.R.Fg3, i18n.T("From Shugo's records of this round, not from the manager's words.")),
+		look.Paragraph(th, th.T.Caption, th.R.Fg3, i18n.T("From Rashin's records of this round, not from the manager's words.")),
 	}
 	for _, each := range list {
 		widgets = append(widgets, gap(th.Sp.S3), builderRow(th, snapshot, each))

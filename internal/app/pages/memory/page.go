@@ -1,4 +1,4 @@
-// Package memory is the Memory page: everything Shugo remembers, how it grew,
+// Package memory is the Memory page: everything Rashin remembers, how it grew,
 // and the controls that change, pin, forget, keep or import it.
 package memory
 
@@ -15,10 +15,10 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/tokens"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/app/pages/memoryui"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/pages/memoryui"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // the column every part of the page stands in

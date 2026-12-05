@@ -6,8 +6,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/Ryoku-dev/shugo/internal/grammar"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/grammar"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 type checker func(context.Context, string, grammar.Options) ([]grammar.Issue, error)

@@ -10,8 +10,8 @@ import (
 	"gioui.org/io/key"
 	"gioui.org/layout"
 
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // escape isn't one of these, the frame only asks for it while it has something to close so pages still hear it
@@ -42,7 +42,7 @@ var escapeKey = key.Filter{Name: key.NameEscape}
 
 // each mode's destinations in the order Ctrl 1 onwards reaches them
 var (
-	shugoTabs = []string{protocol.TabAsk, protocol.TabAgent, protocol.TabProjects, protocol.TabIndex}
+	rashinTabs = []string{protocol.TabAsk, protocol.TabAgent, protocol.TabProjects, protocol.TabIndex}
 	teamsTabs  = []string{protocol.TabInbox, protocol.TabTeams, protocol.TabDreams, protocol.TabWork, protocol.TabRoutines, protocol.TabVault, protocol.TabActivity}
 	// full pages that belong to neither mode, in the order the tree's foot lists them
 	standaloneTabs = []string{protocol.TabMemory, protocol.TabLearning, protocol.TabSettings}
@@ -51,7 +51,7 @@ var (
 func teamsTab(tab string) bool { return slices.Contains(teamsTabs, tab) }
 
 // every page, each draws the dialogs it owns whichever one is shown
-var pageTabs = slices.Concat(shugoTabs, standaloneTabs, teamsTabs)
+var pageTabs = slices.Concat(rashinTabs, standaloneTabs, teamsTabs)
 
 // they keep the mode they were opened from, and the New plaque goes on speaking for it
 func standaloneTab(tab string) bool { return slices.Contains(standaloneTabs, tab) }
@@ -123,7 +123,7 @@ type Router struct {
 	// Teams mode stands while a Teams destination is shown, settings keeps the mode it was opened from
 	teams bool
 	// where each mode stood last, so switching goes back there
-	lastShugo, lastTeams Place
+	lastRashin, lastTeams Place
 
 	OnPlace       func(Place)
 	OnNew         func()
@@ -161,7 +161,7 @@ func (r *Router) TeamsMode() bool { return r.teams }
 func (r *Router) SwitchMode() {
 	place, home := r.lastTeams, protocol.TabInbox
 	if r.teams {
-		place, home = r.lastShugo, protocol.TabAsk
+		place, home = r.lastRashin, protocol.TabAsk
 	}
 	if place.Tab == "" {
 		place = Place{Tab: home}
@@ -175,7 +175,7 @@ func (r *Router) remember(place Place) {
 	case teamsTab(place.Tab):
 		r.teams, r.lastTeams = true, place
 	default:
-		r.teams, r.lastShugo = false, place
+		r.teams, r.lastRashin = false, place
 	}
 }
 
@@ -335,7 +335,7 @@ func (r *Router) HandleKeys(gtx layout.Context, overlays *look.Overlays) {
 		case e.Name == "T" && shortcut:
 			r.SwitchMode()
 		case shortcut && e.Name >= "1" && e.Name <= "7":
-			tabs := shugoTabs
+			tabs := rashinTabs
 			if r.teams {
 				tabs = teamsTabs
 			}
@@ -361,5 +361,5 @@ func (r *Router) HandleKeys(gtx layout.Context, overlays *look.Overlays) {
 }
 
 func validTab(tab string) bool {
-	return standaloneTab(tab) || slices.Contains(shugoTabs, tab) || teamsTab(tab)
+	return standaloneTab(tab) || slices.Contains(rashinTabs, tab) || teamsTab(tab)
 }

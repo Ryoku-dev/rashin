@@ -3,7 +3,7 @@ package state
 import (
 	"encoding/json"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // memoryState is the memory part of the store: memory's status, the changes

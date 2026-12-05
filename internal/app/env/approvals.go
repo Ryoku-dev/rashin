@@ -6,8 +6,8 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // whose asking a control sets
@@ -45,11 +45,11 @@ func ApprovalsNote(of int, value string) string {
 	if of == AskApprovals {
 		switch value {
 		case protocol.ApprovalsAsk:
-			return i18n.T("Shugo reads your system to answer, and asks before it changes anything.")
+			return i18n.T("Rashin reads your system to answer, and asks before it changes anything.")
 		case protocol.ApprovalsAuto:
-			return i18n.T("Shugo reads your system to answer, and may change it without asking.")
+			return i18n.T("Rashin reads your system to answer, and may change it without asking.")
 		}
-		return i18n.T("Shugo reads your system to answer. It never changes it.")
+		return i18n.T("Rashin reads your system to answer. It never changes it.")
 	}
 	switch value {
 	case protocol.ApprovalsAuto:

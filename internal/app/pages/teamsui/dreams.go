@@ -1,6 +1,6 @@
 package teamsui
 
-import "github.com/Ryoku-dev/shugo/internal/protocol"
+import "github.com/Ryoku-dev/rashin/internal/protocol"
 
 // Ordinary leaves the dreams out, which show only under Dreams
 func Ordinary(teams []protocol.Team) []protocol.Team {

@@ -6,7 +6,7 @@ import (
 
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // MemoryPlace is a place on the Memory page: a filter (MemoryAll to

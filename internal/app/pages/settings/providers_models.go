@@ -13,9 +13,9 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // an open provider draws this many of its models at most; the search finds the rest
@@ -123,7 +123,7 @@ func listState(provider protocol.ProviderInfo) string {
 	return fmt.Sprint(provider.Models, provider.Free, provider.Available, listed)
 }
 
-// what answers comes first, then what costs nothing, then Shugo's own picks before the rest of the listing
+// what answers comes first, then what costs nothing, then Rashin's own picks before the rest of the listing
 func sortedModels(models []protocol.ModelInfo) []protocol.ModelInfo {
 	sorted := append([]protocol.ModelInfo(nil), models...)
 	rank := func(m protocol.ModelInfo) int {
@@ -185,9 +185,9 @@ func listSource(provider protocol.ProviderInfo) string {
 	case provider.Listed != nil:
 		return i18n.Tf("From the provider's own list, read at %s. Auto, Fast and Smart use the free ones whose tool support is known.", provider.Listed.Local().Format("15:04"))
 	case !provider.Configured:
-		return i18n.T("Shugo's picks. Add a key and Shugo reads the provider's whole list.")
+		return i18n.T("Rashin's picks. Add a key and Rashin reads the provider's whole list.")
 	}
-	return i18n.T("Shugo's picks. The provider's own list has not been read yet.")
+	return i18n.T("Rashin's picks. The provider's own list has not been read yet.")
 }
 
 // the id, what it costs, how much it reads and what it can do, on the line under a model's name

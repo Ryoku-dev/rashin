@@ -1,8 +1,8 @@
 package doc
 
 import (
+	"github.com/Ryoku-dev/rashin/internal/grammar/dict"
 	"math/rand/v2"
-	"github.com/Ryoku-dev/shugo/internal/grammar/dict"
 	"testing"
 )
 

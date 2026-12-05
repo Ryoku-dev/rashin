@@ -4,8 +4,8 @@ import (
 	"sort"
 	"time"
 
-	"github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // memory suggestions wait here beside approvals so the Inbox stays the one place that asks the user

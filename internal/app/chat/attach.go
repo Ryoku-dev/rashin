@@ -11,7 +11,7 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/theme"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
 )
 
 func (state *composerState) processAttach(gtx layout.Context, options ComposerOptions) {

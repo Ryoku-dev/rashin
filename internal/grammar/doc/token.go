@@ -1,9 +1,9 @@
 package doc
 
 import (
-	"github.com/Ryoku-dev/shugo/internal/grammar/dict"
-	"github.com/Ryoku-dev/shugo/internal/grammar/pos"
-	"github.com/Ryoku-dev/shugo/internal/grammar/text"
+	"github.com/Ryoku-dev/rashin/internal/grammar/dict"
+	"github.com/Ryoku-dev/rashin/internal/grammar/pos"
+	"github.com/Ryoku-dev/rashin/internal/grammar/text"
 )
 
 type TokenKindTag uint8

@@ -13,9 +13,9 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // a repository can hold twenty quantisations; the ranked top is shown and a link opens the rest
@@ -404,7 +404,7 @@ func (a *localAddPanel) results(e *env.Env) []layout.FlexChild {
 		children = append(children, gap, layout.Rigid(look.Paragraph(th, th.T.Detail, th.R.Jasper, chosen.Warning)))
 	}
 	if a.file {
-		children = append(children, gap, layout.Rigid(look.Paragraph(th, th.T.Detail, th.R.Fg2, i18n.T("Shugo adds the file to its models and checks it. Your file stays where it is."))))
+		children = append(children, gap, layout.Rigid(look.Paragraph(th, th.T.Detail, th.R.Fg2, i18n.T("Rashin adds the file to its models and checks it. Your file stays where it is."))))
 		if a.adding {
 			children = append(children, gap,
 				layout.Rigid(kit.RawText(th.Theme, th.T.Caption, th.R.Fg2, i18n.T("Copying the file and checking it. A large model takes a few minutes."))),

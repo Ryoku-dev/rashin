@@ -1,9 +1,9 @@
 package shell
 
 import (
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 	"os"
 	"path/filepath"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
 	"testing"
 )
 

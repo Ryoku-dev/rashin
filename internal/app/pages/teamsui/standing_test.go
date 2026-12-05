@@ -3,7 +3,7 @@ package teamsui
 import (
 	"testing"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // a choice question is answered with an option, so the record says which, not that it was approved

@@ -94,7 +94,7 @@ type Snapshot struct {
 	Sessions  []SessionInfo  `json:"sessions"`
 	Settings  Settings       `json:"settings"`
 	Providers []ProviderInfo `json:"providers"`
-	// Local is the Shugo-managed model store and llama.cpp runtime, so the
+	// Local is the Rashin-managed model store and llama.cpp runtime, so the
 	// app renders them at start without a local.models call.
 	Local    LocalResult   `json:"local"`
 	Indexes  []IndexInfo   `json:"indexes"`
@@ -333,23 +333,23 @@ type ProviderInfo struct {
 	Free      int `json:"free,omitempty"`
 	Available int `json:"available"`
 	// Listed is when the provider's own model listing was last read; nil
-	// while Shugo knows only its curated models.
+	// while Rashin knows only its curated models.
 	Listed        *time.Time `json:"listed,omitempty"`
 	Signup        string     `json:"signup,omitempty"`
 	KeyHint       string     `json:"keyHint,omitempty"`
 	Note          string     `json:"note,omitempty"`
 	CooldownUntil *time.Time `json:"cooldownUntil,omitempty"`
 	// Local marks a model server on this computer or the local network.
-	// Address is where Shugo reaches its OpenAI-compatible API, and Running
-	// says it answered the last time Shugo asked for its models.
+	// Address is where Rashin reaches its OpenAI-compatible API, and Running
+	// says it answered the last time Rashin asked for its models.
 	Local   bool   `json:"local,omitempty"`
 	Address string `json:"address,omitempty"`
 	Running bool   `json:"running,omitempty"`
-	// OnDemand marks a local provider Shugo starts when a request needs it
-	// (shugo-models while it has installed models): not Running is then
+	// OnDemand marks a local provider Rashin starts when a request needs it
+	// (rashin-models while it has installed models): not Running is then
 	// resting, not down.
 	OnDemand bool `json:"onDemand,omitempty"`
-	// Limits is what Shugo knows of the provider's allowance and what it
+	// Limits is what Rashin knows of the provider's allowance and what it
 	// sent there; nil for a local provider.
 	Limits *ProviderLimits `json:"limits,omitempty"`
 }
@@ -419,7 +419,7 @@ type ModelInfo struct {
 	Available     bool       `json:"available"`
 	CooldownUntil *time.Time `json:"cooldownUntil,omitempty"`
 	// Listed is a model only the provider's own listing names, not one of
-	// Shugo's curated models. ToolsKnown says whether Tools is known: Auto,
+	// Rashin's curated models. ToolsKnown says whether Tools is known: Auto,
 	// Fast and Smart never send a model whose tool support is unknown, which
 	// still answers when it is picked by name.
 	Listed     bool `json:"listed,omitempty"`
@@ -801,7 +801,7 @@ type TeamsSettings struct {
 	// Paused holds every team: no task starts and no routine fires while it
 	// is set, whatever each team's own pause says.
 	Paused bool `json:"paused,omitempty"`
-	// RoutinesWake lets a timer start Shugo at login and while a routine is
+	// RoutinesWake lets a timer start Rashin at login and while a routine is
 	// on. It is true unless the user turned it off, so it is always written.
 	RoutinesWake bool `json:"routinesWake"`
 	// Defaults are what a new team starts with when it names nothing else.
@@ -815,7 +815,7 @@ type TeamsSettings struct {
 	// and To; what needs the user still waits in the Inbox.
 	QuietHours *QuietHours `json:"quietHours,omitempty"`
 	// Hidden are the user's own paths every team agent sees as empty, written
-	// as given ("~/Private" or absolute), beside what Shugo always hides:
+	// as given ("~/Private" or absolute), beside what Rashin always hides:
 	// TeamsAlwaysHidden.
 	Hidden []string `json:"hidden"`
 	// KeepDays is how long finished tasks and their sessions are kept: one
@@ -975,7 +975,7 @@ func TeamsAlwaysHidden() []HiddenGroup {
 			"~/.mysql_history", "~/.sqlite_history", "~/.lesshst",
 		}},
 		{Kind: HiddenRyoku, Paths: []string{
-			"~/.local/state/ryoku", "~/.local/share/ryoku/shugo", "~/.local/share/ryoku/vault", "~/.cache/ryoku/shugo",
+			"~/.local/state/ryoku", "~/.local/share/ryoku/rashin", "~/.local/share/ryoku/vault", "~/.cache/ryoku/rashin",
 			"~/Teams", "~/Dreams", "~/.config/dev.ryoku.ryotunes", "~/.local/share/dev.ryoku.ryotunes", "~/.local/state/ryotunes",
 		}},
 		{Kind: HiddenAgents, Paths: []string{
@@ -998,7 +998,7 @@ func TeamsAlwaysHiddenPaths() []string {
 	return out
 }
 
-// Settings is shugo.json. Enabled is changed only by shugo on and off.
+// Settings is rashin.json. Enabled is changed only by rashin on and off.
 type Settings struct {
 	Enabled   bool              `json:"enabled"`
 	Ask       AskSettings       `json:"ask"`
@@ -1015,18 +1015,18 @@ type Settings struct {
 
 // ProvidersSettings are the providers' settings that are not keys. Local maps
 // an addressed local provider's id (AddressedLocalProviders) to the address
-// of its OpenAI-compatible API; only the Shugo app may change one, since the
-// gateway sends requests there. Models configures Shugo's own llama.cpp
-// (shugo-models) and local-first routing.
+// of its OpenAI-compatible API; only the Rashin app may change one, since the
+// gateway sends requests there. Models configures Rashin's own llama.cpp
+// (rashin-models) and local-first routing.
 type ProvidersSettings struct {
 	Local  map[string]string   `json:"local,omitempty"`
 	Models LocalModelsSettings `json:"models"`
 }
 
-// LocalModelsSettings configures the Shugo-managed llama.cpp router and how
+// LocalModelsSettings configures the Rashin-managed llama.cpp router and how
 // the routes rank models on this computer.
 type LocalModelsSettings struct {
-	// Binary is an absolute llama-server path; "" uses Shugo's managed
+	// Binary is an absolute llama-server path; "" uses Rashin's managed
 	// runtime, then llama-server on PATH.
 	Binary string `json:"binary,omitempty"`
 	// IdleMinutes stops the router this long after its last request, so it

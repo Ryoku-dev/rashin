@@ -7,7 +7,7 @@ import (
 
 	"gioui.org/io/key"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 func localAPI(t *testing.T) (*stage, func() protocol.APISettings) {
@@ -52,7 +52,7 @@ func TestTheLocalAPIHandsOutItsAddressAndKey(t *testing.T) {
 		t.Fatalf("copied address = %q", address)
 	}
 	key := stage.copied("Copy the key")
-	if !strings.HasPrefix(key, "shugo-") {
+	if !strings.HasPrefix(key, "rashin-") {
 		t.Fatalf("copied key = %q", key)
 	}
 	exports := stage.copied("Copy exports")

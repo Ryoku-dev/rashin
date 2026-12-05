@@ -27,9 +27,9 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/theme"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/prompts"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/prompts"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // the field never gets shorter than composerMinimum so the control row keeps its place with or without text

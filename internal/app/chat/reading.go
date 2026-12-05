@@ -1,6 +1,6 @@
 package chat
 
-import "github.com/Ryoku-dev/shugo/internal/app/look"
+import "github.com/Ryoku-dev/rashin/internal/app/look"
 
 // an answer is read line after line, so its lines stand further apart than proof text elsewhere
 func readingStyle(th *look.Theme) look.TextStyle {

@@ -4,9 +4,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	appstate "github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	appstate "github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 type fakeProjectEnvironment struct {

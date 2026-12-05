@@ -1,8 +1,8 @@
 package doc
 
 import (
+	"github.com/Ryoku-dev/rashin/internal/grammar/text"
 	"math"
-	"github.com/Ryoku-dev/shugo/internal/grammar/text"
 	"strconv"
 	"strings"
 	"unicode"

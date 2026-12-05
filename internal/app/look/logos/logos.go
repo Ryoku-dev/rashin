@@ -11,7 +11,7 @@ import (
 //go:embed list.txt masks/*.png
 var files embed.FS
 
-// a Shugo id to its mark's file name, "" for an id listed without one
+// a Rashin id to its mark's file name, "" for an id listed without one
 var table = sync.OnceValue(func() map[string]string {
 	data, err := files.ReadFile("list.txt")
 	if err != nil {

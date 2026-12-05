@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Ryoku-dev/shugo/internal/grammar/dict"
-	"github.com/Ryoku-dev/shugo/internal/grammar/pos"
+	"github.com/Ryoku-dev/rashin/internal/grammar/dict"
+	"github.com/Ryoku-dev/rashin/internal/grammar/pos"
 )
 
 type oracleSentence struct {

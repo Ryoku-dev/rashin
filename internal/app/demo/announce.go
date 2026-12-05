@@ -3,7 +3,7 @@ package demo
 import (
 	"encoding/json"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // a page only moves when it hears the daemon say so, a silent demo shows switches that snap back

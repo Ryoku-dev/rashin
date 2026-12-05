@@ -3,14 +3,14 @@ package teamsui
 import (
 	"testing"
 
-	"github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 func TestTeamModelFormFollowsAndOverridesTheDefault(t *testing.T) {
 	snapshot := state.Snapshot{}
 	snapshot.Settings.Agent.Model = protocol.RouteAuto
-	snapshot.Settings.Teams.Defaults.Model = "shugo-models/lfm3-omni-2b"
+	snapshot.Settings.Teams.Defaults.Model = "rashin-models/lfm3-omni-2b"
 	snapshot.Settings.Teams.Defaults.Options = map[string]string{protocol.OptionEffort: "low", "context": "large"}
 
 	var form EngineForm

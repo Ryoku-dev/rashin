@@ -3,7 +3,7 @@ package demo
 import (
 	"time"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // each kind of allowance a provider row can say: a live daily window, credits from an account, a

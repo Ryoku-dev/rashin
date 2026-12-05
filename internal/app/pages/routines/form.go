@@ -7,11 +7,11 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/app/pages/teamsui"
-	"github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/pages/teamsui"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // the editor's form column: what the routine is, when it runs, and Save
@@ -25,7 +25,7 @@ func (ed *editor) layoutForm(gtx layout.Context, e *env.Env, snapshot state.Snap
 		switch ed.kindValue {
 		case protocol.RoutineAsk:
 			ed.brief.Label = i18n.T("Question")
-			ed.brief.Placeholder = i18n.T("What should Shugo answer each time?")
+			ed.brief.Placeholder = i18n.T("What should Rashin answer each time?")
 			ed.brief.Help = i18n.T("Each run opens a new Ask conversation and tells you when it is ready.")
 		case protocol.RoutineDream:
 			ed.brief.Label = i18n.T("Dream statement")

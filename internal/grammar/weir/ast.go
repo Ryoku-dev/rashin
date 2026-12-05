@@ -3,10 +3,10 @@ package weir
 
 import (
 	"fmt"
-	"github.com/Ryoku-dev/shugo/internal/grammar/doc"
-	"github.com/Ryoku-dev/shugo/internal/grammar/expr"
-	"github.com/Ryoku-dev/shugo/internal/grammar/pos"
-	"github.com/Ryoku-dev/shugo/internal/grammar/text"
+	"github.com/Ryoku-dev/rashin/internal/grammar/doc"
+	"github.com/Ryoku-dev/rashin/internal/grammar/expr"
+	"github.com/Ryoku-dev/rashin/internal/grammar/pos"
+	"github.com/Ryoku-dev/rashin/internal/grammar/text"
 )
 
 type Ast struct{ Stmts []AstStmtNode }

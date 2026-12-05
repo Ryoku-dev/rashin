@@ -5,9 +5,9 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/Ryoku-dev/rashin/internal/paths"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 	i18n "ryoku-i18n"
-	"github.com/Ryoku-dev/shugo/internal/paths"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
 )
 
 // defaultTeams are the teams settings of a machine that never changed one.

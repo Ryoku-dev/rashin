@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Ryoku-dev/shugo/internal/protocol"
-	"github.com/Ryoku-dev/shugo/internal/safehttp"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/safehttp"
 )
 
 type roundTripFunc func(*http.Request) (*http.Response, error)

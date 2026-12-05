@@ -6,10 +6,10 @@ import (
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/app/pages/memoryui"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/pages/memoryui"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 // the plaques the empty states offer
@@ -26,7 +26,7 @@ func (acts *emptyActs) handle(gtx layout.Context, e *env.Env, p *Page) {
 				e.Report(err)
 				return
 			}
-			e.Notify(i18n.T("Memory is on. Shugo starts with your next conversation."))
+			e.Notify(i18n.T("Memory is on. Rashin starts with your next conversation."))
 		})
 	}
 	if acts.importing.Clicked(gtx) {
@@ -92,9 +92,9 @@ func (p *Page) pageEmpty(e *env.Env, status protocol.MemoryStatus) (layout.Widge
 		if status.Engine == protocol.MemoryHindsight {
 			address = settings.Hindsight.URL
 		}
-		body := i18n.Tf("Shugo couldn't reach %s: %s. Start it, or switch back to Built in.", name, status.EngineDetail)
+		body := i18n.Tf("Rashin couldn't reach %s: %s. Start it, or switch back to Built in.", name, status.EngineDetail)
 		if address != "" {
-			body = i18n.Tf("Shugo couldn't reach %s at %s: %s. Start it, or switch back to Built in.", name, address, status.EngineDetail)
+			body = i18n.Tf("Rashin couldn't reach %s at %s: %s. Start it, or switch back to Built in.", name, address, status.EngineDetail)
 		}
 		if acts.failed != "" {
 			body += " " + i18n.Tf("It still doesn't answer: %s", acts.failed)
@@ -112,7 +112,7 @@ func (p *Page) pageEmpty(e *env.Env, status protocol.MemoryStatus) (layout.Widge
 		empty = kit.Empty{
 			Icon:  look.Icon.Memory,
 			Title: i18n.T("Memory is off"),
-			Body:  i18n.T("Shugo keeps nothing between conversations. Turn it on to have it remember what helps, on this computer."),
+			Body:  i18n.T("Rashin keeps nothing between conversations. Turn it on to have it remember what helps, on this computer."),
 			Actions: []*kit.Plaque{
 				acts.plaque(&acts.turnOn, kit.PlaqueGold, i18n.T("Turn on memory")),
 				acts.plaque(&acts.importing, kit.PlaqueTonal, i18n.T("Import from another assistant")),
@@ -122,7 +122,7 @@ func (p *Page) pageEmpty(e *env.Env, status protocol.MemoryStatus) (layout.Widge
 		empty = kit.Empty{
 			Icon:  look.Icon.Memory,
 			Title: i18n.T("Nothing remembered yet"),
-			Body:  i18n.T("Shugo remembers after a conversation goes quiet. You can also tell it: \"Remember that I use fish as my shell.\""),
+			Body:  i18n.T("Rashin remembers after a conversation goes quiet. You can also tell it: \"Remember that I use fish as my shell.\""),
 			Actions: []*kit.Plaque{
 				acts.plaque(&acts.add, kit.PlaqueGold, i18n.T("Add memory")),
 				acts.plaque(&acts.importing, kit.PlaqueTonal, i18n.T("Import from another assistant")),
@@ -146,11 +146,11 @@ func (p *Page) layoutListEmpty(gtx layout.Context, e *env.Env) layout.Dimensions
 		empty.Actions = []*kit.Plaque{acts.plaque(&acts.clear, kit.PlaqueQuiet, i18n.T("Clear search"))}
 	case p.place.Filter == env.MemoryAbout:
 		empty.Title = i18n.T("Nothing about you yet")
-		empty.Body = i18n.T("Things you tell Shugo about yourself and how you like answers show here.")
+		empty.Body = i18n.T("Things you tell Rashin about yourself and how you like answers show here.")
 		empty.Actions = []*kit.Plaque{acts.plaque(&acts.add, kit.PlaqueTonal, i18n.T("Add memory"))}
 	case p.place.Filter == env.MemoryProjects:
 		empty.Title = i18n.T("No project memories yet")
-		empty.Body = i18n.T("When you work in a project, what Shugo learns about it stays with that project.")
+		empty.Body = i18n.T("When you work in a project, what Rashin learns about it stays with that project.")
 		empty.Actions = []*kit.Plaque{acts.plaque(&acts.projects, kit.PlaqueTonal, i18n.T("Open Projects"))}
 	case p.place.Filter == env.MemoryTeams:
 		empty.Title = i18n.T("No team memories yet")
@@ -164,7 +164,7 @@ func (p *Page) layoutListEmpty(gtx layout.Context, e *env.Env) layout.Dimensions
 		empty.Body = i18n.Tf("When a newer fact replaces an older one, the older one waits here for %d days in case you want it back.", protocol.MemoryReplacedDays)
 	default:
 		empty.Title = i18n.T("Nothing remembered yet")
-		empty.Body = i18n.T("Shugo remembers after a conversation goes quiet.")
+		empty.Body = i18n.T("Rashin remembers after a conversation goes quiet.")
 	}
 	return layout.Inset{Top: th.Sp.S4}.Layout(gtx, func(gtx layout.Context) layout.Dimensions { return empty.Layout(gtx, th.Theme) })
 }

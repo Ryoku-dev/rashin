@@ -115,6 +115,10 @@ type SideList struct {
 	Preview  kit.State
 	// said in the list's place while it has no rows, so an empty sidebar tells what will stand there
 	Empty string
+	// LocalSelection paints the active row when the list has no frame selection.
+	LocalSelection bool
+	// RowHeight overrides the single-line rows, not rows with secondary text.
+	RowHeight unit.Dp
 
 	states    map[string]*sideRowState
 	seen      map[string]bool
@@ -373,16 +377,19 @@ func (list *SideList) itemHeight(gtx layout.Context, index int) int {
 		}
 		return gtx.Dp(sideHeader)
 	}
-	height := gtx.Dp(rowHeight(item.row))
+	height := gtx.Dp(list.rowHeight(item.row))
 	if state := list.states[item.row.ID]; state != nil {
 		height = int(float32(height)*state.appear.Value(gtx) + .5)
 	}
 	return height
 }
 
-func rowHeight(row SideRow) unit.Dp {
+func (list *SideList) rowHeight(row SideRow) unit.Dp {
 	if row.Facts != "" {
 		return SideRowTall
+	}
+	if list.RowHeight > 0 {
+		return list.RowHeight
 	}
 	return SideRowHeight
 }
@@ -447,7 +454,7 @@ func (list *SideList) layoutRow(
 		return layout.Dimensions{}
 	}
 	list.consume(gtx, overlays, row, state)
-	full := image.Pt(gtx.Constraints.Max.X, gtx.Dp(rowHeight(row)))
+	full := image.Pt(gtx.Constraints.Max.X, gtx.Dp(list.rowHeight(row)))
 	appear := state.appear.Value(gtx)
 	record := op.Record(gtx.Ops)
 	rowGTX := gtx
@@ -491,6 +498,8 @@ func (list *SideList) drawPlane(
 	press := transition(gtx, &state.press, pressed, th.Motion.Press, th.Motion.Press)
 	if !selected {
 		RowWash(gtx, th, bounds, hover, press, false)
+	} else if list.LocalSelection {
+		RowWash(gtx, th, bounds, hover, press, true)
 	} else if press > 0 {
 		kit.Fill(gtx, th.Theme, bounds, gtx.Dp(th.Cut.Small), palette.WithAlpha(th.R.Press(), press*.16))
 	}

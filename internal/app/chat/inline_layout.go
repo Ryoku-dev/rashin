@@ -11,7 +11,7 @@ import (
 	"github.com/go-text/typesetting/segmenter"
 	"golang.org/x/image/math/fixed"
 
-	"github.com/Ryoku-dev/shugo/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
 )
 
 // wider than any line so the shaper never wraps a piece, and a width no other text asks for so they share no cached layout

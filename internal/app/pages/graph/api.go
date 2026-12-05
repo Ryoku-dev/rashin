@@ -1,4 +1,4 @@
-// Package graph is the commit graph of a project in the Shugo app: lanes laid
+// Package graph is the commit graph of a project in the Rashin app: lanes laid
 // out by internal/gitgraph, a chip for every ref, a row for the uncommitted
 // changes of each worktree, the details of what is selected, search, scopes
 // and the git actions of a row with their confirmations.
@@ -7,7 +7,7 @@ package graph
 import (
 	"gioui.org/layout"
 
-	"github.com/Ryoku-dev/shugo/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
 )
 
 // ActionKind is a navigation the host performs for the graph.

@@ -1,4 +1,4 @@
-// Package shell owns the Shugo window, navigation, overlays and application lifetime.
+// Package shell owns the Rashin window, navigation, overlays and application lifetime.
 package shell
 
 import (
@@ -15,16 +15,16 @@ import (
 
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 
-	"github.com/Ryoku-dev/shugo/internal/app/conn"
-	"github.com/Ryoku-dev/shugo/internal/app/demo"
-	"github.com/Ryoku-dev/shugo/internal/app/env"
-	"github.com/Ryoku-dev/shugo/internal/app/look"
-	"github.com/Ryoku-dev/shugo/internal/app/state"
-	"github.com/Ryoku-dev/shugo/internal/client"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/app/conn"
+	"github.com/Ryoku-dev/rashin/internal/app/demo"
+	"github.com/Ryoku-dev/rashin/internal/app/env"
+	"github.com/Ryoku-dev/rashin/internal/app/look"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
+	"github.com/Ryoku-dev/rashin/internal/client"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
-const applicationID = "dev.ryoku.shugo"
+const applicationID = "dev.ryoku.rashin"
 
 func init() { gioapp.ID = applicationID }
 
@@ -143,13 +143,13 @@ func startRuntime(options Options) (*runtime, error) {
 	ctx, cancel := context.WithCancel(context.Background())
 	r := &runtime{ctx: ctx, cancel: cancel, theme: look.NewFor(palette.ReadDesktop(), nil), serveErr: make(chan error, 1)}
 	r.store = state.New(r.hub.Invalidate)
-	directory, err := os.MkdirTemp("/dev/shm", "shugo-demo-")
+	directory, err := os.MkdirTemp("/dev/shm", "rashin-demo-")
 	if err != nil {
 		cancel()
 		return nil, fmt.Errorf("create demo directory: %w", err)
 	}
 	r.tempDir = directory
-	socket := filepath.Join(directory, "shugo.sock")
+	socket := filepath.Join(directory, "rashin.sock")
 	go func() { r.serveErr <- demo.Serve(ctx, socket, demoFeatures(options)...) }()
 	deadline := time.Now().Add(time.Second)
 	for {

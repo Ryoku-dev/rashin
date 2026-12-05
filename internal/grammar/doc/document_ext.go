@@ -1,6 +1,6 @@
 package doc
 
-import "github.com/Ryoku-dev/shugo/internal/grammar/text"
+import "github.com/Ryoku-dev/rashin/internal/grammar/text"
 
 func (d *Document) FirstAdjective() (*Token, bool)          { return FirstAdjective(d.tokens) }
 func (d *Document) LastAdjective() (*Token, bool)           { return LastAdjective(d.tokens) }

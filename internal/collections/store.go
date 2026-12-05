@@ -23,10 +23,10 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/Ryoku-dev/rashin/internal/paths"
+	"github.com/Ryoku-dev/rashin/internal/protocol"
+	"github.com/Ryoku-dev/rashin/internal/safehttp"
 	"ryoku-i18n"
-	"github.com/Ryoku-dev/shugo/internal/paths"
-	"github.com/Ryoku-dev/shugo/internal/protocol"
-	"github.com/Ryoku-dev/shugo/internal/safehttp"
 )
 
 const MaxFile = 20 << 20
