@@ -431,7 +431,8 @@ func (c *changesState) drawFile(gtx layout.Context, e *env.Env, row *changeRow, 
 	}
 	look.MiddleLeft(gtx, gtx.Dp(8), size.Y, kit.RawText(th.Theme, th.T.Mono, letterInk, letter))
 	right := size.X - gtx.Dp(8)
-	if row.hover.Hovered() && item.group >= 0 {
+	// the row's actions stand on it while it is pointed at or open, so the keyboard reaches them by selecting it
+	if (row.hover.Hovered() || selected) && item.group >= 0 {
 		box := gtx.Dp(32)
 		actions := [...]*kit.IconPlaque{&row.stage, &row.discard}
 		right -= len(actions)*box - gtx.Dp(6)
@@ -494,14 +495,18 @@ func (c *changesState) layoutCommit(gtx layout.Context, e *env.Env) layout.Dimen
 	c.message.Placeholder = i18n.T("Describe what is staged")
 	c.amend.Label = i18n.T("Amend")
 	c.commit.Kind, c.commit.Small, c.commit.Label = kit.PlaqueGold, true, i18n.T("Commit")
-	c.fetch.Kind, c.fetch.Small, c.fetch.Label = kit.PlaqueTonal, true, i18n.T("Fetch")
-	c.pull.Kind, c.pull.Small, c.pull.Label = kit.PlaqueTonal, true, i18n.T("Pull")
-	c.push.Kind, c.push.Small, c.push.Label = kit.PlaqueTonal, true, i18n.T("Push")
+	c.fetch.Kind, c.fetch.Small, c.fetch.Label = kit.PlaqueQuiet, true, i18n.T("Fetch")
+	c.pull.Kind, c.pull.Small, c.pull.Label = kit.PlaqueQuiet, true, i18n.T("Pull")
+	c.push.Kind, c.push.Small, c.push.Label = kit.PlaqueQuiet, true, i18n.T("Push")
 	c.fetch.Busy, c.pull.Busy, c.push.Busy = c.remote == protocol.MGitFetch, c.remote == protocol.MGitPull, c.remote == protocol.MGitPush
 	c.review.Kind, c.review.Small, c.review.Label = kit.PlaqueTonal, true, i18n.T("Send comments to the agent")
 	staged := len(c.groupFiles(changeStaged)) > 0 || c.amend.Value
 	ready := staged && strings.TrimSpace(c.message.Text()) != ""
-	moves := [...]*kit.Plaque{&c.fetch, &c.pull, &c.push}
+	moves := []*kit.Plaque{&c.fetch, &c.pull, &c.push}
+	// comments go to the agent only while some are open
+	if openComments(e.Snapshot().Reviews[c.loadedPath]) > 0 {
+		moves = append(moves, &c.review)
+	}
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return look.Rule(gtx, th) }),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
@@ -523,21 +528,26 @@ func (c *changesState) layoutCommit(gtx layout.Context, e *env.Env) layout.Dimen
 							}),
 						)
 					}),
-					layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout),
+					layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout),
 					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						return look.Flow{Gap: 4, LineGap: 4}.Layout(gtx, len(moves)+1, func(gtx layout.Context, index int) layout.Dimensions {
-							if index < len(moves) {
-								return moves[index].Layout(gtx, th.Theme)
-							}
-							return layout.Inset{Left: th.Sp.S1}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-								return c.review.Layout(gtx, th.Theme)
-							})
+						return look.Flow{Gap: 4, LineGap: 4}.Layout(gtx, len(moves), func(gtx layout.Context, index int) layout.Dimensions {
+							return moves[index].Layout(gtx, th.Theme)
 						})
 					}),
 				)
 			})
 		}),
 	)
+}
+
+func openComments(comments []protocol.ReviewComment) int {
+	open := 0
+	for _, comment := range comments {
+		if !comment.Resolved {
+			open++
+		}
+	}
+	return open
 }
 
 func (c *changesState) handleActions(gtx layout.Context, e *env.Env, page *pageState) {

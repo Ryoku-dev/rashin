@@ -95,7 +95,7 @@ func (p *Page) diskBlocks(gtx layout.Context, e *env.Env, blocks []layout.Widget
 			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 				layout.Rigid(look.Paragraph(th, th.T.Row, th.R.Fg, i18n.T("Less than 5 GB free"))),
 				layout.Rigid(layout.Spacer{Height: th.Sp.S1}.Layout),
-				layout.Rigid(look.Paragraph(th, th.T.Detail, th.R.Fg2, i18n.T("Clear old agent data before starting a long task or recording."))),
+				layout.Rigid(look.Paragraph(th, th.T.Detail, th.R.Fg2, i18n.T("Clear old agent data before a long task or recording"))),
 			)
 		})
 	}

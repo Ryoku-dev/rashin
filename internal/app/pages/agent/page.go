@@ -50,27 +50,6 @@ type Page struct {
 }
 
 func New() *Page { return &Page{} }
-func (p *Page) Sheet(e *env.Env) look.SheetPage {
-	page := look.PageFor(protocol.TabAgent)
-	if p.selected == "" {
-		return page
-	}
-	info, ok := e.Snapshot().Sessions[p.selected]
-	if !ok {
-		return page
-	}
-	page.Where = look.Where(page.Where, sessionTitle(info))
-	page.Facts = []string{projectName(e.Snapshot(), info.Project), env.ModelWords(e, info.Model)}
-	return page
-}
-
-func (p *Page) SheetProgress() float32 {
-	if p.selected != "" {
-		return -1
-	}
-	return p.board.scroll.Progress(p.board.rows)
-}
-
 func (p *Page) Select(e *env.Env, id string) {
 	if p.selected != id {
 		p.leave(e)

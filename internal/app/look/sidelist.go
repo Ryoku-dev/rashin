@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"gioui.org/font"
 	"gioui.org/io/event"
 	"gioui.org/io/key"
 	"gioui.org/io/pointer"
@@ -570,11 +571,11 @@ func (list *SideList) drawRow(
 		list.drawEditor(text, th, row, state)
 	case row.Facts != "":
 		layout.Flex{Axis: layout.Vertical, Spacing: layout.SpaceSides}.Layout(text,
-			layout.Rigid(kit.RawText(th.Theme, th.T.Row, title, row.Title)),
+			layout.Rigid(kit.RawText(th.Theme, NavText(th, selected), title, row.Title)),
 			layout.Rigid(kit.RawText(th.Theme, th.T.Detail, facts, row.Facts)),
 		)
 	default:
-		layout.W.Layout(text, kit.RawText(th.Theme, th.T.Row, title, row.Title))
+		layout.W.Layout(text, kit.RawText(th.Theme, NavText(th, selected), title, row.Title))
 	}
 	offset.Pop()
 
@@ -752,6 +753,15 @@ func (list *SideList) setCursor(id string) {
 			return
 		}
 	}
+}
+
+// NavText is a sidebar row's words: regular at rest, medium for the current one.
+func NavText(th *Theme, current bool) TextStyle {
+	style := th.T.Body
+	if current {
+		style.Face.Weight = font.Medium
+	}
+	return style
 }
 
 func itoa(value int) string { return strconv.Itoa(value) }

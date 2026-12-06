@@ -11,9 +11,11 @@ import (
 )
 
 const (
-	listWidth    unit.Dp = 380
-	listStacked  unit.Dp = 280
-	detailNarrow unit.Dp = 560
+	listWidth unit.Dp = 380
+	// a worktree row needs its name and one fact; the detail beside it is what is read
+	worktreeListWidth unit.Dp = 320
+	listStacked       unit.Dp = 280
+	detailNarrow      unit.Dp = 560
 )
 
 type splitPane struct {
@@ -71,4 +73,16 @@ func detailColumn(gtx layout.Context, th *look.Theme, top, bottom unit.Dp, part 
 	dimensions := part(column)
 	offset.Pop()
 	return layout.Dimensions{Size: image.Pt(full, above+dimensions.Size.Y+below)}
+}
+
+// the gap above a part of a detail column: the content inset above the lead,
+// a step under its actions, and less between parts that carry their own head
+func detailGap(th *look.Theme, index int) unit.Dp {
+	switch index {
+	case 0:
+		return th.Sp.S5
+	case 1:
+		return th.Sp.S4
+	}
+	return th.Sp.S3
 }

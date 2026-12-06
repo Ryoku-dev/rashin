@@ -40,7 +40,6 @@ type Page struct {
 	travel      anim.Tween
 	suggestions [4]kit.Plaque
 	ready       readiness
-	usage       env.Usage
 
 	// the open model menu asks for the providers' allowances
 	limits env.LimitsWatch
@@ -59,24 +58,6 @@ type Page struct {
 }
 
 func New() *Page { return &Page{} }
-func (p *Page) Sheet(e *env.Env) look.SheetPage {
-	head := look.PageFor(protocol.TabAsk)
-	if info, ok := e.Snapshot().Sessions[p.selected]; ok {
-		head.Where = look.Where(head.Where, sessionTitle(info))
-		if info.Model != "" {
-			head.Facts = []string{env.ModelWords(e, info.Model)}
-		}
-	}
-	return head
-}
-
-func (p *Page) SheetProgress() float32 {
-	if p.selected == "" {
-		return -1
-	}
-	return p.view.Progress()
-}
-
 func (p *Page) Select(e *env.Env, id string) {
 	p.composer.RefreshAskTools()
 	if id == "" && !p.newAsk && e.Feature("history") && p.composer.Draft().Text == "" {

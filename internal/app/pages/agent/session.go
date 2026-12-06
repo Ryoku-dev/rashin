@@ -56,7 +56,7 @@ func (p *Page) layoutHeader(gtx layout.Context, e *env.Env, info protocol.Sessio
 	snapshot := e.Snapshot()
 	content := look.PaneHeaderContent{
 		Title: sessionTitle(info), Facts: sessionFacts(snapshot, info), Scrolled: p.view.Scrolled(),
-		Claim: sessionClaim(snapshot, info), ClaimTone: sessionTone(snapshot, info),
+		Claim: sessionClaim(snapshot, info), ClaimTone: sessionTone(snapshot, info), Conversation: true,
 	}
 	worktree, tracked := worktreeOf(snapshot, info)
 	folder := sessionFolder(info)
@@ -129,23 +129,24 @@ func (p *Page) layoutHeader(gtx layout.Context, e *env.Env, info protocol.Sessio
 }
 
 func sessionFacts(snapshot state.Snapshot, info protocol.SessionInfo) []look.HeaderFact {
-	facts := make([]look.HeaderFact, 0, 5)
+	facts := make([]look.HeaderFact, 0, 4)
 	if info.Temporary {
 		facts = append(facts, env.TemporaryMark())
 	}
+	// where it works, once: the branch stands only where no worktree or project already names it; the model is in the composer
+	named := false
 	if project := projectName(snapshot, info.Project); project != "" {
 		facts = append(facts, look.HeaderFact{Text: project, Kind: look.FactLink})
+		named = info.Branch == project
 		if worktree, ok := worktreeOf(snapshot, info); ok && !worktree.Main {
 			facts = append(facts, look.HeaderFact{Text: worktree.Name, Kind: look.FactLink, Crumb: true})
+			named = true
 		}
 	} else if place := sessionPlace(snapshot, info); place != "" {
 		facts = append(facts, look.HeaderFact{Text: place})
 	}
-	if info.Branch != "" {
+	if info.Branch != "" && !named {
 		facts = append(facts, look.HeaderFact{Text: info.Branch, Kind: look.FactToken})
-	}
-	if info.Model != "" {
-		facts = append(facts, look.HeaderFact{Text: env.ModelWordsOf(info.Model)})
 	}
 	return facts
 }

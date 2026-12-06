@@ -74,11 +74,6 @@ func TaskEngineIDs(snapshot state.Snapshot, task protocol.TeamTask) (model strin
 	return model, options
 }
 
-// what a member that names no model runs: the teams default, else what Agents use
-func DefaultEngine(snapshot state.Snapshot) Engine {
-	return MemberEngine(snapshot, protocol.Member{})
-}
-
 // what Agents use, which the teams default falls back to
 func AgentsEngine(snapshot state.Snapshot) Engine {
 	model := snapshot.Settings.Agent.Model

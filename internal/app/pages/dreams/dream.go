@@ -11,28 +11,22 @@ import (
 	"github.com/Ryoku-dev/rashin/internal/app/look"
 	"github.com/Ryoku-dev/rashin/internal/app/pages/teamsui"
 	"github.com/Ryoku-dev/rashin/internal/app/state"
-	"github.com/Ryoku-dev/rashin/internal/paths"
 	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
-// a dream's own page: the CEO's view of where it stands, what it asks, its team, its work and what it presented
+// a dream's page reads as a column, not across a wide pane
+const pageWidth = 960
+
+// a dream's own page: what it asks of you first, then where it stands, its phases, its team, its month and its work
 type dreamView struct {
 	header look.PaneHeader
 	scroll look.Scroller
-	sheet  look.Sheet
-	reveal look.Reveal
-	// the page shown last, so another dream starts at its top and rises anew
+	// the page shown last, so another dream starts at its top
 	shown string
-	// the rows the scroll list held last frame, for how far the page is read
-	rows int
 
-	phases       phaseStrip
 	cards        teamsui.NeedCards
 	presentation presentationView
-	crew         teamsui.CrewLive
 	work         teamsui.TaskBoard
-	month        teamsui.MonthSpend
-	folder       kit.Plaque
 	providers    kit.Plaque
 }
 
@@ -41,61 +35,34 @@ func (v *dreamView) layout(gtx layout.Context, e *env.Env, p *Page, dream protoc
 	snapshot := e.Snapshot()
 	if v.shown != dream.ID {
 		v.shown, v.scroll = dream.ID, look.Scroller{}
-		v.reveal.Reset()
 	}
-	main, aside := v.mainParts(gtx, e, p, snapshot, dream), v.asideParts(gtx, e, dream)
-	// the parts count on through both columns, and the work under them closes the page
-	of := len(main) + len(aside) + 1
-	page := look.PartPage(protocol.TabDreams, 1, dream.Name, "")
-	return v.sheet.Layout(gtx, th, page, func(gtx layout.Context) layout.Dimensions {
-		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return v.layoutHeader(gtx, e, snapshot, dream) }),
-			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-				column := gtx
-				column.Constraints.Max.X = min(gtx.Constraints.Max.X-2*gtx.Dp(look.ContentInset(e.Class)), gtx.Dp(look.BoardWidth))
-				v.work.Team, v.work.Pieces, v.work.Empty = dream.ID, true, i18n.T("The manager has not handed out any work yet.")
-				rows, _ := v.work.Rows(column, snapshot)
-				v.rows = 3 + rows
-				return v.scroll.Layout(gtx, th, v.rows, func(gtx layout.Context, index int) layout.Dimensions {
-					return look.Centred(gtx, e.Class, look.BoardWidth, func(gtx layout.Context) layout.Dimensions {
-						switch index {
-						case 0:
-							return layout.Inset{Top: th.Sp.S5}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-								return look.Split(gtx, th,
-									func(gtx layout.Context) layout.Dimensions {
-										return v.layoutMain(gtx, e, snapshot, dream, main, of)
-									},
-									func(gtx layout.Context) layout.Dimensions {
-										return layoutParts(gtx, th, &v.reveal, aside, len(main)+1, of, len(main)+1)
-									},
-								)
-							})
-						case 1:
-							return layout.Inset{Top: th.Sp.S4, Bottom: th.Sp.S3}.Layout(gtx, look.SectionHead(th, look.Head{Title: i18n.T("Work"), Number: of, Of: of}))
-						case v.rows - 1:
-							return layout.Inset{Top: th.Sp.S5}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-								return v.sheet.Colophon(gtx, th, page)
-							})
-						}
-						return v.work.LayoutRow(gtx, e, index-2)
-					})
+	parts := v.parts(gtx, e, p, snapshot, dream)
+	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return v.layoutHeader(gtx, e, snapshot, dream) }),
+		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+			v.work.Team, v.work.Pieces, v.work.Flat, v.work.Empty = dream.ID, true, true, i18n.T("No work handed out yet.")
+			rows, _ := v.work.Rows(gtx, snapshot)
+			return v.scroll.Layout(gtx, th, 2+rows, func(gtx layout.Context, index int) layout.Dimensions {
+				return look.Centred(gtx, e.Class, pageWidth, func(gtx layout.Context) layout.Dimensions {
+					switch index {
+					case 0:
+						return layout.Inset{Top: th.Sp.S4}.Layout(gtx, func(gtx layout.Context) layout.Dimensions { return stack(gtx, parts...) })
+					case 1:
+						return layout.Inset{Bottom: th.Sp.S2}.Layout(gtx, look.SectionHead(th, look.Head{Title: i18n.T("Work")}))
+					}
+					return v.work.LayoutRow(gtx, e, index-2)
 				})
-			}),
-		)
-	})
+			})
+		}),
+	)
 }
 
+// the dream's name and state, Pause or Resume, and its folder in the menu
 func (v *dreamView) layoutHeader(gtx layout.Context, e *env.Env, snapshot state.Snapshot, dream protocol.Team) layout.Dimensions {
-	facts := []look.HeaderFact{{Text: crewWord(dream)}}
-	if lead, at := teamsui.Lead(dream.Members); at >= 0 {
-		facts = append(facts, look.HeaderFact{Text: teamsui.MemberEngine(snapshot, lead).Place()})
-	}
-	facts = append(facts,
-		look.HeaderFact{Text: i18n.Tf("Started %s", look.Ago(gtx.Now, dream.Dream.Started))},
-		look.HeaderFact{Text: paths.Short(dream.Folder), Kind: look.FactLink},
-	)
 	content := look.PaneHeaderContent{
-		Title: dream.Name, Facts: facts,
+		Title:    dream.Name,
+		State:    heldSentence(gtx.Now, snapshot, dream),
+		Menu:     []kit.MenuItem{{Icon: look.Icon.FolderOpen, Label: i18n.T("Open the folder")}},
 		Scrolled: v.scroll.Position.First > 0 || v.scroll.Position.Offset > 0,
 	}
 	content.Claim, content.ClaimTone, _ = standing(snapshot, dream)
@@ -111,57 +78,43 @@ func (v *dreamView) layoutHeader(gtx layout.Context, e *env.Env, snapshot state.
 	if _, ok := v.header.ActionClicked(); ok && !finished(dream) {
 		setPaused(e, dream, !resume)
 	}
-	if index, ok := v.header.LinkClicked(); ok && index == len(facts)-1 {
+	if _, ok := v.header.MenuClicked(); ok {
 		e.OpenFolder(dream.Folder)
 	}
 	return dimensions
 }
 
-// what the CEO reads first: how the dream stands in a sentence over the dream in their own words, then how far it is
-func (v *dreamView) layoutMain(gtx layout.Context, e *env.Env, snapshot state.Snapshot, dream protocol.Team, parts []part, of int) layout.Dimensions {
+// the dream in your words, then what it asks of you, where it stands, its phases, team and month
+func (v *dreamView) parts(gtx layout.Context, e *env.Env, p *Page, snapshot state.Snapshot, dream protocol.Team) []layout.Widget {
 	th := e.Theme
-	return stack(gtx,
-		func(gtx layout.Context) layout.Dimensions {
-			return v.reveal.Group(gtx, th, 0, func(gtx layout.Context) layout.Dimensions {
-				return stack(gtx,
-					func(gtx layout.Context) layout.Dimensions {
-						return look.Monument(gtx, th, heldSentence(gtx.Now, snapshot, dream), dream.Dream.Statement)
-					},
-					gap(th.Sp.S5),
-					func(gtx layout.Context) layout.Dimensions { return v.phases.layout(gtx, th, snapshot, dream) },
-					gap(th.Sp.S6),
-				)
+	widgets := []layout.Widget{
+		look.Paragraph(th, th.T.Body, th.R.Fg2, dream.Dream.Statement),
+		gap(th.Sp.S5),
+	}
+	part := func(title string, body layout.Widget) {
+		if body != nil {
+			widgets = append(widgets, func(gtx layout.Context) layout.Dimensions {
+				return look.Section(gtx, th, look.Head{Title: title}, body)
 			})
-		},
-		func(gtx layout.Context) layout.Dimensions { return layoutParts(gtx, th, &v.reveal, parts, 1, of, 1) },
-	)
-}
-
-// what the CEO reads and answers, top to bottom: where it stands, its presentation, its questions, its team
-func (v *dreamView) mainParts(gtx layout.Context, e *env.Env, p *Page, snapshot state.Snapshot, dream protocol.Team) []part {
-	th := e.Theme
-	parts := []part{{title: i18n.T("Where it stands"), body: v.standingBody(gtx, e, snapshot, dream)}}
+		}
+	}
 	// a presentation waiting for its answer holds the page's one gold, so no question's card takes it
 	_, v.cards.Quiet = awaiting(dream)
-	if body := v.presentation.body(gtx, e, p, dream); body != nil {
-		parts = append(parts, part{title: i18n.T("Presentation"), body: body})
-	}
-	if body := v.questionsBody(e, snapshot, dream); body != nil {
-		parts = append(parts, part{title: i18n.T("Questions for you"), body: body})
-	}
-	return append(parts, part{title: i18n.T("Team"), body: func(gtx layout.Context) layout.Dimensions {
-		style := teamsui.FullCrew(th)
-		style.Head = teamsui.CrewIdentity(th, style, i18n.T("You"), i18n.T("CEO"), false)
-		return teamsui.CrewChart(gtx, th, snapshot, dream.Members, v.crew.Of(dream.ID), style)
-	}})
+	part(i18n.T("Presentation"), v.presentation.body(gtx, e, p, dream))
+	part(i18n.T("Questions for you"), v.questionsBody(e, snapshot, dream))
+	part(i18n.T("Where it stands"), v.standingBody(gtx, e, snapshot, dream))
+	part(i18n.T("Phases"), phaseList(th, snapshot, dream))
+	part(i18n.T("Team"), teamRows(th, snapshot, dream))
+	part(i18n.T("This month"), budgetLine(th, dream))
+	return widgets
 }
 
 // the manager's own account of where the dream stands, and the way out when nothing can run its model
 func (v *dreamView) standingBody(gtx layout.Context, e *env.Env, snapshot state.Snapshot, dream protocol.Team) layout.Widget {
 	th := e.Theme
-	summary := look.Paragraph(th, th.T.Proof, th.R.Fg, dream.Dream.Summary)
+	summary := look.Paragraph(th, th.T.Body, th.R.Fg, dream.Dream.Summary)
 	if dream.Dream.Summary == "" {
-		summary = look.Paragraph(th, th.T.Body, th.R.Fg3, i18n.T("The manager has not said where it stands yet."))
+		summary = quiet(th, i18n.T("The manager has not said yet."))
 	}
 	widgets := []layout.Widget{summary}
 	if !finished(dream) && managerMissing(snapshot, dream) {
@@ -172,10 +125,8 @@ func (v *dreamView) standingBody(gtx layout.Context, e *env.Env, snapshot state.
 		lead, _ := teamsui.Lead(dream.Members)
 		widgets = append(widgets,
 			gap(th.Sp.S3),
-			kit.Claim(th.Theme, palette.Failed, i18n.T("Model cannot run")),
-			gap(th.Sp.S1),
-			look.Paragraph(th, th.T.Detail, th.R.Fg2, i18n.Tf("Nothing can run %s now. Start it or add its key in Providers, then resume the dream.", teamsui.MemberEngine(snapshot, lead).Place())),
-			gap(th.Sp.S3),
+			look.Paragraph(th, th.T.Detail, th.R.Jasper, i18n.Tf("Nothing can run %s now. Start it or add its key in Providers, then resume the dream.", teamsui.MemberEngine(snapshot, lead).Place())),
+			gap(th.Sp.S2),
 			func(gtx layout.Context) layout.Dimensions { return v.providers.Layout(gtx, th.Theme) },
 		)
 	}
@@ -217,47 +168,43 @@ func (v *dreamView) questionsBody(e *env.Env, snapshot state.Snapshot, dream pro
 	}
 }
 
-// the month in tokens and finished tasks, and the dream's folder
-func (v *dreamView) asideParts(gtx layout.Context, e *env.Env, dream protocol.Team) []part {
-	th := e.Theme
-	v.month.Team = dream.ID
-	v.month.Want(e, gtx.Now)
-	loaded, spend := v.month.Loaded(), v.month.Spend()
-	tokens := teamsui.TokensTrend(gtx.Now, spend, i18n.T("Tokens"))
-	done := teamsui.FinishedTrend(gtx.Now, doneSpend(e.Snapshot(), dream, spend), i18n.T("Finished tasks"))
-	v.folder.Kind, v.folder.Small, v.folder.Label = kit.PlaqueTonal, true, i18n.T("Open the folder")
-	if v.folder.Clicked(gtx) {
-		e.OpenFolder(dream.Folder)
+// you as CEO, the manager, then its hires: one slab of rows, each with its model and what it is at
+func teamRows(th *look.Theme, snapshot state.Snapshot, dream protocol.Team) layout.Widget {
+	rows := []look.Setting{{Title: i18n.T("You"), Detail: i18n.T("CEO")}}
+	lead, leadIndex := teamsui.Lead(dream.Members)
+	ordered := make([]protocol.Member, 0, len(dream.Members))
+	if leadIndex >= 0 {
+		ordered = append(ordered, lead)
 	}
-	return []part{
-		{title: i18n.T("Over time"), body: func(gtx layout.Context) layout.Dimensions {
-			return stack(gtx,
-				budgetLine(th, dream),
-				gap(th.Sp.S5),
-				func(gtx layout.Context) layout.Dimensions {
-					return look.HoldUntil(gtx, loaded, func(gtx layout.Context) layout.Dimensions { return tokens.Layout(gtx, th) })
-				},
-				func(gtx layout.Context) layout.Dimensions {
-					return look.HoldUntil(gtx, loaded, func(gtx layout.Context) layout.Dimensions { return done.Layout(gtx, th) })
-				},
-			)
-		}},
-		{title: i18n.T("Files"), body: func(gtx layout.Context) layout.Dimensions {
-			return stack(gtx,
-				look.Paragraph(th, th.T.Mono, th.R.Fg2, paths.Short(dream.Folder)),
-				gap(th.Sp.S1),
-				look.Paragraph(th, th.T.Caption, th.R.Fg3, i18n.T("Everything the team makes stays in this folder.")),
-				gap(th.Sp.S3),
-				func(gtx layout.Context) layout.Dimensions { return v.folder.Layout(gtx, th.Theme) },
-			)
-		}},
+	for index, member := range dream.Members {
+		if index != leadIndex {
+			ordered = append(ordered, member)
+		}
 	}
+	for _, member := range ordered {
+		engine := teamsui.MemberEngine(snapshot, member)
+		model := engine.Line()
+		if engine.Missing {
+			model = i18n.Tf("%s cannot run now", engine.Short())
+		}
+		var word string
+		var tone palette.Tone
+		working := false
+		if task, ok := teamsui.MemberTask(snapshot, dream.ID, member); ok {
+			word, tone, working = teamsui.TaskStanding(task)
+		}
+		rows = append(rows, look.Setting{
+			Title: member.Name, Detail: look.Clauses(member.Title, model),
+			Control: teamsui.Claim(th, word, tone, working),
+		})
+	}
+	return func(gtx layout.Context) layout.Dimensions { return look.SettingsSlab(gtx, th, rows) }
 }
 
 // an unlimited dream says what it spent, a capped one shows its meter
 func budgetLine(th *look.Theme, dream protocol.Team) layout.Widget {
 	if dream.Budget.MonthTokens == 0 {
-		return look.Paragraph(th, th.T.Caption, th.R.Fg2, i18n.Tf("No limit. %s tokens this month.", teamsui.Tokens(dream.Stats.MonthTokens)))
+		return look.Paragraph(th, th.T.Body, th.R.Fg2, i18n.Tf("%s tokens, no limit", teamsui.Tokens(dream.Stats.MonthTokens)))
 	}
 	return teamsui.MonthMeter(th, dream.Stats.MonthTokens, dream.Budget.MonthTokens, dream.Budget.WarnPercent)
 }

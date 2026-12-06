@@ -192,18 +192,18 @@ func TestLearningFeatureSwitchesPersistIndependently(t *testing.T) {
 func TestRashinExplainsAllOffAndLinksToFeatures(t *testing.T) {
 	stage := newStage(t, image.Pt(1440, 900))
 	stage.open("settings/rashin")
-	if _, shown := stage.named("24 optional features are off"); !shown {
-		t.Fatalf("Rashin does not explain the quiet default; on screen: %v", stage.names())
+	if _, shown := stage.named("0 of 24 on"); !shown {
+		t.Fatalf("General does not name the quiet default; on screen: %v", stage.names())
 	}
 	stage.click("Open Features")
-	if _, shown := stage.named("0 of 24 on"); !shown {
-		t.Fatalf("Features did not open its controls; on screen: %v", stage.names())
+	if _, shown := stage.named("Turn all on"); !shown {
+		t.Fatalf("Open Features did not open Features; on screen: %v", stage.names())
 	}
 	stage.click("Turn all on")
 	stage.await("Compare models turns on", func() bool { return stage.settings().Features["compare"] })
 	stage.open("settings/rashin")
-	if _, shown := stage.named("24 optional features are off"); shown {
-		t.Fatal("the all-off explanation remains after features turn on")
+	if _, shown := stage.named("24 of 24 on"); !shown {
+		t.Fatalf("General does not follow the features turning on; on screen: %v", stage.names())
 	}
 }
 
@@ -221,22 +221,5 @@ func TestFeatureSettingsOpensTheDesktopTheiaControls(t *testing.T) {
 	}
 	if _, fronted := stage.lastLaunch(); !fronted {
 		t.Fatal("Theia settings was not asked to arrive in front of Rashin")
-	}
-}
-
-func TestEnabledPromptLibraryLinksToItsSettingsBlock(t *testing.T) {
-	stage := newStage(t, image.Pt(1440, 900))
-	stage.open("settings/features")
-	if _, shown := stage.named("Prompt library settings"); shown {
-		t.Fatal("Prompt library settings is offered while Prompt library is off")
-	}
-	stage.scrollToFeatureControl("Prompt library")
-	stage.click("Prompt library")
-	stage.await("Prompt library turns on", func() bool { return stage.settings().Features["prompts"] })
-	stage.wantFeatures("prompts")
-	stage.scrollToFeatureControl("Prompt library settings")
-	stage.click("Prompt library settings")
-	if _, shown := stage.named("Add prompt"); !shown {
-		t.Fatalf("Prompt library settings did not reach its exact block; on screen: %v", stage.names())
 	}
 }

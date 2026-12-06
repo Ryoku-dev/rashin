@@ -115,8 +115,6 @@ func (d *createDialog) body(gtx layout.Context, e *env.Env) layout.Dimensions {
 			gtx.Constraints.Min.X = gtx.Constraints.Max.X
 			return place.model.Layout(gtx, e)
 		}),
-		layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout),
-		layout.Rigid(look.Paragraph(th, th.T.Caption, th.R.Fg3, env.ApprovalsNote(env.AgentApprovals, place.model.Approvals()))),
 	)
 	place.update()
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)

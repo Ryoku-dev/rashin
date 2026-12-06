@@ -2,59 +2,87 @@ package look
 
 import (
 	"image"
+	"strconv"
 
+	"gioui.org/io/semantic"
 	"gioui.org/layout"
+	"gioui.org/op"
+	"gioui.org/op/clip"
 
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/tokens"
 )
 
-// Head is the ruled head of a page's part, as the Hub heads its sections: the
-// title, a vein rule and a mark at the far end. Number and Of give the part's
-// place among the page's parts ("02 / 05"); a board's group gives its Count
-// instead ("03").
+// Head is the quiet ruled head of a page's part: the title, a vein rule and,
+// for a board's group, its count at the far end.
 type Head struct {
 	Title      string
 	Number, Of int
 	Count      int
 }
 
-// kept so a head at rest builds no string
-var ordinals = map[[2]int]string{}
+var counts = map[int]string{}
 
-func (head Head) style() kit.SectionStyle {
-	style := kit.SectionStyle{Title: head.Title, Ruled: true}
-	switch {
-	case head.Number > 0 && head.Of > 0:
-		key := [2]int{head.Number, head.Of}
-		mark, ok := ordinals[key]
-		if !ok {
-			mark = kit.Ordinal(head.Number, head.Of)
-			ordinals[key] = mark
-		}
-		style.Mark = mark
-	case head.Count > 0:
-		style.Mark = kit.Pad2(head.Count)
+func countText(count int) string {
+	text, ok := counts[count]
+	if !ok {
+		text = strconv.Itoa(count)
+		counts[count] = text
 	}
-	return style
+	return text
+}
+
+func (head Head) layout(gtx layout.Context, th *Theme) layout.Dimensions {
+	free := gtx
+	free.Constraints.Min = image.Point{}
+	title := kit.LayoutTracked(free, th.Theme, th.T.Title, th.R.Fg, 0, head.Title)
+	if head.Title != "" {
+		area := clip.Rect(image.Rectangle{Max: title.Size}).Push(gtx.Ops)
+		semantic.LabelOp(head.Title).Add(gtx.Ops)
+		area.Pop()
+	}
+	width := max(gtx.Constraints.Max.X, title.Size.X)
+	end := width
+	if head.Count > 0 {
+		record := op.Record(gtx.Ops)
+		count := kit.RawText(th.Theme, th.T.Caption, th.R.Fg3, countText(head.Count))(free)
+		call := record.Stop()
+		end -= count.Size.X
+		offset := op.Offset(image.Pt(end, (title.Size.Y-count.Size.Y)/2)).Push(gtx.Ops)
+		call.Add(gtx.Ops)
+		offset.Pop()
+		end -= gtx.Dp(th.Sp.S3)
+	}
+	if start := title.Size.X + gtx.Dp(th.Sp.S3); head.Title != "" && end > start {
+		hair := max(1, gtx.Dp(tokens.SizeHairline))
+		top := (title.Size.Y - hair) / 2
+		FillRect(gtx, image.Rect(start, top, end, top+hair), th.R.Vein)
+	}
+	return layout.Dimensions{Size: image.Pt(width, title.Size.Y), Baseline: title.Baseline}
 }
 
 // SectionHead is the head alone, across the width it is given, for a part
 // whose body the page places itself.
 func SectionHead(th *Theme, head Head) layout.Widget {
-	return func(gtx layout.Context) layout.Dimensions {
-		// the kit lays a section out whole: measured free, then the gaps it keeps for a body are taken back
-		free := gtx
-		free.Constraints.Min = image.Point{}
-		free.Constraints.Max.Y = 1 << 20
-		dimensions := head.style().Layout(free, th.Theme, nil)
-		height := dimensions.Size.Y - gtx.Dp(tokens.SizeSlabTitleGap) - gtx.Dp(tokens.SizeSlabBelow)
-		return layout.Dimensions{Size: image.Pt(dimensions.Size.X, max(0, height)), Baseline: dimensions.Baseline}
-	}
+	return func(gtx layout.Context) layout.Dimensions { return head.layout(gtx, th) }
 }
 
 // Section is a part of a page: its head, the body under it and the gap a
 // section keeps below.
 func Section(gtx layout.Context, th *Theme, head Head, body layout.Widget) layout.Dimensions {
-	return head.style().Layout(gtx, th.Theme, body)
+	top := head.layout(gtx, th)
+	y := top.Size.Y + gtx.Dp(tokens.SizeSlabTitleGap)
+	width := top.Size.X
+	if body != nil {
+		child := gtx
+		child.Constraints.Min.Y = 0
+		child.Constraints.Max.Y = max(0, gtx.Constraints.Max.Y-y)
+		offset := op.Offset(image.Pt(0, y)).Push(gtx.Ops)
+		dimensions := body(child)
+		offset.Pop()
+		y += dimensions.Size.Y
+		width = max(width, dimensions.Size.X)
+	}
+	y += gtx.Dp(tokens.SizeSlabBelow)
+	return layout.Dimensions{Size: gtx.Constraints.Constrain(image.Pt(width, y)), Baseline: top.Baseline}
 }

@@ -13,11 +13,9 @@ import (
 	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
-type ruleActions struct{ edit, remove kit.Plaque }
-
 type rulesSection struct {
 	rules       []protocol.Rule
-	actions     map[string]*ruleActions
+	rows        map[string]*itemRow
 	pending     uint64
 	err         string
 	edit        ruleEditor
@@ -42,83 +40,75 @@ func (s *rulesSection) load(e *env.Env) {
 	})
 }
 
+// the plaques the Rules head carries: a new rule, and one made from a complaint while rules are on
+func (s *rulesSection) acts(gtx layout.Context, e *env.Env) []layout.Widget {
+	th := e.Theme
+	if s.newRule.Clicked(gtx) {
+		s.edit.open(protocol.Rule{Enabled: true, Interrupt: protocol.RuleInterruptNever, Repeat: protocol.RuleRepeatOnce}, false)
+	}
+	if s.forgeButton.Clicked(gtx) {
+		s.forge.open = true
+	}
+	s.newRule.Kind, s.newRule.Small, s.newRule.Label = kit.PlaqueQuiet, true, i18n.T("New rule")
+	s.forgeButton.Kind, s.forgeButton.Small, s.forgeButton.Label = kit.PlaqueQuiet, true, i18n.T("Make a rule from a complaint")
+	acts := []layout.Widget{func(gtx layout.Context) layout.Dimensions { return s.newRule.Layout(gtx, th.Theme) }}
+	if e.Feature(protocol.FeatureRules) {
+		acts = append(acts, func(gtx layout.Context) layout.Dimensions { return s.forgeButton.Layout(gtx, th.Theme) })
+	}
+	return acts
+}
+
 func (s *rulesSection) layout(gtx layout.Context, e *env.Env) layout.Dimensions {
 	th := e.Theme
-	if s.actions == nil {
-		s.actions = make(map[string]*ruleActions)
+	if s.rows == nil {
+		s.rows = make(map[string]*itemRow)
 	}
-	rows := []look.Setting{}
+	var rows []layout.Widget
 	if s.err != "" {
-		rows = append(rows, look.Setting{Title: i18n.T("Could not read rules"), Detail: s.err})
+		rows = append(rows, look.Paragraph(th, th.T.Detail, th.R.Jasper, i18n.Tf("Could not read rules: %s", s.err)))
 	}
 	for _, rule := range s.rules {
 		rule := rule
 		key := rule.Project + "\x00" + rule.Name
-		actions := s.actions[key]
-		if actions == nil {
-			actions = &ruleActions{}
-			s.actions[key] = actions
+		row := s.rows[key]
+		if row == nil {
+			row = &itemRow{}
+			s.rows[key] = row
 		}
-		detail := rule.Description
+		where := i18n.T("Every project")
 		if rule.Project != "" {
-			detail = projectName(rule.Project) + " · " + detail
-		} else {
-			detail = i18n.T("Every project") + " · " + detail
+			where = projectName(rule.Project)
+		}
+		spec := rowSpec{
+			Title: rule.Name, Detail: rule.Description, Trail: where,
+			Open: s.edit.editing && s.edit.existing && s.edit.original.Name == rule.Name && s.edit.original.Project == rule.Project,
+			Menu: []kit.MenuItem{
+				{Icon: look.Icon.Rename, Label: i18n.T("Edit rule"), Shortcut: i18n.T("Enter")},
+				{Icon: look.Icon.Delete, Label: i18n.T("Delete rule"), Shortcut: i18n.T("Delete"), Danger: true},
+			},
 		}
 		if !rule.Enabled {
-			detail += " · " + i18n.T("Off")
+			spec.Trail = look.Clauses(where, i18n.T("off"))
 		}
 		if rule.Error != "" {
-			detail += " · " + rule.Error
+			spec.Detail, spec.Failed = rule.Error, true
 		}
-		rows = append(rows, look.Setting{Title: rule.Name, Detail: detail, Below: true, Control: func(gtx layout.Context) layout.Dimensions {
-			return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-					if actions.edit.Clicked(gtx) {
-						s.edit.open(rule, true)
-					}
-					actions.edit.Kind, actions.edit.Small, actions.edit.Label = kit.PlaqueTonal, true, i18n.T("Edit rule")
-					return actions.edit.Layout(gtx, th.Theme)
-				}),
-				layout.Rigid(layout.Spacer{Width: th.Sp.S2}.Layout),
-				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-					if actions.remove.Clicked(gtx) {
-						s.remove(e, rule)
-					}
-					actions.remove.Kind, actions.remove.Small, actions.remove.Label = kit.PlaqueDangerLine, true, i18n.T("Delete rule")
-					return actions.remove.Layout(gtx, th.Theme)
-				}),
-			)
-		}})
-	}
-	if len(s.rules) == 0 && s.err == "" {
-		rows = append(rows, look.Setting{Title: i18n.T("No rules yet"), Detail: i18n.T("Create one, or make one from a complaint about a conversation.")})
+		rows = append(rows, func(gtx layout.Context) layout.Dimensions {
+			dimensions, event := row.layout(gtx, e, spec)
+			switch {
+			case event.activated || event.picked == 0:
+				s.edit.open(rule, true)
+			case event.deleted || event.picked == 1:
+				s.remove(e, rule)
+			}
+			return dimensions
+		})
 	}
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return s.forge.layout(gtx, e, s) }),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return s.edit.layout(gtx, e, s) }),
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return look.SettingsSlab(gtx, th, rows) }),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return layout.Flex{}.Layout(gtx,
-				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-					if s.newRule.Clicked(gtx) {
-						s.edit.open(protocol.Rule{Enabled: true, Interrupt: protocol.RuleInterruptNever, Repeat: protocol.RuleRepeatOnce}, false)
-					}
-					s.newRule.Kind, s.newRule.Small, s.newRule.Label = kit.PlaqueTonal, true, i18n.T("New rule")
-					return s.newRule.Layout(gtx, th.Theme)
-				}),
-				layout.Rigid(layout.Spacer{Width: th.Sp.S2}.Layout),
-				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-					if s.forgeButton.Clicked(gtx) {
-						s.forge.open = true
-					}
-					s.forgeButton.Kind, s.forgeButton.Small, s.forgeButton.Label = kit.PlaqueTonal, true, i18n.T("Make a rule from a complaint")
-					if !e.Feature(protocol.FeatureRules) {
-						return s.forgeButton.Layout(gtx.Disabled(), th.Theme)
-					}
-					return s.forgeButton.Layout(gtx, th.Theme)
-				}),
-			)
+			return rowList(gtx, th, i18n.T("Make a rule, or make one from a complaint about a conversation."), rows)
 		}),
 	)
 }
@@ -145,10 +135,14 @@ type ruleEditor struct {
 	save, cancel                                kit.Plaque
 	busy                                        bool
 	problem                                     string
+	// how the rule matches and speaks up waits under More options
+	more     kit.Plaque
+	moreOpen bool
+	unfold   kit.Disclosure
 }
 
 func (f *ruleEditor) open(rule protocol.Rule, existing bool) {
-	f.original, f.existing, f.editing, f.problem, f.busy = rule, existing, true, "", false
+	f.original, f.existing, f.editing, f.problem, f.busy, f.moreOpen = rule, existing, true, "", false, false
 	f.name.SetText(rule.Name)
 	f.description.SetText(rule.Description)
 	f.project.SetText(rule.Project)
@@ -232,28 +226,24 @@ func (f *ruleEditor) layout(gtx layout.Context, e *env.Env, section *rulesSectio
 			})
 		}
 	}
+	if f.more.Clicked(gtx) {
+		f.moreOpen = !f.moreOpen
+	}
 	f.name.Label, f.description.Label, f.project.Label = i18n.T("Name"), i18n.T("Description"), i18n.T("Project folder (blank for every project)")
 	f.question.Label, f.scope.Label = i18n.T("Question for the judge (optional)"), i18n.T("Scope (optional)")
 	f.condition.Label, f.globs.Label, f.body.Label = i18n.T("Conditions (one pattern per line)"), i18n.T("File patterns (one per line)"), i18n.T("Rule text")
 	f.condition.Lines, f.globs.Lines, f.body.Lines = 2, 2, 4
-	widgets := []layout.Widget{
-		func(gtx layout.Context) layout.Dimensions {
-			return kit.Text(th.Theme, th.T.Title, th.R.Fg, i18n.T("Edit rule"))(gtx)
-		},
-		func(gtx layout.Context) layout.Dimensions {
-			if f.existing {
-				gtx = gtx.Disabled()
-			}
-			return f.name.Layout(gtx, th.Theme)
-		},
-		func(gtx layout.Context) layout.Dimensions { return f.description.Layout(gtx, th.Theme) },
-		func(gtx layout.Context) layout.Dimensions {
-			if f.existing {
-				gtx = gtx.Disabled()
-			}
-			return f.project.Layout(gtx, th.Theme)
-		},
-		func(gtx layout.Context) layout.Dimensions { return f.body.Layout(gtx, th) },
+	title := i18n.T("New rule")
+	if f.existing {
+		title = i18n.T("Edit rule")
+	}
+	fixed := func(gtx layout.Context) layout.Context {
+		if f.existing {
+			gtx = gtx.Disabled()
+		}
+		return gtx
+	}
+	more := []layout.Widget{
 		func(gtx layout.Context) layout.Dimensions { return f.condition.Layout(gtx, th) },
 		func(gtx layout.Context) layout.Dimensions { return f.question.Layout(gtx, th.Theme) },
 		func(gtx layout.Context) layout.Dimensions { return f.scope.Layout(gtx, th.Theme) },
@@ -270,27 +260,53 @@ func (f *ruleEditor) layout(gtx layout.Context, e *env.Env, section *rulesSectio
 		func(gtx layout.Context) layout.Dimensions {
 			return f.repeat.Layout(gtx, th, e.Overlays, []string{i18n.T("Once"), i18n.T("After a gap"), i18n.T("Every time")}, choiceIndex(repeats, f.original.Repeat))
 		},
-		func(gtx layout.Context) layout.Dimensions { return switchRow(gtx, th, &f.enabled, i18n.T("Enabled")) },
 		func(gtx layout.Context) layout.Dimensions {
 			return switchRow(gtx, th, &f.always, i18n.T("Always apply"))
 		},
+	}
+	widgets := []layout.Widget{
+		kit.Text(th.Theme, th.T.Title, th.R.Fg, title),
+		func(gtx layout.Context) layout.Dimensions { return f.name.Layout(fixed(gtx), th.Theme) },
+		func(gtx layout.Context) layout.Dimensions { return f.description.Layout(gtx, th.Theme) },
+		func(gtx layout.Context) layout.Dimensions { return f.project.Layout(fixed(gtx), th.Theme) },
+		func(gtx layout.Context) layout.Dimensions { return f.body.Layout(gtx, th) },
+		func(gtx layout.Context) layout.Dimensions { return switchRow(gtx, th, &f.enabled, i18n.T("Enabled")) },
 		func(gtx layout.Context) layout.Dimensions {
-			return look.Paragraph(th, th.T.Detail, th.R.Jasper, f.problem)(gtx)
-		},
-		func(gtx layout.Context) layout.Dimensions {
-			return layout.Flex{}.Layout(gtx,
+			f.more.Kind, f.more.Small, f.more.Label, f.more.Icon = kit.PlaqueQuiet, true, i18n.T("More options"), look.Icon.ExpandMore
+			if f.moreOpen {
+				f.more.Icon = look.Icon.ExpandLess
+			}
+			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions { return f.more.Layout(gtx, th.Theme) }),
 				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-					f.save.Kind, f.save.Label, f.save.Busy = kit.PlaqueGold, i18n.T("Save rule"), f.busy
-					return f.save.Layout(gtx, th.Theme)
-				}),
-				layout.Rigid(layout.Spacer{Width: th.Sp.S2}.Layout),
-				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-					f.cancel.Kind, f.cancel.Label = kit.PlaqueQuiet, i18n.T("Cancel")
-					return f.cancel.Layout(gtx, th.Theme)
+					f.unfold.Open = f.moreOpen
+					return f.unfold.Layout(gtx, th.Theme, func(gtx layout.Context) layout.Dimensions {
+						children := make([]layout.FlexChild, len(more))
+						for index, widget := range more {
+							children[index] = layout.Rigid(func(gtx layout.Context) layout.Dimensions { return layout.Inset{Top: th.Sp.S2}.Layout(gtx, widget) })
+						}
+						return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
+					})
 				}),
 			)
 		},
 	}
+	if f.problem != "" {
+		widgets = append(widgets, look.Paragraph(th, th.T.Detail, th.R.Jasper, f.problem))
+	}
+	widgets = append(widgets, func(gtx layout.Context) layout.Dimensions {
+		return layout.Flex{}.Layout(gtx,
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				f.save.Kind, f.save.Label, f.save.Busy = kit.PlaqueGold, i18n.T("Save rule"), f.busy
+				return f.save.Layout(gtx, th.Theme)
+			}),
+			layout.Rigid(layout.Spacer{Width: th.Sp.S2}.Layout),
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				f.cancel.Kind, f.cancel.Label = kit.PlaqueQuiet, i18n.T("Cancel")
+				return f.cancel.Layout(gtx, th.Theme)
+			}),
+		)
+	})
 	return layout.Inset{Top: th.Sp.S4}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		return kit.SlabContent(gtx, th.Theme, func(gtx layout.Context) layout.Dimensions {
 			children := make([]layout.FlexChild, len(widgets))

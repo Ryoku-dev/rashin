@@ -12,13 +12,13 @@ import (
 	"github.com/Ryoku-dev/rashin/internal/app/env"
 	"github.com/Ryoku-dev/rashin/internal/app/look"
 	"github.com/Ryoku-dev/rashin/internal/app/pages/teamsui"
+	"github.com/Ryoku-dev/rashin/internal/app/state"
 	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
-func (p *Page) List(gtx layout.Context, e *env.Env) look.ListDimensions {
+// the routines by team, each with its schedule in words and when it runs; first is the one that opens with nothing chosen
+func (p *Page) groups(gtx layout.Context, e *env.Env, snapshot state.Snapshot) (groups []look.SideGroup, first string) {
 	th := e.Theme
-	snapshot := e.Snapshot()
-	groups := make([]look.SideGroup, 0, len(snapshot.Teams))
 	teams := snapshot.Teams
 	if e.Feature("schedules") {
 		teams = append(append([]protocol.Team(nil), teams...), protocol.Team{ID: protocol.RoutinePersonal, Name: i18n.T("Personal")})
@@ -29,19 +29,16 @@ func (p *Page) List(gtx layout.Context, e *env.Env) look.ListDimensions {
 			if routine.Team != team.ID || !visible(snapshot, routine) {
 				continue
 			}
-			facts := p.schedules.Sentence(routine)
-			if live(snapshot, routine) && routine.NextRun != nil {
-				facts = look.Clauses(facts, look.Until(gtx.Now, *routine.NextRun))
+			if first == "" {
+				first = routine.ID
 			}
-			row := look.SideRow{ID: routine.ID, Title: routine.Title, Facts: facts, Menu: true}
-			if word, tone := teamsui.RoutineStanding(routine); word != "" {
-				row.Trail = kit.Claim(th.Theme, tone, word)
-				// only a failing routine wants attention, one that is off is just off
-				if tone != palette.Paused {
-					row.Tone = tone
-				}
-			} else if quiet := teamsui.QuietStreak(routine); quiet != "" {
-				row.Trail = kit.Claim(th.Theme, palette.Idle, quiet)
+			row := look.SideRow{ID: routine.ID, Title: routine.Title, Facts: p.schedules.Sentence(routine), Menu: true}
+			// when it runs next, or why it does not; only a failing routine wants attention
+			switch claim, tone := teamsui.RoutineClaim(gtx.Now, snapshot, routine); {
+			case tone == palette.Failed || tone == palette.Attention:
+				row.Trail, row.Tone = kit.Claim(th.Theme, tone, claim), tone
+			case claim != "":
+				row.Trail = kit.Text(th.Theme, th.T.Caption, th.R.Fg3, claim)
 			}
 			rows = append(rows, row)
 		}
@@ -49,8 +46,20 @@ func (p *Page) List(gtx layout.Context, e *env.Env) look.ListDimensions {
 			groups = append(groups, look.SideGroup{Title: team.Name, Count: len(rows), Rows: rows})
 		}
 	}
-	p.list.Empty = i18n.T("Routines give a team a task on a clock. They are kept here by team.")
-	dimensions := p.list.Layout(gtx, th, e.Overlays, groups, p.selected)
+	return groups, first
+}
+
+func (p *Page) layoutList(gtx layout.Context, e *env.Env, groups []look.SideGroup) layout.Dimensions {
+	th := e.Theme
+	p.list.LocalSelection = true
+	selected := p.editor.id
+	if p.editor.creating {
+		selected = ""
+	}
+	dimensions := layout.Inset{Top: th.Sp.S2, Left: th.Sp.S2, Right: th.Sp.S2}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		gtx.Constraints.Min = gtx.Constraints.Max
+		return p.list.Layout(gtx, th, e.Overlays, groups, selected).Dimensions
+	})
 	for _, event := range p.list.Events() {
 		switch event.Kind {
 		case look.SideOpen:

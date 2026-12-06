@@ -50,7 +50,7 @@ func TestATeamsMemoryIsAddedAndForgottenFromItsOverview(t *testing.T) {
 	stage := newStage(t, image.Pt(1440, 3000))
 	stage.open("teams/team-repo")
 	stage.await("the team's memory section arrives", func() bool {
-		_, ok := stage.named("Repo watch remembers three things. It last learned from the run on 6 Nov.")
+		_, ok := stage.named("Remembers 3 things, last learned 6 Nov")
 		return ok
 	})
 	stage.click("Preview the brief")
@@ -79,13 +79,15 @@ func TestATeamsMemoryIsAddedAndForgottenFromItsOverview(t *testing.T) {
 	})
 }
 
-// the team's Settings tab saves Carry the last report through the team update
+// the team's Settings tab saves Carry the last report, under More options, through the team update
 func TestCarryTheLastReportTurnsOffInATeamsSettings(t *testing.T) {
 	stage := newStage(t, image.Pt(1440, 1000))
 	stage.open("teams/team-repo/settings")
 	if !stage.team("team-repo").TeamMemory().CarryReport {
 		t.Fatal("the demo team starts without carrying its report")
 	}
+	stage.reveal("More options")
+	stage.click("More options")
 	stage.reveal("Carry the last report")
 	stage.click("Carry the last report")
 	stage.await("the daemon stores the team's memory settings", func() bool {
@@ -94,18 +96,22 @@ func TestCarryTheLastReportTurnsOffInATeamsSettings(t *testing.T) {
 	})
 }
 
-// a memory a team suggested waits in the Inbox as a card; Keep keeps it, and a card of several keeps them all
+// a memory a team suggested waits in the Inbox's list; opened, Keep keeps it, and an item of several keeps them all
 func TestASuggestedMemoryIsKeptFromTheInbox(t *testing.T) {
-	// every need card stands at once, so the window is as tall as the Inbox gets
-	stage := newStage(t, image.Pt(1440, 7000))
+	stage := newStage(t, image.Pt(1440, 1000))
 	stage.open("inbox")
-	stage.await("the suggestions arrive as cards", func() bool {
+	stage.await("the suggestions arrive in the list", func() bool {
 		_, ok := stage.named("3 suggestions from Find this week's coverage of Ryoku")
 		return ok
 	})
-	for _, name := range []string{"Most duplicate install issues trace back to the mirror list on fresh ISOs", "Edit and keep", "Keep all", "Reads Phoronix most mornings"} {
+	stage.click("Most duplicate install issues trace back to the mirror list on fresh ISOs")
+	if _, ok := stage.named("Edit and keep"); !ok {
+		t.Fatalf("the opened suggestion offers no Edit and keep; on screen: %v", stage.names())
+	}
+	stage.click("3 suggestions from Find this week's coverage of Ryoku")
+	for _, name := range []string{"Keep all", "Reads Phoronix most mornings"} {
 		if _, ok := stage.named(name); !ok {
-			t.Fatalf("the Inbox shows no %q; on screen: %v", name, stage.names())
+			t.Fatalf("the opened suggestions show no %q; on screen: %v", name, stage.names())
 		}
 	}
 	// three cards wait for the five suggestions: one task gave three, another one, and an import one
@@ -125,6 +131,7 @@ func TestASuggestedMemoryIsKeptFromTheInbox(t *testing.T) {
 	if stage.memoryStatus("m4b2d6a8") != protocol.MemorySuggested {
 		t.Fatal("keeping one card's suggestions kept another card's too")
 	}
+	stage.click("Most duplicate install issues trace back to the mirror list on fresh ISOs")
 	stage.click("Keep")
 	stage.await("the daemon keeps the oldest single suggestion", func() bool {
 		return stage.memoryStatus("m4b2d6a8") == protocol.MemoryActive

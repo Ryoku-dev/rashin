@@ -16,7 +16,6 @@ import (
 
 type featuresPanel struct {
 	toggles [24]kit.Toggle
-	links   [24]kit.Plaque
 	on, off kit.Plaque
 	open    kit.Plaque
 	theia   kit.Plaque
@@ -24,36 +23,34 @@ type featuresPanel struct {
 
 type appFeature struct {
 	id, name, detail string
-	section          int
-	settings         string
 }
 
 func appFeatures() [24]appFeature {
 	return [24]appFeature{
-		{"prompts", i18n.T("Prompt library"), i18n.T("Keep prompts, templates and snippets a slash away in Ask."), sectionAsk, i18n.T("Prompt library settings")},
-		{"enhance", i18n.T("Improve my prompt"), i18n.T("Rewrite a draft question so it gets a better answer."), 0, ""},
-		{"askwriting", i18n.T("Writing tools in Ask"), i18n.T("Fix, rewrite or change the tone of what you are about to send."), 0, ""},
-		{"analyze", i18n.T("Analyze a file"), i18n.T("Add a file to ask about its contents, key numbers and anything odd."), 0, ""},
-		{"audio", i18n.T("Audio files"), i18n.T("Attach a recording to get a transcript and summary."), 0, ""},
-		{"video", i18n.T("Video links"), i18n.T("Paste a video link to get a summary with key moments."), 0, ""},
-		{"history", i18n.T("Star and archive"), i18n.T("Keep favourite conversations on top and tuck old ones away."), sectionAsk, i18n.T("Conversation history settings")},
-		{"searchsteps", i18n.T("Search steps"), i18n.T("See what Rashin searched and read while it answers."), 0, ""},
-		{"compare", i18n.T("Compare models"), i18n.T("Ask two or three models the same question and read their answers side by side."), 0, ""},
-		{"share", i18n.T("Share as a picture"), i18n.T("Turn an answer into a clean picture to send anywhere."), 0, ""},
-		{"quote", i18n.T("Ask again about a picture"), i18n.T("Put a picture from a conversation back into your question."), 0, ""},
-		{"mindmap", i18n.T("Mind maps"), i18n.T("Explore and save a mind map drawn in an answer."), 0, ""},
-		{"artifacts", i18n.T("Artifacts"), i18n.T("Preview pages agents make and let them fix what breaks."), 0, ""},
-		{"research", i18n.T("Deep research"), i18n.T("Start a research dream that gathers sources and presents a cited report."), 0, ""},
-		{"schedules", i18n.T("Scheduled runs"), i18n.T("Run questions, team tasks or research dreams on a schedule."), 0, ""},
-		{"setupcards", i18n.T("Setup cards"), i18n.T("Let agents pause with clear steps when they need you to set something up."), 0, ""},
-		{"mcp", i18n.T("MCP servers"), i18n.T("Connect your own tool servers with sign-in and a health check."), sectionAgents, i18n.T("MCP server settings")},
-		{"diskcare", i18n.T("Disk care"), i18n.T("See what agents keep on disk and clear it safely."), sectionTeams, i18n.T("Disk care settings")},
-		{"profile", i18n.T("About me"), i18n.T("Tell Rashin your name, work and how you like answers."), sectionMemory, i18n.T("About me settings")},
-		{"collections", i18n.T("Collections"), i18n.T("Save answers, excerpts and files to chat with a whole collection."), 0, ""},
-		{protocol.FeatureAutolearn, i18n.T("Learn skills from its work"), i18n.T("After a tool-heavy session, Rashin can turn what worked into a managed skill you can review or remove."), 0, ""},
-		{protocol.FeatureDecisions, i18n.T("Remember project decisions"), i18n.T("Keep hard-won decisions with each project and bring them into future sessions."), 0, ""},
-		{protocol.FeatureRules, i18n.T("Stream rules and make-a-rule"), i18n.T("Apply project rules while an answer is written, or make a rule when Rashin gets something wrong."), 0, ""},
-		{protocol.FeatureGrievances, i18n.T("Tool reports"), i18n.T("Keep Rashin's reports of tools that misbehaved on this computer, where you can review and clear them."), 0, ""},
+		{"prompts", i18n.T("Prompt library"), i18n.T("Prompts, templates and snippets a slash away in Ask")},
+		{"enhance", i18n.T("Improve my prompt"), i18n.T("Rewrite a draft so it gets a better answer")},
+		{"askwriting", i18n.T("Writing tools in Ask"), i18n.T("Fix, rewrite or change the tone of what you send")},
+		{"analyze", i18n.T("Analyze a file"), i18n.T("Ask about a file's contents and key numbers")},
+		{"audio", i18n.T("Audio files"), i18n.T("A transcript and summary of a recording")},
+		{"video", i18n.T("Video links"), i18n.T("A summary of a video with its key moments")},
+		{"history", i18n.T("Star and archive"), i18n.T("Keep favourite conversations on top, tuck old ones away")},
+		{"searchsteps", i18n.T("Search steps"), i18n.T("What Rashin searched and read while it answers")},
+		{"compare", i18n.T("Compare models"), i18n.T("Two or three models answer the same question side by side")},
+		{"share", i18n.T("Share as a picture"), i18n.T("Turn an answer into a picture to send anywhere")},
+		{"quote", i18n.T("Ask again about a picture"), i18n.T("Put a picture from a conversation back into your question")},
+		{"mindmap", i18n.T("Mind maps"), i18n.T("Explore and save a mind map drawn in an answer")},
+		{"artifacts", i18n.T("Artifacts"), i18n.T("Preview pages agents make and let them fix what breaks")},
+		{"research", i18n.T("Deep research"), i18n.T("A research dream that ends in a cited report")},
+		{"schedules", i18n.T("Scheduled runs"), i18n.T("Questions, tasks or research on a schedule")},
+		{"setupcards", i18n.T("Setup cards"), i18n.T("Agents pause with clear steps when they need you")},
+		{"mcp", i18n.T("MCP servers"), i18n.T("Your own tool servers, with sign-in and a health check")},
+		{"diskcare", i18n.T("Disk care"), i18n.T("See what agents keep on disk and clear it")},
+		{"profile", i18n.T("About me"), i18n.T("Your name, your work and how you like answers")},
+		{"collections", i18n.T("Collections"), i18n.T("Save answers and files, then chat with them together")},
+		{protocol.FeatureAutolearn, i18n.T("Learn skills from its work"), i18n.T("What worked in a session becomes a skill you can review")},
+		{protocol.FeatureDecisions, i18n.T("Remember project decisions"), i18n.T("Decisions stay with each project for later sessions")},
+		{protocol.FeatureRules, i18n.T("Stream rules and make-a-rule"), i18n.T("Project rules apply while an answer is written")},
+		{protocol.FeatureGrievances, i18n.T("Tool reports"), i18n.T("A private report when a tool misbehaves")},
 	}
 }
 
@@ -67,39 +64,40 @@ func featuresOn(features map[string]bool) int {
 	return on
 }
 
+func featuresCount(features map[string]bool) string {
+	return i18n.Tf("%d of %d on", featuresOn(features), len(protocol.FeatureIDs))
+}
+
+// one slab of switches for each area, under the count and the two acts that set them all
 func (p *Page) featuresBlocks(gtx layout.Context, e *env.Env, blocks []layout.Widget) []layout.Widget {
 	th := e.Theme
 	b := &p.features
 	features := e.Snapshot().Settings.Features
-	on := featuresOn(features)
+	bulk := func(button *kit.Plaque, label string, value bool) layout.Widget {
+		button.Kind, button.Small, button.Label = kit.PlaqueQuiet, true, label
+		return func(gtx layout.Context) layout.Dimensions {
+			if button.Clicked(gtx) {
+				patch := make(map[string]any, len(protocol.FeatureIDs))
+				for _, id := range protocol.FeatureIDs {
+					patch[id] = value
+				}
+				set(e, "features", patch)
+			}
+			return button.Layout(gtx, th.Theme)
+		}
+	}
 	blocks = append(blocks, func(gtx layout.Context) layout.Dimensions {
-		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-			layout.Rigid(groupHead(th, i18n.T("Optional tools"), i18n.T("Choose which optional tools to show in Rashin."))),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				inset := layout.Inset{Left: th.Sp.S4, Right: th.Sp.S4}
-				return inset.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-					return look.Flow{Gap: th.Sp.S2, LineGap: th.Sp.S2}.Layout(gtx, 3, func(gtx layout.Context, index int) layout.Dimensions {
-						if index == 0 {
-							return look.Paragraph(th, th.T.Detail, th.R.Fg2, i18n.Tf("%d of %d on", on, len(protocol.FeatureIDs)))(gtx)
-						}
-						button, label, value := &b.on, i18n.T("Turn all on"), true
-						if index == 2 {
-							button, label, value = &b.off, i18n.T("Turn all off"), false
-						}
-						button.Kind, button.Small, button.Label = kit.PlaqueTonal, true, label
-						if button.Clicked(gtx) {
-							patch := make(map[string]any, len(b.toggles))
-							for _, id := range protocol.FeatureIDs {
-								patch[id] = value
-							}
-							set(e, "features", patch)
-						}
-						return button.Layout(gtx, th.Theme)
-					})
-				})
-			}),
-		)
+		return look.SettingsSlab(gtx, th, []look.Setting{{
+			Title:  i18n.T("Optional features"),
+			Detail: featuresCount(features),
+			Control: func(gtx layout.Context) layout.Dimensions {
+				return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+					layout.Rigid(bulk(&b.on, i18n.T("Turn all on"), true)),
+					layout.Rigid(layout.Spacer{Width: th.Sp.S1}.Layout),
+					layout.Rigid(bulk(&b.off, i18n.T("Turn all off"), false)),
+				)
+			},
+		}})
 	})
 	all := appFeatures()
 	groups := [...]struct {
@@ -116,65 +114,44 @@ func (p *Page) featuresBlocks(gtx layout.Context, e *env.Env, blocks []layout.Wi
 		rows := make([]look.Setting, 0, category.end-category.start)
 		for index := category.start; index < category.end; index++ {
 			feature := all[index]
+			toggle := &b.toggles[index]
 			rows = append(rows, look.Setting{
 				Title: feature.name, Detail: feature.detail,
-				Changed: features[feature.id],
-				Reset:   func() { set(e, "features", map[string]any{feature.id: false}) },
 				Control: func(gtx layout.Context) layout.Dimensions {
-					return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-							if !features[feature.id] || feature.settings == "" {
-								return layout.Dimensions{}
-							}
-							button := &b.links[index]
-							button.Kind, button.Small, button.Label = kit.PlaqueQuiet, true, feature.settings
-							if button.Clicked(gtx) {
-								p.jump(feature.section)
-								p.jumpFeature = feature.id
-							}
-							return layout.Inset{Right: th.Sp.S2}.Layout(gtx, func(gtx layout.Context) layout.Dimensions { return button.Layout(gtx, th.Theme) })
-						}),
-						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-							toggle := &b.toggles[index]
-							toggle.Value = features[feature.id]
-							return namedSwitch(gtx, th, feature.name, toggle, func(on bool) { set(e, "features", map[string]any{feature.id: on}) })
-						}),
-					)
+					toggle.Value = features[feature.id]
+					return namedSwitch(gtx, th, feature.name, toggle, func(on bool) { set(e, "features", map[string]any{feature.id: on}) })
 				},
 			})
 		}
 		blocks = spacedBlocks(th, blocks, group(th, category.title, "", rows, nil))
 	}
-	return spacedBlocks(th, blocks, func(gtx layout.Context) layout.Dimensions {
-		b.theia.Kind, b.theia.Small, b.theia.Label = kit.PlaqueTonal, true, i18n.T("Open Theia settings")
-		if b.theia.Clicked(gtx) && e.Desktop.Launch != nil {
-			e.Desktop.Launch(desktop.LaunchRequest{Name: "ryoku-shell", Args: []string{"hub", "open", "rashin/theia-on"}, Front: image.Pt(1100, 820)}, func(err error) {
-				if err != nil {
-					e.Notify(err.Error())
-				}
-			})
-		}
-		return look.SettingsSlab(gtx, th, []look.Setting{{
-			Title: i18n.T("Theia on your desktop"), Detail: i18n.T("Choose the tools that appear when you point at the screen or highlight text."),
-			Control: func(gtx layout.Context) layout.Dimensions { return b.theia.Layout(gtx, th.Theme) },
-		}})
-	})
+	b.theia.Kind, b.theia.Small, b.theia.Label, b.theia.Icon = kit.PlaqueQuiet, true, i18n.T("Open Theia settings"), look.Icon.OpenInNew
+	theia := []look.Setting{{
+		Title: i18n.T("Theia"), Detail: i18n.T("The tools that appear when you point at the screen or highlight text"),
+		Control: func(gtx layout.Context) layout.Dimensions {
+			if b.theia.Clicked(gtx) && e.Desktop.Launch != nil {
+				e.Desktop.Launch(desktop.LaunchRequest{Name: "ryoku-shell", Args: []string{"hub", "open", "rashin/theia-on"}, Front: image.Pt(1100, 820)}, func(err error) {
+					if err != nil {
+						e.Notify(err.Error())
+					}
+				})
+			}
+			return b.theia.Layout(gtx, th.Theme)
+		},
+	}}
+	return spacedBlocks(th, blocks, group(th, i18n.T("Desktop"), "", theia, nil))
 }
 
-func (p *Page) featuresOff(gtx layout.Context, e *env.Env) layout.Dimensions {
-	if featuresOn(e.Snapshot().Settings.Features) != 0 {
-		return layout.Dimensions{}
-	}
+// General names how many optional features are on and leads to them
+func (p *Page) featuresRow(gtx layout.Context, e *env.Env) look.Setting {
 	th, button := e.Theme, &p.features.open
 	button.Kind, button.Small, button.Label, button.Icon = kit.PlaqueQuiet, true, i18n.T("Open Features"), look.Icon.Forward
 	if button.Clicked(gtx) {
 		p.jump(sectionFeatures)
 	}
-	return layout.Inset{Top: th.Sp.S3}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-		return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-			layout.Flexed(1, look.Paragraph(th, th.T.Detail, th.R.Fg2, i18n.Tf("%d optional features are off", len(protocol.FeatureIDs)))),
-			layout.Rigid(layout.Spacer{Width: th.Sp.S3}.Layout),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return button.Layout(gtx, th.Theme) }),
-		)
-	})
+	return look.Setting{
+		Title:   i18n.T("Optional features"),
+		Detail:  featuresCount(e.Snapshot().Settings.Features),
+		Control: func(gtx layout.Context) layout.Dimensions { return button.Layout(gtx, th.Theme) },
+	}
 }

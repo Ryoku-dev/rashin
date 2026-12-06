@@ -30,10 +30,11 @@ func (p *Page) resumeBlocks(gtx layout.Context, e *env.Env, blocks []layout.Widg
 		labels = append(labels, i18n.Tf("%d minutes", minutes))
 	}
 	rows := []look.Setting{{
-		Title: i18n.T("Resume conversation"), Detail: i18n.T("Opening Ask returns to your latest conversation within this window. New ask always starts fresh."),
+		Title: i18n.T("Resume conversation"), Detail: i18n.T("Opening Ask within this time returns to your latest conversation"),
 		Control: func(gtx layout.Context) layout.Dimensions {
-			p.resume.window.Label = i18n.T("Resume conversation")
-			dimensions := p.resume.window.Layout(gtx, th, e.Overlays, labels, selected)
+			dimensions := look.Named(gtx, i18n.T("Resume conversation"), func(gtx layout.Context) layout.Dimensions {
+				return p.resume.window.Layout(gtx, th, e.Overlays, labels, selected)
+			})
 			if index, changed := p.resume.window.Changed(); changed && index >= 0 && index < len(values) {
 				set(e, "ask", map[string]any{"resumeMinutes": values[index]})
 			}

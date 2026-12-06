@@ -1,10 +1,13 @@
 package teams
 
 import (
+	"image"
+	"slices"
 	"strings"
 	"time"
 
 	"gioui.org/layout"
+	"gioui.org/op"
 	"gioui.org/unit"
 
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
@@ -19,312 +22,358 @@ import (
 )
 
 const (
-	// from this width the month's two lines stand side by side, the tokens taking the larger share
-	chartsWide  unit.Dp = 860
-	chartsGap   unit.Dp = 34
-	chartsShare         = 0.6
+	// the list pane beside the selected team, narrower on a medium pane
+	listWide   unit.Dp = 320
+	listNarrow unit.Dp = 264
+	// under this the list stands alone and a row opens its team
+	splitFrom unit.Dp = 640
+	// the detail reads as a column, not across a wide pane
+	detailWidth unit.Dp = 640
+	// the detail's tasks and runs, the rest are on the team's page
+	detailRows = 4
 )
 
-// every team as a tile under a sentence of how they stand, then the month across them all, or the templates to start the first one from
+// every team as a row, the selected one's detail beside the list, or the templates to start the first one from
 type board struct {
-	header look.PaneHeader
+	header   look.PaneHeader
+	list     look.SideList
+	selected string
+	detail   teamDetail
+	start    teamsui.TeamStart
+}
+
+// the selected team: what it does, who is in it, what it is at, its one gold action
+type teamDetail struct {
 	scroll look.Scroller
-	tiles  map[string]*teamTile
-	create slab
-	start  teamsui.TeamStart
-	// every team's month, read once the board opens and again when the snapshot says it moved
-	month teamsui.MonthSpend
+	give   kit.Plaque
+	open   kit.Plaque
+	tasks  teamsui.FlatRows
+	runs   teamsui.FlatRows
 }
 
 func (b *board) layout(gtx layout.Context, e *env.Env, p *Page) layout.Dimensions {
 	snapshot := e.Snapshot()
 	// dreams are teams of their own destination
-	snapshot.Teams = teamsui.Ordinary(snapshot.Teams)
+	teams := boardOrder(teamsui.Ordinary(snapshot.Teams))
+	if len(teams) > 0 && !slices.ContainsFunc(teams, func(team protocol.Team) bool { return team.ID == b.selected }) {
+		b.selected = teams[0].ID
+	}
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return b.layoutHeader(gtx, e, p) }),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return b.layoutHeader(gtx, e, p, teams) }),
 		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-			return b.scroll.Layout(gtx, e.Theme, 1, func(gtx layout.Context, _ int) layout.Dimensions {
-				return boardColumn(gtx, e, func(gtx layout.Context) layout.Dimensions {
-					return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-						layout.Rigid(func(gtx layout.Context) layout.Dimensions { return b.layoutLead(gtx, e, snapshot) }),
-						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-							if len(snapshot.Teams) == 0 {
-								return b.start.Layout(gtx, e, p.templates.List(e))
-							}
-							return b.layoutTiles(gtx, e, p, snapshot)
-						}),
-						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-							if len(snapshot.Teams) == 0 {
-								return layout.Dimensions{}
-							}
-							return b.layoutMonth(gtx, e)
-						}),
-						layout.Rigid(func(gtx layout.Context) layout.Dimensions { return p.colophon(gtx, e) }),
-					)
+			gtx.Constraints.Min = gtx.Constraints.Max
+			if len(teams) == 0 {
+				return b.detail.scroll.Layout(gtx, e.Theme, 1, func(gtx layout.Context, _ int) layout.Dimensions {
+					return pageInset(gtx, e, func(gtx layout.Context) layout.Dimensions {
+						return b.start.Layout(gtx, e, p.templates.List(e))
+					})
 				})
-			})
+			}
+			return b.layoutSplit(gtx, e, snapshot, teams)
 		}),
 	)
 }
 
-func (b *board) layoutHeader(gtx layout.Context, e *env.Env, p *Page) layout.Dimensions {
+func (b *board) layoutHeader(gtx layout.Context, e *env.Env, p *Page, teams []protocol.Team) layout.Dimensions {
 	content := look.PaneHeaderContent{
-		Title:    i18n.T("Teams"),
-		Scrolled: b.scroll.Position.First > 0 || b.scroll.Position.Offset > 0,
+		Title: i18n.T("Teams"),
+		State: boardState(teams),
+		// the sidebar's New plaque makes a team; the header keeps what it lacks
 		Actions: []look.HeaderAction{
-			{Icon: look.Icon.Add, Label: i18n.T("New team"), Gold: true},
 			{Icon: look.Icon.Import, Label: i18n.T("Import team"), Description: i18n.T("Make a team from a file another team was exported to")},
 		},
 	}
 	dimensions := b.header.Layout(gtx, e.Theme, e.Overlays, content)
-	if index, ok := b.header.ActionClicked(); ok {
-		if index == 0 {
-			p.New(e)
-		} else {
-			p.imports.choose(e)
-		}
+	if _, ok := b.header.ActionClicked(); ok {
+		p.imports.choose(e)
 	}
 	return dimensions
 }
 
-// the sentence that says how the teams stand, one line of proof under it as the Inbox leads, and what keeps Rashin up
-func (b *board) layoutLead(gtx layout.Context, e *env.Env, snapshot appstate.Snapshot) layout.Dimensions {
+// the list pane, a vein, and the selected team; a narrow pane keeps the list alone
+func (b *board) layoutSplit(gtx layout.Context, e *env.Env, snapshot appstate.Snapshot, teams []protocol.Team) layout.Dimensions {
 	th := e.Theme
-	working, needs := 0, 0
-	for _, team := range snapshot.Teams {
-		_, tone, active := teamsui.TeamStanding(team)
-		if active {
+	split := gtx.Constraints.Max.X >= gtx.Dp(splitFrom)
+	rows := make([]look.SideRow, len(teams))
+	for index, team := range teams {
+		rows[index] = boardRow(th, gtx.Now, team)
+	}
+	b.list.LocalSelection = true
+	b.list.RowHeight = 36
+	selected := ""
+	if split {
+		selected = b.selected
+	}
+	listWidth := gtx.Constraints.Max.X
+	if split {
+		listWidth = gtx.Dp(listWide)
+		if e.Class != look.Expanded {
+			listWidth = gtx.Dp(listNarrow)
+		}
+	}
+	top := gtx.Dp(th.Sp.S2)
+	list := gtx
+	list.Constraints = layout.Exact(image.Pt(listWidth, max(0, gtx.Constraints.Max.Y-top)))
+	offset := op.Offset(image.Pt(0, top)).Push(gtx.Ops)
+	inset := gtx.Dp(th.Sp.S2)
+	list.Constraints = layout.Exact(image.Pt(max(0, listWidth-2*inset), list.Constraints.Max.Y))
+	rowsAt := op.Offset(image.Pt(inset, 0)).Push(gtx.Ops)
+	b.list.Layout(list, th, e.Overlays, []look.SideGroup{{Rows: rows}}, selected)
+	rowsAt.Pop()
+	offset.Pop()
+	for _, event := range b.list.Events() {
+		if event.Kind != look.SideOpen {
+			continue
+		}
+		if !split {
+			openTeam(e, event.ID, env.TeamOverview)
+			continue
+		}
+		b.selected = event.ID
+		b.detail.scroll.ScrollTo(0)
+	}
+	if !split {
+		return layout.Dimensions{Size: gtx.Constraints.Max}
+	}
+	hair := max(1, gtx.Dp(1))
+	look.FillRect(gtx, image.Rect(listWidth, 0, listWidth+hair, gtx.Constraints.Max.Y), th.R.Vein)
+	team, _ := teamsui.TeamByID(teams, b.selected)
+	detail := gtx
+	detail.Constraints = layout.Exact(image.Pt(gtx.Constraints.Max.X-listWidth-hair, gtx.Constraints.Max.Y))
+	at := op.Offset(image.Pt(listWidth+hair, 0)).Push(gtx.Ops)
+	b.detail.layout(detail, e, snapshot, team)
+	at.Pop()
+	return layout.Dimensions{Size: gtx.Constraints.Max}
+}
+
+// a team's row: its name, its state in a word with its mark, or how long it has been quiet
+func boardRow(th *look.Theme, now time.Time, team protocol.Team) look.SideRow {
+	row := look.SideRow{ID: team.ID, Title: team.Name}
+	word, tone, working := teamsui.TeamStanding(team)
+	row.Trail, row.Tone = teamsui.StateTrail(th, word, tone, working)
+	if row.Trail == nil {
+		row.Trail = teamsui.Fact(th, quietFor(now, team))
+	}
+	return row
+}
+
+// how long a team without a state has been quiet, said short for the row's end
+func quietFor(now time.Time, team protocol.Team) string {
+	last := team.Stats.LastReport
+	if last == nil {
+		return i18n.T("No task yet")
+	}
+	since := now.Sub(*last)
+	switch {
+	case since < time.Hour:
+		return i18n.Tf("Idle %d min", max(1, int(since.Minutes())))
+	case since < 48*time.Hour:
+		return i18n.Tf("Idle %d h", int(since.Hours()))
+	}
+	return i18n.Tf("Idle %d days", int(since.Hours()/24))
+}
+
+// the teams that need the user first, then those at work, the quiet ones, the paused last
+func boardOrder(teams []protocol.Team) []protocol.Team {
+	rank := func(team protocol.Team) int {
+		_, tone, working := teamsui.TeamStanding(team)
+		switch {
+		case tone == palette.Attention:
+			return 0
+		case working:
+			return 1
+		case team.Paused:
+			return 3
+		}
+		return 2
+	}
+	ordered := slices.Clone(teams)
+	slices.SortStableFunc(ordered, func(a, b protocol.Team) int { return rank(a) - rank(b) })
+	return ordered
+}
+
+// the one sentence of state over the list: who needs the user and who works
+func boardState(teams []protocol.Team) string {
+	needs, working := 0, 0
+	for _, team := range teams {
+		_, tone, busy := teamsui.TeamStanding(team)
+		if busy {
 			working++
 		}
 		if tone == palette.Attention {
 			needs++
 		}
 	}
-	return layout.Inset{Top: th.Sp.S3, Bottom: th.Sp.S4}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-		children := []layout.FlexChild{
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				return look.Monument(gtx, th, boardSentence(snapshot.Teams), boardProof(gtx.Now, snapshot))
-			}),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				return look.SpecStrip(gtx, th, []look.Spec{
-					{Label: i18n.T("Teams"), Value: kit.Pad2(len(snapshot.Teams))},
-					{Label: i18n.T("Working"), Value: kit.Pad2(working)},
-					{Label: i18n.T("Need you"), Value: kit.Pad2(needs), Lit: needs > 0},
-				})
-			}),
-		}
-		if len(snapshot.Teams) > 0 {
-			children = append(children, layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout),
-				layout.Rigid(look.Paragraph(th, th.T.Caption, th.R.Fg3, upSentence(gtx.Now, snapshot))))
-		}
-		return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
-	})
-}
-
-func (b *board) tile(id string) *teamTile {
-	if b.tiles == nil {
-		b.tiles = make(map[string]*teamTile)
-	}
-	tile := b.tiles[id]
-	if tile == nil {
-		tile = new(teamTile)
-		b.tiles[id] = tile
-	}
-	return tile
-}
-
-// tiles of removed teams go with them
-func (b *board) prune(teams []protocol.Team) {
-	if len(b.tiles) <= len(teams) {
-		return
-	}
-	kept := make(map[string]*teamTile, len(teams))
-	for _, team := range teams {
-		if tile := b.tiles[team.ID]; tile != nil {
-			kept[team.ID] = tile
-		}
-	}
-	b.tiles = kept
-}
-
-// the teams' tiles, then the quiet one that starts another
-func (b *board) layoutTiles(gtx layout.Context, e *env.Env, p *Page, snapshot appstate.Snapshot) layout.Dimensions {
-	teams := snapshot.Teams
-	b.prune(teams)
-	// clicks are taken before the grid measures its tiles, so measuring never eats one
-	for _, team := range teams {
-		tile := b.tile(team.ID)
-		// each tile's line is its own team's month, kept with the tile for the page's life
-		tile.month.Team = team.ID
-		tile.month.Want(e, gtx.Now)
-		tile.give.Kind, tile.give.Small, tile.give.Label = kit.PlaqueTonal, true, i18n.T("Give a task")
-		// the tile under the button hears the same click, both are drained so it never opens the team a frame later
-		give, open := tile.give.Clicked(gtx), tile.click.Clicked(gtx)
-		switch {
-		case give:
-			e.NewTeamTask(team.ID)
-		case open:
-			openTeam(e, team.ID, env.TeamOverview)
-		}
-	}
-	if b.create.click.Clicked(gtx) {
-		p.New(e)
-	}
-	working := teamsui.Working(snapshot)
-	return tileGrid(gtx, e.Theme, len(teams)+1, func(gtx layout.Context, index int) layout.Dimensions {
-		if index == len(teams) {
-			return b.layoutCreate(gtx, e.Theme)
-		}
-		return b.layoutTile(gtx, e, snapshot, working, teams[index])
-	})
-}
-
-// the month across every team: tokens a day beside the tasks that ended each day, stacked on a narrow pane
-func (b *board) layoutMonth(gtx layout.Context, e *env.Env) layout.Dimensions {
-	th := e.Theme
-	b.month.Want(e, gtx.Now)
-	spend := b.month.Spend()
-	tokens := teamsui.TokensTrend(gtx.Now, spend, i18n.T("This month"))
-	finished := teamsui.FinishedTrend(gtx.Now, spend, i18n.T("Finished"))
-	loaded := b.month.Loaded()
-	left := func(gtx layout.Context) layout.Dimensions {
-		return look.HoldUntil(gtx, loaded, func(gtx layout.Context) layout.Dimensions { return tokens.Layout(gtx, th) })
-	}
-	right := func(gtx layout.Context) layout.Dimensions {
-		return look.HoldUntil(gtx, loaded, func(gtx layout.Context) layout.Dimensions { return finished.Layout(gtx, th) })
-	}
-	return layout.Inset{Top: th.Sp.S6}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-		gtx.Constraints.Min.X = gtx.Constraints.Max.X
-		if gtx.Constraints.Max.X < gtx.Dp(chartsWide) {
-			return layout.Flex{Axis: layout.Vertical}.Layout(gtx, layout.Rigid(left), layout.Rigid(right))
-		}
-		return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Start}.Layout(gtx,
-			layout.Flexed(chartsShare, left),
-			layout.Rigid(layout.Spacer{Width: chartsGap}.Layout),
-			layout.Flexed(1-chartsShare, right),
-		)
-	})
-}
-
-// how many teams there are and how many work or need the user, each count said whole so it reads right
-func boardSentence(teams []protocol.Team) string {
-	count := len(teams)
-	if count == 0 {
-		return i18n.T("No team yet.")
-	}
-	working, needs, paused := 0, 0, 0
-	for _, team := range teams {
-		_, tone, busy := teamsui.TeamStanding(team)
-		switch {
-		case busy:
-			working++
-		case tone == palette.Attention:
-			needs++
-		case tone == palette.Paused:
-			paused++
-		}
-	}
-	if count == 1 {
-		name := teams[0].Name
-		switch {
-		case working == 1:
-			return i18n.Tf("%s is working.", name)
-		case needs == 1:
-			return i18n.Tf("%s needs you.", name)
-		case paused == 1:
-			return i18n.Tf("%s is paused.", name)
-		}
-		return i18n.Tf("%s is quiet.", name)
-	}
-	teamCount := look.CountStart(count)
 	switch {
-	case working == 1 && needs == 1:
-		return i18n.Tf("%s teams. One is working and one needs you.", teamCount)
-	case working == 1 && needs > 1:
-		return i18n.Tf("%s teams. One is working and %s need you.", teamCount, look.Count(needs))
-	case working > 1 && needs == 1:
-		return i18n.Tf("%s teams. %s are working and one needs you.", teamCount, look.CountStart(working))
-	case working > 1 && needs > 1:
-		return i18n.Tf("%s teams. %s are working and %s need you.", teamCount, look.CountStart(working), look.Count(needs))
-	case working == 1:
-		return i18n.Tf("%s teams. One is working.", teamCount)
-	case working > 1:
-		return i18n.Tf("%s teams. %s are working.", teamCount, look.CountStart(working))
+	case needs == 1 && working > 0:
+		return i18n.Tf("One needs you, %s working", look.Count(working))
+	case needs > 1 && working > 0:
+		return i18n.Tf("%s need you, %s working", look.CountStart(needs), look.Count(working))
 	case needs == 1:
-		return i18n.Tf("%s teams. One needs you.", teamCount)
+		return i18n.T("One needs you")
 	case needs > 1:
-		return i18n.Tf("%s teams. %s need you.", teamCount, look.CountStart(needs))
-	case paused == count:
-		return i18n.Tf("%s teams, all paused.", teamCount)
+		return i18n.Tf("%s need you", look.CountStart(needs))
+	case working == 1:
+		return i18n.T("One is working")
+	case working > 1:
+		return i18n.Tf("%s are working", look.CountStart(working))
 	}
-	return i18n.Tf("%s teams, all quiet.", teamCount)
+	return ""
 }
 
-// the newest report, then the week's tasks and the month's tokens across every team
-func boardProof(now time.Time, snapshot appstate.Snapshot) string {
-	if len(snapshot.Teams) == 0 {
-		return i18n.T("A team is a lead and its members, with one purpose, working in a folder of their own while you do something else.")
+func (d *teamDetail) layout(gtx layout.Context, e *env.Env, snapshot appstate.Snapshot, team protocol.Team) layout.Dimensions {
+	th := e.Theme
+	d.give.Kind, d.give.Small, d.give.Icon, d.give.Label = kit.PlaqueGold, true, look.Icon.Add, i18n.T("Give a task")
+	d.open.Kind, d.open.Small, d.open.Label = kit.PlaqueQuiet, true, i18n.T("Open team")
+	if d.give.Clicked(gtx) {
+		e.NewTeamTask(team.ID)
 	}
-	tasks := 0
-	var tokens int64
-	for _, team := range snapshot.Teams {
-		tasks += tasksThisWeek(snapshot, team.ID, now)
-		tokens += team.Stats.MonthTokens
+	if d.open.Clicked(gtx) {
+		openTeam(e, team.ID, env.TeamOverview)
 	}
-	newest, found := teamsui.NewestReport(snapshot, "")
-	if !found && tasks == 0 && tokens == 0 {
-		return i18n.T("Give a team a task and its report lands in the Inbox.")
-	}
-	var sentences []string
-	switch {
-	case found && newest.Report.Quiet:
-		sentences = append(sentences, i18n.Tf("%s found nothing new %s.", teamsui.TeamName(snapshot.Teams, newest.Team), look.Ago(now, newest.Report.At)))
-	case found:
-		title := newest.Report.Title
-		if title == "" {
-			title = newest.Title
-		}
-		sentences = append(sentences, i18n.Tf("%s sent “%s” %s.", teamsui.TeamName(snapshot.Teams, newest.Team), title, look.Ago(now, newest.Report.At)))
-	}
-	sentences = append(sentences, i18n.Tf("%s this week, %s tokens this month.", tasksWord(tasks), teamsui.Tokens(tokens)))
-	return strings.Join(sentences, " ")
+	tasks := d.taskRows(gtx, e, snapshot, team)
+	runs := d.runRows(gtx, e, snapshot, team)
+	return d.scroll.Layout(gtx, th, 1, func(gtx layout.Context, _ int) layout.Dimensions {
+		return layout.Inset{Top: th.Sp.S4, Bottom: th.Sp.S5, Left: th.Sp.S5, Right: th.Sp.S5}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+			gtx.Constraints.Max.X = min(gtx.Constraints.Max.X, gtx.Dp(detailWidth))
+			gtx.Constraints.Min.X = gtx.Constraints.Max.X
+			children := []layout.FlexChild{
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+					word, tone, working := teamsui.TeamStanding(team)
+					return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
+						layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+							return kit.Label{Style: th.T.Title, Color: th.R.Fg, MaxLines: 1}.Layout(gtx, th.Theme, team.Name)
+						}),
+						layout.Rigid(layout.Spacer{Width: th.Sp.S3}.Layout),
+						layout.Rigid(teamsui.Claim(th, word, tone, working)),
+					)
+				}),
+			}
+			if team.Purpose != "" {
+				children = append(children,
+					layout.Rigid(layout.Spacer{Height: th.Sp.S1}.Layout),
+					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+						return kit.Label{Style: th.T.Detail, Color: th.R.Fg2, MaxLines: 1}.Layout(gtx, th.Theme, team.Purpose)
+					}),
+				)
+			}
+			children = append(children,
+				layout.Rigid(layout.Spacer{Height: th.Sp.S4}.Layout),
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+					return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
+						layout.Rigid(func(gtx layout.Context) layout.Dimensions { return d.give.Layout(gtx, th.Theme) }),
+						layout.Rigid(layout.Spacer{Width: th.Sp.S2}.Layout),
+						layout.Rigid(func(gtx layout.Context) layout.Dimensions { return d.open.Layout(gtx, th.Theme) }),
+					)
+				}),
+				layout.Rigid(layout.Spacer{Height: th.Sp.S5}.Layout),
+				layout.Rigid(kit.Facts(th.Theme, detailFacts(gtx.Now, snapshot, team))),
+				layout.Rigid(layout.Spacer{Height: th.Sp.S5}.Layout),
+			)
+			if len(tasks) > 0 {
+				children = append(children, layout.Rigid(section(th, i18n.T("Tasks"), teamsui.Rows(tasks...))))
+			}
+			if len(runs) > 0 {
+				children = append(children, layout.Rigid(section(th, i18n.T("Schedule"), teamsui.Rows(runs...))))
+			}
+			return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
+		})
+	})
 }
 
-// what keeps Rashin running once its window closes: the routines that are on, the local API, or nothing
-func upSentence(now time.Time, snapshot appstate.Snapshot) string {
-	on := 0
-	var next time.Time
-	// a pause of every team holds every routine, whatever each says
-	if !snapshot.Settings.Teams.Paused {
-		for _, routine := range snapshot.Routines {
-			team, ok := teamsui.TeamByID(snapshot.Teams, routine.Team)
-			if !routine.Enabled || !ok || team.Paused {
-				continue
-			}
-			on++
-			if routine.NextRun != nil && (next.IsZero() || routine.NextRun.Before(next)) {
-				next = *routine.NextRun
-			}
+// who is in the team, what it is at and what it spent this month
+func detailFacts(now time.Time, snapshot appstate.Snapshot, team protocol.Team) []kit.Fact {
+	facts := []kit.Fact{{Label: i18n.T("Members"), Value: memberNames(team.Members)}}
+	if label, value := nowFact(now, snapshot, team); value != "" {
+		facts = append(facts, kit.Fact{Label: label, Value: value})
+	}
+	facts = append(facts, kit.Fact{Label: i18n.T("This month"), Value: teamsui.TokensOf(team.Stats.MonthTokens, team.Budget.MonthTokens)})
+	if runs := stalledLine(teamEngines(snapshot, team.Members)); runs != "" {
+		facts = append(facts, kit.Fact{Label: i18n.T("Models"), Value: runs})
+	}
+	return facts
+}
+
+// the lead first, then the others, by name
+func memberNames(members []protocol.Member) string {
+	lead, leadIndex := teamsui.Lead(members)
+	if leadIndex < 0 {
+		return i18n.T("No member yet")
+	}
+	names := []string{lead.Name}
+	for index, member := range members {
+		if index != leadIndex {
+			names = append(names, member.Name)
 		}
 	}
-	api := snapshot.Settings.API.Enabled
-	var sentences []string
-	switch {
-	case on == 1:
-		sentences = append(sentences, i18n.T("Rashin stays up while one routine is on."))
-	case on > 1:
-		sentences = append(sentences, i18n.Tf("Rashin stays up while %d routines are on.", on))
-	case api:
-		return i18n.T("The local API keeps Rashin up while it is on.")
-	default:
-		return i18n.T("Nothing keeps Rashin up; it stops when you close the window.")
+	return strings.Join(names, ", ")
+}
+
+// what the team is at: the task at work, else its next run, else its last report
+func nowFact(now time.Time, snapshot appstate.Snapshot, team protocol.Team) (string, string) {
+	for _, task := range teamsui.Working(snapshot) {
+		if task.Team != team.ID {
+			continue
+		}
+		if member := teamsui.MemberName(team, task.Member); member != "" {
+			return i18n.T("Working on"), i18n.Tf("%s, with %s", task.Title, member)
+		}
+		return i18n.T("Working on"), task.Title
 	}
-	if !next.IsZero() {
-		sentences = append(sentences, i18n.Tf("Next run %s.", look.When(now, next)))
+	if !team.Paused {
+		if runs := teamsui.Upcoming(snapshot, team.ID); len(runs) > 0 {
+			return i18n.T("Next run"), i18n.Tf("%s, %s", runs[0].Title, look.When(now, *runs[0].NextRun))
+		}
 	}
-	if api {
-		sentences = append(sentences, i18n.T("The local API keeps it up too."))
+	if last := team.Stats.LastReport; last != nil {
+		return i18n.T("Last report"), look.Ago(now, *last)
 	}
-	return strings.Join(sentences, " ")
+	return "", ""
+}
+
+// the team's tasks that need the user, then those at work, waiting and newest ended, a few at most
+func (d *teamDetail) taskRows(gtx layout.Context, e *env.Env, snapshot appstate.Snapshot, team protocol.Team) []layout.Widget {
+	groups := teamsui.GroupTasks(snapshot, team.ID, false)
+	var rows []layout.Widget
+	for group := teamsui.GroupNeeds; group < teamsui.GroupCount && len(rows) < detailRows; group++ {
+		for _, task := range groups[group] {
+			if len(rows) == detailRows {
+				break
+			}
+			rows = append(rows, taskRow(gtx, e, d.tasks.Row(task.ID), task))
+		}
+	}
+	return rows
+}
+
+// a task as a flat row that opens it: its title and its state in a word
+func taskRow(gtx layout.Context, e *env.Env, row *teamsui.FlatRow, task protocol.TeamTask) layout.Widget {
+	th := e.Theme
+	if row.Clicked(gtx) {
+		teamsui.OpenTask(e, task.ID)
+	}
+	content := teamsui.RowContent{Title: task.Title}
+	word, tone, working := teamsui.TaskStanding(task)
+	content.Trail, content.Tone = teamsui.StateTrail(th, word, tone, working)
+	return func(gtx layout.Context) layout.Dimensions { return row.Layout(gtx, th, content, false) }
+}
+
+// the team's next runs, each opening its routine
+func (d *teamDetail) runRows(gtx layout.Context, e *env.Env, snapshot appstate.Snapshot, team protocol.Team) []layout.Widget {
+	routines := teamsui.Upcoming(snapshot, team.ID)
+	rows := make([]layout.Widget, 0, min(len(routines), detailRows))
+	for _, routine := range routines[:min(len(routines), detailRows)] {
+		rows = append(rows, runRow(gtx, e, d.runs.Row(routine.ID), routine))
+	}
+	return rows
+}
+
+// a coming run as a flat row that opens its routine: its title and when it runs
+func runRow(gtx layout.Context, e *env.Env, row *teamsui.FlatRow, routine protocol.Routine) layout.Widget {
+	th := e.Theme
+	if row.Clicked(gtx) {
+		teamsui.OpenRoutine(e, routine.ID)
+	}
+	content := teamsui.RowContent{Title: routine.Title, Trail: teamsui.Fact(th, look.When(gtx.Now, *routine.NextRun))}
+	return func(gtx layout.Context) layout.Dimensions { return row.Layout(gtx, th, content, false) }
 }

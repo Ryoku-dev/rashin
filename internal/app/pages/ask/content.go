@@ -6,10 +6,8 @@ import (
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/op/paint"
-	"gioui.org/unit"
 
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
-	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/tokens"
 	"ryoku-i18n"
 
 	"github.com/Ryoku-dev/rashin/internal/app/chat"
@@ -21,15 +19,6 @@ import (
 )
 
 const homeColumn = 680
-
-// the home's chart reads the router's last two weeks
-const answerDays = 14
-
-// the composer rises to give the chart this much line, and the chart is left out below the least
-const (
-	trendRoom  unit.Dp = 72
-	trendLeast unit.Dp = 48
-)
 
 // an ask that was just made isn't lost, the session list arrives after the answer that made it
 func (p *Page) lost(known bool) bool {
@@ -61,12 +50,12 @@ func (p *Page) layoutHeader(gtx layout.Context, e *env.Env, info protocol.Sessio
 	content := look.PaneHeaderContent{Title: i18n.T("New ask"), Scrolled: known && p.view.Scrolled()}
 	switch {
 	case known && info.Temporary:
-		content.Title = sessionTitle(info)
+		content.Title, content.Conversation = sessionTitle(info), true
 		content.Facts = []look.HeaderFact{env.TemporaryMark()}
 		content.Actions = []look.HeaderAction{{Icon: look.Icon.Close, Description: i18n.T("Close this conversation")}}
 		content.Menu = []kit.MenuItem{{Icon: look.Icon.Check, Label: i18n.T("Keep this conversation")}}
 	case known:
-		content.Title = sessionTitle(info)
+		content.Title, content.Conversation = sessionTitle(info), true
 		if origin := originLabel(info.Origin); origin != "" {
 			content.Facts = []look.HeaderFact{{Text: origin}}
 		}
@@ -127,11 +116,6 @@ func (p *Page) layoutBody(gtx layout.Context, e *env.Env, attached state.Attache
 	column := min(size.X-2*inset, gtx.Dp(look.ReadingColumnWidth))
 	home := min(size.X-2*inset, gtx.Dp(homeColumn))
 	travel := look.Transition(gtx, &p.travel, p.selected != "" || p.starting, th.Motion.Select, th.Motion.Select)
-	if p.selected == "" && !p.starting {
-		p.usage.Load(e, answerDays, gtx.Now)
-	} else {
-		p.usage.Forget()
-	}
 
 	width := home + int(float32(column-home)*travel+.5)
 	record := op.Record(gtx.Ops)
@@ -149,14 +133,10 @@ func (p *Page) layoutBody(gtx layout.Context, e *env.Env, attached state.Attache
 		tailCall = record.Stop()
 	}
 
+	// a new ask is the field and what to try under it, standing a little above the middle; the first question takes the field to the foot
 	foot := size.Y - gtx.Dp(th.Sp.S4) - composer.Size.Y
-	lead := gtx.Sp(th.T.Sentence.Line) + gtx.Dp(th.Sp.S2) + gtx.Sp(th.T.Proof.Line) + gtx.Dp(th.Sp.S4)
-	// the chart yields room before the composer moves
-	under := composer.Size.Y + gtx.Dp(th.Sp.S3) + tail.Size.Y + gtx.Dp(th.Sp.S5) + trendFrame(gtx, th)
-	centre := max(size.Y*42/100, lead+gtx.Dp(th.Sp.S4))
-	centre = max(min(centre, size.Y-under-gtx.Dp(trendRoom)), lead+gtx.Dp(th.Sp.S4))
-	centre = min(centre, max(lead, foot))
-	plot := min(gtx.Dp(120), size.Y-centre-under)
+	block := composer.Size.Y + gtx.Dp(th.Sp.S3) + tail.Size.Y
+	centre := min(max(0, (size.Y-block)*2/5), max(0, foot))
 	y := centre + int(float32(foot-centre)*travel+.5)
 	x := (size.X - width) / 2
 
@@ -164,18 +144,16 @@ func (p *Page) layoutBody(gtx layout.Context, e *env.Env, attached state.Attache
 		p.layoutTranscript(gtx, e, attached, image.Pt(size.X, max(0, y-gtx.Dp(8))), travel)
 	}
 	if travel < 1 {
-		p.layoutHome(gtx, e, image.Rect(x, y, x+width, y+composer.Size.Y), 1-travel, tailCall, tail.Size.Y, plot)
+		opacity := paint.PushOpacity(gtx.Ops, 1-travel)
+		offset := op.Offset(image.Pt(x, y+composer.Size.Y+gtx.Dp(th.Sp.S3))).Push(gtx.Ops)
+		tailCall.Add(gtx.Ops)
+		offset.Pop()
+		opacity.Pop()
 	}
 	offset := op.Offset(image.Pt(x, y)).Push(gtx.Ops)
 	composerCall.Add(gtx.Ops)
 	offset.Pop()
 	return layout.Dimensions{Size: size}
-}
-
-// what a titled trend takes besides its line: the title, the proof, the ticks and the gap under it
-func trendFrame(gtx layout.Context, th *look.Theme) int {
-	return gtx.Sp(th.T.Section.Line) + gtx.Dp(tokens.SizeSlabTitleGap) + gtx.Sp(th.T.Detail.Line) + gtx.Dp(th.Sp.S3) +
-		gtx.Dp(tokens.SizeChartTick) + gtx.Sp(th.T.MonoSm.Line) + gtx.Dp(tokens.SizeSlabBelow)
 }
 
 func (p *Page) layoutTranscript(gtx layout.Context, e *env.Env, attached state.Attached, size image.Point, travel float32) {
@@ -210,46 +188,16 @@ func (p *Page) layoutTranscript(gtx layout.Context, e *env.Env, attached state.A
 	p.handleActions(gtx, e, p.view.Actions())
 }
 
-func (p *Page) layoutHome(gtx layout.Context, e *env.Env, composer image.Rectangle, alpha float32, tail op.CallOp, tailHeight, plot int) {
-	th := e.Theme
-	opacity := paint.PushOpacity(gtx.Ops, alpha)
-	defer opacity.Pop()
-	if alpha < 1 {
-		gtx = gtx.Disabled()
-	}
-	proof, sentence := gtx.Sp(th.T.Proof.Line), gtx.Sp(th.T.Sentence.Line)
-	proofTop := composer.Min.Y - gtx.Dp(th.Sp.S4) - proof
-	sentenceTop := proofTop - gtx.Dp(th.Sp.S2) - sentence
-	look.Place(gtx, image.Rect(composer.Min.X, sentenceTop, composer.Max.X, sentenceTop+sentence),
-		kit.Text(th.Theme, th.T.Sentence, th.R.Fg, i18n.T("Ask about this machine")))
-	// the mode select in the composer carries the state, the sentence stays in one ink
-	note := env.ApprovalsNote(env.AskApprovals, p.approvals.Value("", e.Snapshot().Settings.Ask.Approvals))
-	if p.temporary.On {
-		note = i18n.T("Nothing here is saved or remembered.")
-	}
-	look.Place(gtx, image.Rect(composer.Min.X, proofTop, composer.Max.X, proofTop+proof),
-		kit.Text(th.Theme, th.T.Proof, th.R.Fg2, note))
-
-	offset := op.Offset(image.Pt(composer.Min.X, composer.Max.Y+gtx.Dp(th.Sp.S3))).Push(gtx.Ops)
-	tail.Add(gtx.Ops)
-	offset.Pop()
-
-	trend, loaded := p.usage.Trend()
-	if !loaded || len(trend.Values) == 0 || plot < gtx.Dp(trendLeast) {
-		return
-	}
-	trend.Height = unit.Dp(float32(plot) / gtx.Metric.PxPerDp)
-	top := composer.Max.Y + gtx.Dp(th.Sp.S3) + tailHeight + gtx.Dp(th.Sp.S5)
-	look.Place(gtx, image.Rect(composer.Min.X, top, composer.Max.X, top+plot+trendFrame(gtx, th)), func(gtx layout.Context) layout.Dimensions {
-		return trend.Layout(gtx, th)
-	})
-}
-
-// the suggestions, or once the first-run card in their place, and the readiness line, measured before the composer is placed so the chart's room is known
+// what to try, or once the first-run card in their place, and a line only when nothing can answer
 func (p *Page) layoutTail(gtx layout.Context, e *env.Env, width int) layout.Dimensions {
 	th := e.Theme
 	gtx.Constraints = layout.Constraints{Max: image.Pt(width, gtx.Constraints.Max.Y)}
 	texts := suggestionTexts()
+	model := p.draftRoute
+	if model == "" {
+		model = e.Snapshot().Settings.Ask.Model
+	}
+	trouble, troubled := p.ready.trouble(e, model)
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			if firstRunShown(e.Snapshot()) {
@@ -265,13 +213,13 @@ func (p *Page) layoutTail(gtx layout.Context, e *env.Env, width int) layout.Dime
 				return plaque.Layout(gtx, th.Theme)
 			})
 		}),
-		layout.Rigid(layout.Spacer{Height: th.Sp.S4}.Layout),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			model := p.draftRoute
-			if model == "" {
-				model = e.Snapshot().Settings.Ask.Model
+			if !troubled {
+				return layout.Dimensions{}
 			}
-			return p.ready.layout(gtx, e, model)
+			return layout.Inset{Top: th.Sp.S4}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				return p.ready.layout(gtx, e, trouble)
+			})
 		}),
 	)
 }
@@ -347,8 +295,7 @@ func (p *Page) layoutComposer(gtx layout.Context, e *env.Env, attached state.Att
 	options.Controls = append(options.Controls, func(gtx layout.Context) layout.Dimensions {
 		return p.approvals.Layout(gtx, e, env.AskApprovals, p.selected, may, p.composer.FocusTag())
 	})
-	memoryEnabled := memoryOn(e.Snapshot())
-	if memoryEnabled {
+	if memoryOn(e.Snapshot()) {
 		options.Controls = append(options.Controls, func(gtx layout.Context) layout.Dimensions {
 			return p.memory.layout(gtx, e, remembers, temporary, locked, p.composer.FocusTag())
 		})
@@ -375,19 +322,7 @@ func (p *Page) layoutComposer(gtx layout.Context, e *env.Env, attached state.Att
 		}
 	}
 	gtx.Constraints = layout.Constraints{Min: image.Pt(width, 0), Max: image.Pt(width, gtx.Constraints.Max.Y)}
-	dimensions := layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return p.composer.Layout(gtx, e.Theme, options)
-		}),
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			if !memoryEnabled || !locked {
-				return layout.Dimensions{}
-			}
-			return layout.Inset{Top: e.Theme.Sp.S1}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				return p.memory.lockReason(gtx, e)
-			})
-		}),
-	)
+	dimensions := p.composer.Layout(gtx, e.Theme, options)
 	if submission, submitted := p.composer.Submitted(); submitted {
 		switch {
 		case p.selected != "":

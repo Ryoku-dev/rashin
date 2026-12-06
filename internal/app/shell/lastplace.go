@@ -37,12 +37,9 @@ func restoredPlace(last state.LastPlace) Place {
 	return place
 }
 
-// a launch that named nothing opens where the window was closed, in the mode it was in
+// a launch that named nothing opens where the window was closed
 func resume(options Options) Options {
 	last := options.Preferences.Last
-	if options.Preferences.InTeams {
-		last = options.Preferences.Teams
-	}
 	named := options.Route != "" || options.Session != "" || options.Project != "" || options.SettingsSection != "" || options.Teams.Tab != ""
 	if named || last.Tab == "" {
 		return options

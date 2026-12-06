@@ -53,7 +53,7 @@ func (k *skillsSection) layout(e *env.Env, snapshot appstate.Snapshot, team prot
 		everywhere := skillsui.On(snapshot.Settings.Skills, set.ID)
 		detail := set.Summary
 		if !everywhere {
-			detail = i18n.T("Off for every model in Settings, Skills.")
+			detail = i18n.T("Off in Settings, Skills")
 		}
 		name := i18n.Tf("%s for this team", set.Name)
 		rows = append(rows, look.Setting{Title: set.Name, Detail: detail, Control: func(gtx layout.Context) layout.Dimensions {
@@ -86,12 +86,6 @@ func (k *skillsSection) layout(e *env.Env, snapshot appstate.Snapshot, team prot
 				return look.SettingsSlab(gtx, th, rows)
 			}
 		}
-		return look.Section(gtx, th, look.Head{Title: i18n.T("Skills"), Number: 8, Of: sectionCount}, func(gtx layout.Context) layout.Dimensions {
-			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-				layout.Rigid(look.Paragraph(th, th.T.Detail, th.R.Fg2, i18n.T("The built-in skill sets this team's members get, while the set is on in Settings too."))),
-				layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout),
-				layout.Rigid(body),
-			)
-		})
+		return look.Section(gtx, th, look.Head{Title: i18n.T("Skills")}, body)
 	}
 }

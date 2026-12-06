@@ -53,7 +53,7 @@ func (a *activityState) layout(gtx layout.Context, e *env.Env, page *pageState) 
 		}
 		return kit.Empty{
 			Icon: look.Icon.Activity, Title: i18n.T("Nothing has happened yet"),
-			Body: i18n.T("Commits, worktrees made and removed, reviews and task changes are recorded here."),
+			Body: i18n.T("Commits, worktrees, reviews and task changes are recorded here."),
 		}.Layout(gtx, th.Theme)
 	}
 	columns := activityColumns{time: gtx.Dp(104), actor: gtx.Dp(176), action: gtx.Dp(220), result: gtx.Dp(88)}
@@ -61,34 +61,21 @@ func (a *activityState) layout(gtx layout.Context, e *env.Env, page *pageState) 
 		columns = activityColumns{time: gtx.Dp(92), actor: gtx.Dp(112), action: gtx.Dp(168), result: gtx.Dp(80)}
 	}
 	names := activityNames{snapshot: e.Snapshot(), project: page.project}
-	return layout.Inset{Left: th.Sp.S4, Right: th.Sp.S3}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+	inset := look.ContentInset(e.Class)
+	return layout.Inset{Top: th.Sp.S3, Left: inset, Right: inset}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				return layout.Inset{Top: th.Sp.S4, Bottom: th.Sp.S2}.Layout(gtx,
-					look.SectionHead(th, look.Head{Title: i18n.T("Project history"), Number: 1, Of: 1}))
-			}),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				return layout.Inset{Bottom: th.Sp.S3}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-					return look.SpecStrip(gtx, th, []look.Spec{{Label: i18n.T("Entries"), Value: kit.Pad2(len(a.items))}})
-				})
-			}),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 				head := [...]string{i18n.T("When"), i18n.T("Who"), i18n.T("What"), i18n.T("On"), ""}
-				dimensions := layoutActivityRow(gtx, columns, gtx.Dp(36), func(column int) layout.Widget {
-					return kit.RawText(th.Theme, th.T.MonoSm, th.R.Fg3, head[column])
+				dimensions := layoutActivityRow(gtx, columns, gtx.Dp(look.SideRowHeight), func(column int) layout.Widget {
+					return kit.RawText(th.Theme, th.T.Caption, th.R.Fg3, head[column])
 				})
 				look.FillRect(gtx, image.Rect(0, dimensions.Size.Y-max(1, gtx.Dp(1)), dimensions.Size.X, dimensions.Size.Y), th.R.Vein)
 				return dimensions
 			}),
 			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-				return a.scroll.Layout(gtx, th, len(a.items)+1, func(gtx layout.Context, index int) layout.Dimensions {
-					if index == len(a.items) {
-						return layout.Inset{Top: th.Sp.S4, Bottom: th.Sp.S3}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-							return page.sheet.Colophon(gtx, th, page.sheetPage(e))
-						})
-					}
+				return a.scroll.Layout(gtx, th, len(a.items), func(gtx layout.Context, index int) layout.Dimensions {
 					item := a.items[index]
-					return layoutActivityRow(gtx, columns, gtx.Dp(40), func(column int) layout.Widget {
+					return layoutActivityRow(gtx, columns, gtx.Dp(look.SideRowHeight), func(column int) layout.Widget {
 						return activityCell(th, gtx.Now, names, item, column)
 					})
 				})

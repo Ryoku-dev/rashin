@@ -19,17 +19,17 @@ func (d *draft) layoutForm(gtx layout.Context, e *env.Env, p *Page) layout.Dimen
 		return look.SkeletonRows(gtx, th, 6, true)
 	}
 	d.handleMembers(gtx)
-	columns := ruled(th, &p.reveal, []part{
-		{title: i18n.T("Start from"), body: func(gtx layout.Context) layout.Dimensions {
+	parts := []layout.Widget{
+		section(th, i18n.T("Start from"), func(gtx layout.Context) layout.Dimensions {
 			return d.starts.layoutPick(gtx, e, p.templates.List(e), d.template, func(template protocol.TeamTemplate) { d.apply(e, template) })
-		}},
-		{title: i18n.T("The team"), body: d.layoutIdentity(e)},
-		{title: i18n.T("Lead"), body: d.layoutMember(e, d.members[0], false)},
-		{title: i18n.T("Members"), body: d.layoutMembers(e)},
-		{title: i18n.T("Tools"), body: d.layoutTools(th)},
-		{title: i18n.T("Permissions and spending"), body: d.layoutLimits(e)},
-	})
-	parts := append(columns[0], d.layoutMore(gtx, e))
+		}),
+		section(th, i18n.T("The team"), d.layoutIdentity(e)),
+		section(th, i18n.T("Lead"), d.layoutMember(e, d.members[0], false)),
+		section(th, i18n.T("Members"), d.layoutMembers(e)),
+		section(th, i18n.T("Tools"), d.layoutTools(th)),
+		section(th, i18n.T("Permissions and spending"), d.layoutLimits(e)),
+		d.layoutMore(gtx, e),
+	}
 	if d.problem != "" {
 		parts = append(parts, look.Paragraph(th, th.T.Body, th.R.Jasper, d.problem))
 	}
@@ -152,7 +152,7 @@ func (d *draft) layoutMembers(e *env.Env) layout.Widget {
 	return func(gtx layout.Context) layout.Dimensions {
 		children := make([]layout.FlexChild, 0, 2*len(rows)+2)
 		if len(rows) == 0 {
-			children = append(children, layout.Rigid(quiet(th, i18n.T("The lead works alone. Add members it can hand pieces of a task to."))))
+			children = append(children, layout.Rigid(quiet(th, i18n.T("The lead works alone until you add members."))))
 		}
 		for _, row := range rows {
 			children = append(children, layout.Rigid(row), layout.Rigid(layout.Spacer{Height: th.Sp.S4}.Layout))
@@ -180,9 +180,9 @@ func (d *draft) layoutTools(th *look.Theme) layout.Widget {
 	}
 	return func(gtx layout.Context) layout.Dimensions {
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-			layout.Rigid(tool(&d.screen, i18n.T("Opens apps on a hidden screen you can watch. It does not ask each time."))),
+			layout.Rigid(tool(&d.screen, i18n.T("Opens apps on a hidden screen you can watch"))),
 			layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout),
-			layout.Rigid(tool(&d.mail, i18n.T("Writes mail; every mail asks you first unless you trust its recipient."))),
+			layout.Rigid(tool(&d.mail, i18n.T("Writes mail and asks you first, unless you trust the recipient"))),
 		)
 	}
 }
@@ -214,7 +214,7 @@ func (d *draft) layoutLimits(e *env.Env) layout.Widget {
 				return d.limit.Layout(gtx, th)
 			})),
 			layout.Rigid(layout.Spacer{Height: th.Sp.S1}.Layout),
-			layout.Rigid(quiet(th, i18n.Tf("At the limit the team pauses and asks you to raise it. You are told at %d percent.", d.warn))),
+			layout.Rigid(quiet(th, i18n.Tf("At the limit the team pauses and asks you. You are told at %d percent.", d.warn))),
 		)
 	}
 }
@@ -251,7 +251,7 @@ func (d *draft) layoutMore(gtx layout.Context, e *env.Env) layout.Widget {
 			layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout),
 			layout.Rigid(labelled(th, i18n.T("Minutes per task"), func(gtx layout.Context) layout.Dimensions { return d.minutes.Layout(gtx, th.Theme) })),
 			layout.Rigid(layout.Spacer{Height: th.Sp.S1}.Layout),
-			layout.Rigid(quiet(th, i18n.T("A task that runs past it stops and says so. 0 lets it work as long as it needs."))),
+			layout.Rigid(quiet(th, i18n.T("0 lets a task work as long as it needs."))),
 			layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout),
 			layout.Rigid(labelled(th, i18n.T("Notifications"), func(gtx layout.Context) layout.Dimensions {
 				dimensions := teamsui.NotifySelect(gtx, e, &d.notify, d.notifyValue)
@@ -275,9 +275,9 @@ func (d *draft) layoutMore(gtx layout.Context, e *env.Env) layout.Widget {
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 				return d.moreClick.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 					return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-						layout.Rigid(kit.Text(th.Theme, th.T.Section, th.R.Fg, i18n.T("More"))),
+						layout.Rigid(kit.Text(th.Theme, th.T.Label, th.R.Fg2, i18n.T("More options"))),
 						layout.Rigid(layout.Spacer{Width: th.Sp.S1}.Layout),
-						layout.Rigid(look.IconWidget(arrow, 20, th.R.Fg2)),
+						layout.Rigid(look.IconWidget(arrow, 18, th.R.Fg2)),
 					)
 				})
 			}),
@@ -288,13 +288,9 @@ func (d *draft) layoutMore(gtx layout.Context, e *env.Env) layout.Widget {
 
 func (d *draft) layoutAside(gtx layout.Context, e *env.Env, members []protocol.Member) layout.Dimensions {
 	th := e.Theme
-	snapshot := e.Snapshot()
 	rows := []layout.Widget{
-		func(gtx layout.Context) layout.Dimensions {
-			return teamsui.CrewChart(gtx, th, snapshot, members, nil, teamsui.MiniCrew(th))
-		},
-		kit.AsideNote(th.Theme, i18n.Tf("Works in %s.", paths.Short(d.folderPath()))),
-		kit.AsideNote(th.Theme, i18n.T("Runs in a sandbox: it reads your files but writes only in its folder, and never reaches your keyring, the vault or other teams.")),
+		kit.AsideNote(th.Theme, memberNames(members)),
+		kit.AsideNote(th.Theme, i18n.Tf("Writes only in %s.", paths.Short(d.folderPath()))),
 	}
 	if d.screen.Value {
 		rows = append(rows, kit.AsideNote(th.Theme, i18n.T("May use its own screen.")))

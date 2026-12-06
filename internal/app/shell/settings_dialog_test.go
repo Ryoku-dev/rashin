@@ -36,15 +36,15 @@ func TestSettingsModalReturnsToWorkspace(t *testing.T) {
 	}
 }
 
-func TestSettingsAdvancedDisclosure(t *testing.T) {
+func TestSettingsMoreOptionsDisclosure(t *testing.T) {
 	s := newStage(t, image.Pt(1440, 900))
 	s.open("settings/ask")
-	s.await("advanced disclosure", func() bool { _, ok := s.named("Advanced"); return ok })
+	s.await("more options disclosure", func() bool { _, ok := s.named("More options"); return ok })
 	if _, ok := s.named("Learn from the shell"); ok {
-		t.Fatal("advanced setting starts expanded")
+		t.Fatal("a secondary setting starts expanded")
 	}
-	s.click("Advanced")
-	s.await("advanced setting", func() bool { _, ok := s.named("Learn from the shell"); return ok })
+	s.click("More options")
+	s.await("the secondary setting", func() bool { _, ok := s.named("Learn from the shell"); return ok })
 }
 
 func TestSettingsCategoriesScrollIndependently(t *testing.T) {
@@ -56,7 +56,7 @@ func TestSettingsCategoriesScrollIndependently(t *testing.T) {
 	s.click("Open Features")
 	s.scrollToFeatureControl("Open Theia settings")
 	s.click("Appearance")
-	if row, shown := s.named("Design"); !shown || row.Desc.Bounds.Min.Y < 0 || row.Desc.Bounds.Max.Y > s.size.Y {
+	if row, shown := s.named("Style"); !shown || row.Desc.Bounds.Min.Y < 0 || row.Desc.Bounds.Max.Y > s.size.Y {
 		t.Fatal("opening Appearance inherited the previous category's scroll position")
 	}
 	at := f32.Pt(950, 440)
@@ -89,7 +89,7 @@ func TestSettingsSearchOpensCategoryAndRestoresTheRail(t *testing.T) {
 	})
 	s.click("Appearance")
 	s.await("appearance settings", func() bool {
-		_, shown := s.named("Design")
+		_, shown := s.named("Style")
 		return shown
 	})
 }

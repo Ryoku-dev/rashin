@@ -48,7 +48,7 @@ func (p *Page) promptsBlocks(gtx layout.Context, e *env.Env, blocks []layout.Wid
 			b.load(e)
 		}
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-			layout.Rigid(groupHead(th, i18n.T("Prompt library"), i18n.T("Type / in Ask to use a prompt, template or snippet. Built-ins stay unchanged, but you can copy them."))),
+			layout.Rigid(groupHead(th, i18n.T("Prompt library"), i18n.T("Type / in Ask to use a prompt, template or snippet."))),
 			layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 				return look.Flow{Gap: th.Sp.S2, LineGap: th.Sp.S2}.Layout(gtx, 2, func(gtx layout.Context, index int) layout.Dimensions {

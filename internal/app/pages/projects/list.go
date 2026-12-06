@@ -2,7 +2,6 @@ package projects
 
 import (
 	"image"
-	"strings"
 
 	"gioui.org/layout"
 	"gioui.org/widget"
@@ -18,121 +17,42 @@ import (
 	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
-const (
-	projectPrefix  = "project:"
-	worktreePrefix = "worktree:"
-	viewPrefix     = "view:"
-)
-
-func worktreeRowID(project, path string) string { return worktreePrefix + project + "\x00" + path }
-func viewRowID(project, view string) string     { return viewPrefix + project + "\x00" + view }
+// the sidebar lists the projects; a project's worktrees and views live in its pane
 func (p *Page) List(gtx layout.Context, e *env.Env) look.ListDimensions {
 	state := &p.state
 	snapshot := e.Snapshot()
-	selected, hasSelected := state.selectedWorktree(e)
-	rows := make([]look.SideRow, 0, len(snapshot.Projects)*4)
+	rows := make([]look.SideRow, 0, len(snapshot.Projects))
 	for _, project := range snapshot.Projects {
 		state.ensureProjectData(e, project.ID)
-		open := !state.collapsed[project.ID]
-		rows = append(rows, look.SideRow{
-			ID: projectPrefix + project.ID, Title: project.Name, Branch: true, Open: open,
-			Strong: project.ID == state.project, Menu: true,
-		})
-		if !open {
-			continue
-		}
-		if project.ID == state.project {
-			for _, view := range projectViews {
-				_, title, gloss := look.ProjectView(view)
-				row := look.SideRow{ID: viewRowID(project.ID, view), Title: title, Depth: 1}
-				if e.Theme.Desktop.Gloss {
-					row.Facts = gloss
-				}
-				rows = append(rows, row)
-			}
-		}
-		for _, worktree := range snapshot.Worktrees[project.ID] {
-			row := worktreeRow(e.Theme, snapshot, worktree)
-			if project.ID == state.project && worktreeScoped(state.tab) && hasSelected && worktree.Path == selected.Path {
-				row.Strong = true
-			}
-			rows = append(rows, row)
-		}
+		rows = append(rows, projectRow(snapshot, project))
 	}
-	state.list.Empty = i18n.T("Projects you add are listed here with their worktrees.")
-	dimensions := state.list.Layout(gtx, e.Theme, e.Overlays, []look.SideGroup{{Rows: rows}}, state.selectedRow(e))
+	state.list.Empty = i18n.T("Projects you add are listed here.")
+	dimensions := state.list.Layout(gtx, e.Theme, e.Overlays, []look.SideGroup{{Rows: rows}}, state.project)
 	for _, event := range state.list.Events() {
-		if rest, ok := strings.CutPrefix(event.ID, viewPrefix); ok {
-			project, view, _ := strings.Cut(rest, "\x00")
-			if event.Kind == look.SideOpen {
-				e.NavigateWork(project, view, state.worktree)
-			}
-			continue
-		}
-		project, worktree, isWorktree := splitRowID(event.ID)
 		switch event.Kind {
-		case look.SideToggle:
-			state.collapsed[project] = !state.collapsed[project]
 		case look.SideOpen:
-			view := state.tab
-			if project != state.project || (isWorktree && !worktreeScoped(view)) {
-				view = TabOverview
+			view, worktree := state.tab, state.worktree
+			if event.ID != state.project {
+				view, worktree = TabOverview, ""
 			}
-			e.NavigateWork(project, view, worktree)
+			e.NavigateWork(event.ID, view, worktree)
 		case look.SideMenu:
-			if isWorktree {
-				state.openWorktreeMenu(e, project, worktree, event.Anchor)
-			} else {
-				state.openProjectMenu(e, project, event.Anchor)
-			}
+			state.openProjectMenu(e, event.ID, event.Anchor)
 		}
 	}
 	return dimensions
 }
 
-func worktreeScoped(view string) bool { return view == TabOverview || view == TabChanges }
-
-func (p *pageState) selectedRow(e *env.Env) string {
-	if p.project == "" {
-		return ""
+func projectRow(snapshot appstate.Snapshot, project protocol.ProjectInfo) look.SideRow {
+	row := look.SideRow{ID: project.ID, Title: project.Name, Menu: true}
+	if project.Attention > 0 {
+		row.Tone = palette.Attention
 	}
-	if p.listShown && !p.collapsed[p.project] {
-		return viewRowID(p.project, p.tab)
-	}
-	if worktree, ok := p.selectedWorktree(e); ok && worktreeScoped(p.tab) && !p.collapsed[p.project] {
-		return worktreeRowID(p.project, worktree.Path)
-	}
-	return projectPrefix + p.project
-}
-
-func splitRowID(id string) (project, worktree string, isWorktree bool) {
-	if rest, ok := strings.CutPrefix(id, worktreePrefix); ok {
-		project, worktree, _ = strings.Cut(rest, "\x00")
-		return project, worktree, true
-	}
-	return strings.TrimPrefix(id, projectPrefix), "", false
-}
-
-func worktreeRow(th *look.Theme, snapshot appstate.Snapshot, worktree protocol.WorktreeInfo) look.SideRow {
-	row := look.SideRow{ID: worktreeRowID(worktree.Project, worktree.Path), Title: worktree.Name, Depth: 1, Menu: true}
-	// under its project the main worktree would repeat the project's name, so it is called what it is
-	if worktree.Main {
-		row.Title = i18n.T("Project folder")
-	}
-	for _, id := range worktree.Sessions {
-		switch snapshot.Sessions[id].State {
-		case protocol.StateWorking:
-			row.Working = true
-		case protocol.StateWaiting, protocol.StateFailed:
-			row.Tone = palette.Attention
-		}
-	}
-	if status := worktree.Status; status != nil {
-		if status.Conflicted > 0 {
-			row.Tone = palette.Attention
-		}
-		if status.Added+status.Removed > 0 {
-			row.Trail = look.DiffCount(th, status.Added, status.Removed, false)
+	for _, worktree := range snapshot.Worktrees[project.ID] {
+		for _, id := range worktree.Sessions {
+			if snapshot.Sessions[id].State == protocol.StateWorking {
+				row.Working = true
+			}
 		}
 	}
 	return row
@@ -163,28 +83,6 @@ func (p *pageState) openProjectMenu(e *env.Env, project string, anchor image.Rec
 			p.settings.open(info)
 		case 4:
 			p.forget.open(info)
-		}
-	})
-}
-
-func (p *pageState) openWorktreeMenu(e *env.Env, project, worktree string, anchor image.Rectangle) {
-	items := []kit.MenuItem{
-		{Icon: look.Icon.Agents, Label: i18n.T("New session here")},
-		{Icon: look.Icon.Diff, Label: i18n.T("Open changes")},
-		{Icon: look.Icon.Terminal, Label: i18n.T("Open terminal")},
-		{Icon: look.Icon.Folder, Label: i18n.T("Open folder")},
-	}
-	p.openListMenu(e, anchor, items, func(item int) {
-		switch item {
-		case 0:
-			p.project = project
-			p.newSession(e, worktree)
-		case 1:
-			e.NavigateWork(project, TabChanges, worktree)
-		case 2:
-			e.OpenTerminal(worktree)
-		case 3:
-			e.OpenFolder(worktree)
 		}
 	})
 }

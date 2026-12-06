@@ -34,10 +34,9 @@ func TestALaunchThatNamesAPlaceGoesThere(t *testing.T) {
 	}
 }
 
-func TestTheWindowReopensInTeamsWhereItWasLeft(t *testing.T) {
+func TestTheWindowReopensOnATeamsPlace(t *testing.T) {
 	team := lastPlace(Place{Tab: protocol.TabTeams, Team: "team-research", TeamView: "spend"})
-	preferences := state.AppPreferences{Last: lastPlace(Place{Tab: protocol.TabAgent, Session: "agent-1"}), Teams: team, InTeams: true}
-	resumed := resume(Options{Preferences: preferences})
+	resumed := resume(Options{Preferences: state.AppPreferences{Last: team}})
 	if resumed.Teams.Tab != protocol.TabTeams || resumed.Teams.Team != "team-research" || resumed.Teams.View != "spend" || resumed.Session != "" {
 		t.Fatalf("reopened at %+v, want the team's spend", resumed)
 	}

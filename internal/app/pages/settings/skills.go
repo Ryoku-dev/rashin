@@ -94,8 +94,8 @@ func (p *Page) skillsBlocks(gtx layout.Context, e *env.Env, blocks []layout.Widg
 }
 
 func (k *skillsPanel) layoutTitle(gtx layout.Context, th *look.Theme, root string) layout.Dimensions {
-	proof := i18n.T("Every model Rashin runs gets the sets that are on: Ask, agent sessions and teams.")
-	k.folder.Kind, k.folder.Small, k.folder.Label = kit.PlaqueTonal, true, i18n.T("Show in files")
+	proof := i18n.T("Ask, agent sessions and teams get the sets that are on.")
+	k.folder.Kind, k.folder.Small, k.folder.Label = kit.PlaqueQuiet, true, i18n.T("Show in files")
 	words := func(gtx layout.Context) layout.Dimensions {
 		return groupHead(th, i18n.T("Skill sets"), proof)(gtx)
 	}
@@ -124,9 +124,9 @@ func (k *skillsPanel) layoutSet(gtx layout.Context, e *env.Env, settings protoco
 	th := e.Theme
 	controls := k.controls(group.ID)
 	controls.toggle.Value = skillsui.On(settings, group.ID)
-	byline := i18n.Tf("By %s, %s licence, %d skills.", group.By, group.License, len(group.Skills))
+	byline := i18n.Tf("By %s, %s licence, %d skills", group.By, group.License, len(group.Skills))
 	if len(group.Skills) == 1 {
-		byline = i18n.Tf("By %s, %s licence, one skill.", group.By, group.License)
+		byline = i18n.Tf("By %s, %s licence, one skill", group.By, group.License)
 	}
 	heading := func(gtx layout.Context) layout.Dimensions {
 		return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
@@ -206,7 +206,7 @@ func (k *skillsPanel) layoutMissing(gtx layout.Context, e *env.Env, controls *sk
 		return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Baseline}.Layout(gtx,
 			layout.Rigid(kit.Claim(th.Theme, palette.Attention, i18n.T("Missing"))),
 			layout.Rigid(layout.Spacer{Width: th.Sp.S3}.Layout),
-			layout.Flexed(1, look.Paragraph(th, th.T.Detail, th.R.Fg2, i18n.Tf("Its skills need the %s command, which this computer doesn't have. They say so when they run.", need.Command))),
+			layout.Flexed(1, look.Paragraph(th, th.T.Detail, th.R.Fg2, i18n.Tf("Its skills need the %s command, which this computer doesn't have.", need.Command))),
 		)
 	}
 	if need.Install == "" {
@@ -257,7 +257,9 @@ func (row *skillRow) layout(gtx layout.Context, th *look.Theme, skill protocol.S
 			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 				layout.Rigid(kit.Text(th.Theme, th.T.Row, th.R.Fg, skill.Name)),
 				layout.Rigid(layout.Spacer{Height: th.Sp.S1}.Layout),
-				layout.Rigid(look.Paragraph(th, th.T.Detail, th.R.Fg2, skill.Description)),
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+					return kit.Label{Style: th.T.Detail, Color: th.R.Fg2, MaxLines: 1}.Layout(gtx, th.Theme, skill.Description)
+				}),
 			)
 		}),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {

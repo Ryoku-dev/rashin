@@ -75,7 +75,6 @@ type viewState struct {
 	scroll           look.Scroller
 	slab             look.Selection
 	search           kit.Search
-	finder           kit.Search
 
 	scopeChoice       look.Select
 	scope             string
@@ -150,11 +149,8 @@ func (v *viewState) reset(project string) {
 	v.conflictWorktree = ""
 	v.actions = nil
 	v.search.SetText("")
-	v.finder.SetText("")
 	v.search.Editor.SingleLine = true
 	v.search.Editor.Submit = true
-	v.finder.Editor.SingleLine = true
-	v.finder.Editor.Submit = true
 }
 
 func (v *viewState) row(id string) *rowState {

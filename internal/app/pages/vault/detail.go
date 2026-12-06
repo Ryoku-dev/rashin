@@ -23,7 +23,6 @@ import (
 type detail struct {
 	header look.PaneHeader
 	scroll look.Scroller
-	sheet  look.Sheet
 	rise   look.Rise
 	recent recent
 
@@ -43,7 +42,6 @@ const (
 	itemForm detailItem = iota
 	itemTrust
 	itemUse
-	itemDetailColophon
 )
 
 func (d *detail) layout(gtx layout.Context, e *env.Env, p *Page, credential protocol.Credential) layout.Dimensions {
@@ -52,17 +50,15 @@ func (d *detail) layout(gtx layout.Context, e *env.Env, p *Page, credential prot
 	if !d.busy && d.stale(snapshot.Teams, credential) {
 		d.seed(credential)
 	}
-	items := []detailItem{itemForm, itemTrust, itemUse, itemDetailColophon}
+	items := []detailItem{itemForm, itemTrust, itemUse}
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return d.layoutHeader(gtx, e, p, credential) }),
 		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
 			gtx.Constraints.Min = gtx.Constraints.Max
 			return d.rise.Layout(gtx, e.Theme, credential.ID, 8, func(gtx layout.Context) layout.Dimensions {
-				return d.sheet.Layout(gtx, e.Theme, look.PartPage(protocol.TabVault, 1, credential.Name, ""), func(gtx layout.Context) layout.Dimensions {
-					return d.scroll.Layout(gtx, e.Theme, len(items), func(gtx layout.Context, index int) layout.Dimensions {
-						return look.ReadingColumn(gtx, e.Class, func(gtx layout.Context) layout.Dimensions {
-							return d.layoutItem(gtx, e, snapshot, credential, items[index])
-						})
+				return d.scroll.Layout(gtx, e.Theme, len(items), func(gtx layout.Context, index int) layout.Dimensions {
+					return look.ReadingColumn(gtx, e.Class, func(gtx layout.Context) layout.Dimensions {
+						return d.layoutItem(gtx, e, snapshot, credential, items[index])
 					})
 				})
 			})
@@ -94,18 +90,8 @@ func (d *detail) seed(credential protocol.Credential) {
 }
 
 func (d *detail) layoutHeader(gtx layout.Context, e *env.Env, p *Page, credential protocol.Credential) layout.Dimensions {
-	facts := make([]look.HeaderFact, 0, len(credential.Hosts)+3)
-	for _, host := range credential.Hosts {
-		facts = append(facts, look.HeaderFact{Text: host, Kind: look.FactToken})
-	}
-	if credential.Use == protocol.CredentialMail {
-		facts = append(facts, look.HeaderFact{Text: i18n.T("Mail account password")})
-	}
-	facts = append(facts,
-		look.HeaderFact{Text: teamCount(len(credential.Teams))},
-		look.HeaderFact{Text: i18n.Tf("fp %s", credential.Fingerprint), Kind: look.FactToken},
-		look.HeaderFact{Text: i18n.Tf("version %d", credential.Version)},
-	)
+	// where it may go and who may use it stand in the form below
+	facts := []look.HeaderFact{{Text: i18n.Tf("fp %s", credential.Fingerprint), Kind: look.FactToken}}
 	content := look.PaneHeaderContent{
 		Title:    credential.Name,
 		Facts:    facts,
@@ -131,8 +117,6 @@ func (d *detail) layoutItem(gtx layout.Context, e *env.Env, snapshot state.Snaps
 	}
 	return layout.Inset{Top: top, Bottom: th.Sp.S3}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		switch item {
-		case itemDetailColophon:
-			return d.sheet.Colophon(gtx, th, look.PartPage(protocol.TabVault, 1, credential.Name, ""))
 		case itemForm:
 			return d.layoutForm(gtx, e, snapshot.Teams, credential)
 		case itemTrust:
@@ -147,7 +131,7 @@ func (d *detail) layoutItem(gtx layout.Context, e *env.Env, snapshot state.Snaps
 			}
 			for _, event := range d.recent.events {
 				children = append(children, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-					return layoutEvent(gtx, th, snapshot.Teams, event, false)
+					return layoutEvent(gtx, th, snapshot.Teams, event)
 				}))
 			}
 			return layout.Inset{Bottom: th.Sp.S5}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
@@ -184,8 +168,6 @@ func (d *detail) layoutForm(gtx layout.Context, e *env.Env, teams []protocol.Tea
 			layout.Rigid(look.Paragraph(th, th.T.Detail, th.R.Fg2, sentAs(credential))),
 			layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return d.hosts.Layout(gtx, th.Theme) }),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout),
-			layout.Rigid(chips(th, hosts)),
 			layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout),
 		)
 	}

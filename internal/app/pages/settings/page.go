@@ -44,19 +44,17 @@ const selectWidth unit.Dp = 260
 
 // every control applies as it changes, there's nothing to save
 type Page struct {
-	askAdvanced     foldRow
-	askAdvancedOpen bool
-	scroll          look.Scroller
-	blocks          []layout.Widget
+	askMore     foldRow
+	askMoreOpen bool
+	scroll      look.Scroller
+	blocks      []layout.Widget
 	// the sections stand in the sidebar's list with a search over them, a picker tops the column while the sidebar can't show them
-	sections    look.SideList
-	find        kit.Search
-	index       look.Select
-	listed      bool
-	current     int
-	jumped      bool
-	jumpFeature string
-	jumpBlock   int
+	sections look.SideList
+	find     kit.Search
+	index    look.Select
+	listed   bool
+	current  int
+	jumped   bool
 
 	// what a machine that never changed a setting has, and what differs from it this frame
 	defaults protocol.Settings
@@ -128,7 +126,7 @@ func (p *Page) OpenSection(name string) {
 func (p *Page) AskTurnOff() { p.offOpen, p.off.Dialog.Open, p.off.Danger = true, true, true }
 
 func (p *Page) jump(section int) {
-	p.current, p.jumped, p.jumpFeature = section, true, ""
+	p.current, p.jumped = section, true
 }
 
 func (p *Page) ListShown(shown bool) { p.listed = shown }

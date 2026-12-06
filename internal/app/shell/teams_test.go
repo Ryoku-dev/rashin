@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"gioui.org/f32"
+	"gioui.org/io/key"
 	"gioui.org/io/pointer"
 
 	"github.com/Ryoku-dev/rashin/internal/app/env"
@@ -45,40 +46,59 @@ func TestEveryTeamsRouteParses(t *testing.T) {
 	}
 }
 
-func TestTheModeSwitchGoesBothWays(t *testing.T) {
+func TestOneSidebarReachesEveryDestination(t *testing.T) {
 	stage := newStage(t, image.Pt(1440, 900))
-	stage.click("Teams")
-	if stage.shell.router.Tab != protocol.TabInbox || !stage.shell.router.TeamsMode() {
-		t.Fatalf("the Teams segment went to %q, want the Inbox", stage.shell.router.Tab)
-	}
-	for _, name := range []string{"Inbox", "Teams", "Dreams", "Work", "Routines", "Vault", "Activity"} {
+	for _, name := range []string{"Ask", "Agents", "Projects", "Index", "Inbox", "Work", "Routines", "Dreams", "More destinations", "Memory", "Learning", "Settings"} {
 		if _, ok := stage.named(name); !ok {
-			t.Errorf("Teams mode shows no %s", name)
+			t.Errorf("the sidebar shows no %s", name)
 		}
 	}
-	if _, ok := stage.named("Projects"); ok {
-		t.Error("Teams mode still shows Rashin's Projects")
+	if _, ok := stage.named("Vault"); ok {
+		t.Error("Vault shows while More is shut")
 	}
-	stage.click("Rashin")
-	if stage.shell.router.Tab != protocol.TabAsk || stage.shell.router.TeamsMode() {
-		t.Fatalf("the Rashin segment went to %q, want Ask", stage.shell.router.Tab)
+	stage.click("Routines")
+	if stage.shell.router.Tab != protocol.TabRoutines {
+		t.Fatalf("Routines went to %q", stage.shell.router.Tab)
 	}
-	for _, name := range []string{"Ask", "Agents", "Projects", "Index"} {
-		if _, ok := stage.named(name); !ok {
-			t.Errorf("Rashin mode shows no %s", name)
-		}
+	stage.click("More destinations")
+	stage.click("Vault")
+	if stage.shell.router.Tab != protocol.TabVault {
+		t.Fatalf("Vault under More went to %q", stage.shell.router.Tab)
 	}
-	if _, ok := stage.named("Routines"); ok {
-		t.Error("Rashin mode still shows Teams' Routines")
+	stage.click("Projects")
+	if stage.shell.router.Tab != protocol.TabProjects {
+		t.Fatalf("Projects went to %q, the sidebar stayed on Teams' destinations", stage.shell.router.Tab)
+	}
+	stage.click("More destinations")
+	if _, ok := stage.named("Vault"); ok {
+		t.Error("More did not shut again")
+	}
+}
+
+func TestTheExampleChipSaysNoModelIsCalled(t *testing.T) {
+	stage := newStage(t, image.Pt(1440, 900))
+	stage.click("Example data")
+	words := "Rashin is showing sample data. No model is called and no tokens are used."
+	if _, ok := stage.named(words); !ok {
+		t.Fatalf("the Example chip opened nothing; there is: %v", stage.names())
+	}
+	stage.press(key.NameEscape, 0)
+	if _, ok := stage.named(words); ok {
+		t.Error("Escape left the Example popover open")
 	}
 }
 
 func TestTeamSettingsUseModelsWithoutSeparateSignIn(t *testing.T) {
 	stage := newStage(t, image.Pt(1440, 1200))
+	stage.open("teams/team-research/members")
+	if _, ok := stage.named("Set every member's model"); !ok {
+		t.Fatal("the team's members lack \"Set every member's model\"")
+	}
 	stage.open("teams/team-research/settings")
+	stage.reveal("More options")
+	stage.click("More options")
 	want := map[string]bool{
-		"Identity": true, "Crew and models": true, "Set every member's model": true,
-		"Tools and access": true, "Permissions": true, "Budget and limits": true,
+		"Identity": true, "Tools and access": true, "Permissions": true, "Budget and limits": true,
 		"Notifications": true, "Memory": true, "Skills": true,
 	}
 	at := f32.Pt(1100, 600)
@@ -102,5 +122,27 @@ func TestTeamSettingsUseModelsWithoutSeparateSignIn(t *testing.T) {
 	}
 	for name := range want {
 		t.Errorf("the team settings lack %q", name)
+	}
+}
+
+// a row on the Teams board shows its team beside the list; Open team opens its page, and Alt+Left comes back
+func TestATeamRowShowsItsTeamAndOpensItsPage(t *testing.T) {
+	stage := newStage(t, image.Pt(1440, 900))
+	stage.open("teams")
+	stage.click("News digest")
+	stage.await("the detail shows the team", func() bool {
+		_, ok := stage.named("Curator, Reader")
+		return ok
+	})
+	if current := stage.shell.router.Current(); current.Team != "" {
+		t.Fatalf("selecting a row opened %+v, want the board to stay", current)
+	}
+	stage.click("Open team")
+	if current := stage.shell.router.Current(); current.Team != "team-news" || current.TeamView != env.TeamOverview {
+		t.Fatalf("Open team went to %+v, want the News digest overview", current)
+	}
+	stage.press(key.NameLeftArrow, key.ModAlt)
+	if current := stage.shell.router.Current(); current.Tab != protocol.TabTeams || current.Team != "" {
+		t.Fatalf("Alt+Left went to %+v, want the Teams board", current)
 	}
 }

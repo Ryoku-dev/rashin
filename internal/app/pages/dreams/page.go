@@ -1,7 +1,7 @@
 // Package dreams is the Dreams destination of Teams mode: every dream the
-// user started, a dream's own page with where its manager stands, what it
-// asks, its team, its work and what it presented, and the dialog that starts
-// a new one.
+// user started as a row beside the selected one, a dream's own page with
+// what it asks, where it stands, its phases, team and work, and the dialog
+// that starts a new one.
 package dreams
 
 import (
@@ -18,7 +18,6 @@ import (
 type Page struct {
 	place env.TeamsPlace
 
-	list   look.SideList
 	board  board
 	view   dreamView
 	create createDialog
@@ -50,9 +49,8 @@ func (p *Page) Select(e *env.Env, place env.TeamsPlace) {
 		place.DreamDraft = nil
 		place.Draft = ""
 	}
-	// arriving at the board plays its rise again; a dream's page plays its own when another dream opens
-	if place.Team == "" && p.place.Team != "" {
-		p.board.reveal.Reset()
+	if place.Team != "" {
+		p.board.selected = place.Team
 	}
 	p.place = place
 }
@@ -63,28 +61,6 @@ func (p *Page) Content(gtx layout.Context, e *env.Env) layout.Dimensions {
 		return p.view.layout(gtx, e, p, dream)
 	}
 	return p.board.layout(gtx, e, p)
-}
-
-// Sheet names the open dream with its phase and standing.
-func (p *Page) Sheet(e *env.Env) look.SheetPage {
-	snapshot := e.Snapshot()
-	if dream, ok := dreamByID(snapshot.Teams, p.place.Team); ok {
-		page := look.PartPage(protocol.TabDreams, 1, dream.Name, "")
-		word, _, _ := standing(snapshot, dream)
-		page.Facts = []string{word}
-		if !finished(dream) {
-			page.Facts = []string{phaseWord(dream.Dream.Phase), word}
-		}
-		return page
-	}
-	return look.PageFor(protocol.TabDreams)
-}
-
-func (p *Page) SheetProgress() float32 {
-	if p.place.Team != "" {
-		return p.view.scroll.Progress(p.view.rows)
-	}
-	return p.board.scroll.Progress(p.board.rows)
 }
 
 // New opens the New dream dialog.

@@ -13,7 +13,6 @@ import (
 	"github.com/Ryoku-dev/rashin/internal/app/env"
 	"github.com/Ryoku-dev/rashin/internal/app/look"
 	"github.com/Ryoku-dev/rashin/internal/app/pages/graph"
-	"github.com/Ryoku-dev/rashin/internal/paths"
 	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
@@ -21,36 +20,32 @@ var projectViews = [...]string{TabOverview, TabGraph, TabChanges, TabTasks, TabA
 
 func (p *pageState) layoutProject(gtx layout.Context, e *env.Env) layout.Dimensions {
 	info, _ := p.projectInfo(e)
-	return p.sheet.Layout(gtx, e.Theme, p.sheetPage(e), func(gtx layout.Context) layout.Dimensions {
-		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return p.layoutHeader(gtx, e, info) }),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				if p.listShown {
-					return layout.Dimensions{}
-				}
-				return p.layoutTabs(gtx, e)
-			}),
-			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-				gtx.Constraints.Min = gtx.Constraints.Max
-				key := p.project + "\x00" + p.tab
-				if p.risen != p.project {
-					p.risen = p.project
-					return p.layoutView(gtx, e)
-				}
-				return p.rise.Layout(gtx, e.Theme, key, 14, func(gtx layout.Context) layout.Dimensions {
-					return p.layoutView(gtx, e)
-				})
-			}),
-		)
-	})
+	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return p.layoutHeader(gtx, e, info) }),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return p.layoutTabs(gtx, e) }),
+		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+			gtx.Constraints.Min = gtx.Constraints.Max
+			key := p.project + "\x00" + p.tab
+			if p.risen != p.project {
+				p.risen = p.project
+				return p.layoutView(gtx, e)
+			}
+			return p.rise.Layout(gtx, e.Theme, key, 14, func(gtx layout.Context) layout.Dimensions {
+				return p.layoutView(gtx, e)
+			})
+		}),
+	)
 }
 
 func (p *pageState) layoutHeader(gtx layout.Context, e *env.Env, info protocol.ProjectInfo) layout.Dimensions {
 	content := look.PaneHeaderContent{
-		Title:   info.Name,
-		Facts:   []look.HeaderFact{{Text: paths.Short(info.Root), Kind: look.FactToken}},
-		Actions: []look.HeaderAction{{Icon: look.Icon.Terminal, Label: i18n.T("Terminal"), Description: i18n.T("Open a terminal here")}, {Icon: look.Icon.Folder, Label: i18n.T("Folder"), Description: i18n.T("Open the folder")}},
+		Title: info.Name,
+		Actions: []look.HeaderAction{
+			{Icon: look.Icon.Terminal, Description: i18n.T("Open a terminal here")},
+			{Icon: look.Icon.Folder, Description: i18n.T("Open the folder")},
+		},
 		Menu: []kit.MenuItem{
+			{Icon: look.Icon.Add, Label: i18n.T("New worktree"), Disabled: !info.Git},
 			{Icon: look.Icon.Settings, Label: i18n.T("Project settings")},
 			{Divider: true},
 			{Icon: look.Icon.Close, Label: i18n.T("Forget project"), Danger: true},
@@ -68,15 +63,20 @@ func (p *pageState) layoutHeader(gtx layout.Context, e *env.Env, info protocol.P
 		}
 	}
 	if item, ok := p.header.MenuClicked(); ok {
-		if item == 0 {
+		switch item {
+		case 0:
+			e.NavigateWork(p.project, TabOverview, p.worktree)
+			p.overview.openNew(e, p, info)
+		case 1:
 			p.settings.open(info)
-		} else {
+		case 3:
 			p.forget.open(info)
 		}
 	}
 	return dimensions
 }
 
+// the views of the project in a 44 strip, its first tab under the header's title
 func (p *pageState) layoutTabs(gtx layout.Context, e *env.Env) layout.Dimensions {
 	th := e.Theme
 	p.tabs.Labels = []string{i18n.T("Overview"), i18n.T("Graph"), i18n.T("Changes"), i18n.T("Tasks"), i18n.T("Activity")}
@@ -85,7 +85,9 @@ func (p *pageState) layoutTabs(gtx layout.Context, e *env.Env) layout.Dimensions
 			p.tabs.Selected = index
 		}
 	}
-	dimensions := p.tabs.Layout(gtx, th.Theme)
+	dimensions := layout.Inset{Left: th.Sp.S4}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		return p.tabs.Layout(gtx, th.Theme)
+	})
 	if index, changed := p.tabs.Changed(); changed && index < len(projectViews) {
 		e.NavigateWork(p.project, projectViews[index], p.worktree)
 	}

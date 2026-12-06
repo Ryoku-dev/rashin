@@ -9,7 +9,6 @@ import (
 	"gioui.org/unit"
 
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
-	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/tokens"
 	"ryoku-i18n"
 
 	"github.com/Ryoku-dev/rashin/internal/app/env"
@@ -27,6 +26,9 @@ const (
 
 var sections = []string{sectionSkills, sectionDecisions, sectionRules, sectionReports}
 
+// the page's column: rows read across it, the pane stays around it
+const columnWidth unit.Dp = 960
+
 func sectionTitle(id string) string {
 	switch id {
 	case sectionSkills:
@@ -39,6 +41,17 @@ func sectionTitle(id string) string {
 		return i18n.T("Tool reports")
 	}
 	return i18n.T("Learning")
+}
+
+// the chip's word, shorter than the group's title
+func sectionChip(id string) string {
+	switch id {
+	case sectionSkills:
+		return i18n.T("Skills")
+	case sectionDecisions:
+		return i18n.T("Decisions")
+	}
+	return sectionTitle(id)
 }
 
 func sectionFeature(id string) string {
@@ -57,14 +70,11 @@ func sectionFeature(id string) string {
 
 type Page struct {
 	header    look.PaneHeader
-	index     look.SideList
 	scroll    look.Scroller
-	chooser   look.Select
-	paper     look.Sheet
+	filters   kit.Filters
 	features  [4]kit.Plaque
 	rise      look.Reveal
 	selected  string
-	listed    bool
 	loaded    bool
 	epoch     int
 	changes   state.Learning
@@ -85,6 +95,7 @@ func (p *Page) Open(e *env.Env, section string) {
 		p.scroll.Position = layout.Position{}
 		p.rise.Reset()
 	}
+	p.filters.Selected = filterIndex(section)
 	p.load(e)
 }
 
@@ -97,179 +108,165 @@ func validSection(section string) bool {
 	return false
 }
 
-func (p *Page) Sheet(e *env.Env) look.SheetPage {
-	page := look.PageFor(protocol.TabLearning)
-	if p.selected != "" {
-		for index, id := range sections {
-			if id == p.selected {
-				return look.PartPage(protocol.TabLearning, index+1, sectionTitle(id), "")
-			}
+func filterIndex(section string) int {
+	for index, id := range sections {
+		if id == section {
+			return index + 1
 		}
 	}
-	return page
+	return 0
 }
 
-func (p *Page) New(*env.Env)         {}
-func (p *Page) NewLabel() string     { return "" }
-func (p *Page) ListShown(shown bool) { p.listed = shown }
+func (p *Page) New(*env.Env)     {}
+func (p *Page) NewLabel() string { return "" }
 
-func (p *Page) List(gtx layout.Context, e *env.Env) look.ListDimensions {
-	rows := make([]look.SideRow, 0, len(sections)+1)
-	rows = append(rows, look.SideRow{ID: "all", Title: i18n.T("All learning")})
-	for _, id := range sections {
-		rows = append(rows, look.SideRow{ID: id, Title: sectionTitle(id), Depth: 1})
-	}
-	selected := p.selected
-	if selected == "" {
-		selected = "all"
-	}
-	dim := p.index.Layout(gtx, e.Theme, e.Overlays, []look.SideGroup{{Rows: rows}}, selected)
-	for _, event := range p.index.Events() {
-		if event.Kind == look.SideOpen {
-			id := event.ID
-			if id == "all" {
-				id = ""
-			}
-			p.Open(e, id)
-		}
-	}
-	return dim
-}
+// the chips on the page pick a kind, so the sidebar lists nothing under Learning
+func (p *Page) List(layout.Context, *env.Env) look.ListDimensions { return look.ListDimensions{} }
 
 func (p *Page) Overlay(layout.Context, *env.Env) bool { return false }
+
+func (p *Page) counts() [4]int {
+	decisions := 0
+	for _, bank := range p.decisions.banks {
+		decisions += len(bankDecisions(bank))
+	}
+	return [4]int{len(p.skills.result.Skills), decisions, len(p.rules.rules), p.reports.reports.Total}
+}
 
 func (p *Page) Content(gtx layout.Context, e *env.Env) layout.Dimensions {
 	p.load(e)
 	th := e.Theme
-	parts := []string{}
-	for _, id := range sections {
-		if p.selected == "" || p.selected == id {
-			parts = append(parts, id)
+	if picked, ok := p.filters.Changed(); ok && picked <= len(sections) {
+		section := ""
+		if picked > 0 {
+			section = sections[picked-1]
 		}
+		p.Open(e, section)
 	}
-	items := make([]layout.Widget, 0, len(parts)+3)
-	if !p.listed {
-		items = append(items, func(gtx layout.Context) layout.Dimensions {
-			labels := []string{i18n.T("All learning")}
-			for _, section := range sections {
-				labels = append(labels, sectionTitle(section))
-			}
-			selected := 0
-			for n, section := range sections {
-				if section == p.selected {
-					selected = n + 1
-				}
-			}
-			if next, changed := p.chooser.Changed(); changed && next >= 0 && next <= len(sections) {
-				section := ""
-				if next > 0 {
-					section = sections[next-1]
-				}
-				p.Open(e, section)
-			}
-			p.chooser.Label = i18n.T("Learning section")
-			return p.chooser.Layout(gtx, th, e.Overlays, labels, selected)
-		})
+	counts := p.counts()
+	p.filters.Labels = append(p.filters.Labels[:0], i18n.T("All"))
+	p.filters.Counts = append(p.filters.Counts[:0], counts[0]+counts[1]+counts[2]+counts[3])
+	for index, id := range sections {
+		p.filters.Labels = append(p.filters.Labels, sectionChip(id))
+		p.filters.Counts = append(p.filters.Counts, counts[index])
 	}
-	if p.selected == "" {
+	items := []layout.Widget{
+		func(gtx layout.Context) layout.Dimensions {
+			return layout.Inset{Top: th.Sp.S4, Bottom: th.Sp.S2}.Layout(gtx, func(gtx layout.Context) layout.Dimensions { return p.filters.Layout(gtx, th.Theme) })
+		},
+	}
+	order := 0
+	for index, id := range sections {
+		if p.selected != "" && p.selected != id {
+			continue
+		}
+		id, index, rise := id, index, order
+		order++
 		items = append(items, func(gtx layout.Context) layout.Dimensions {
-			return layout.Inset{Top: th.Sp.S5, Bottom: th.Sp.S3}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				return look.Monument(gtx, th, i18n.T("What Rashin has learned"), i18n.T("Skills, decisions and rules stay on this computer. Review or remove anything it kept."))
-			})
-		})
-		items = append(items, func(gtx layout.Context) layout.Dimensions {
-			count := 0
-			for _, id := range sections {
-				if e.Feature(sectionFeature(id)) {
-					count++
-				}
-			}
-			return look.SpecStrip(gtx, th, []look.Spec{{Label: i18n.T("Sections"), Value: kit.Pad2(len(sections))}, {Label: i18n.T("On"), Value: kit.Pad2(count), Lit: true}})
-		})
-	} else {
-		items = append(items, func(gtx layout.Context) layout.Dimensions {
-			return layout.Spacer{Height: th.Sp.S4}.Layout(gtx)
+			return p.rise.Group(gtx, th, rise, func(gtx layout.Context) layout.Dimensions { return p.section(gtx, e, id, index, counts[index]) })
 		})
 	}
-	for index, id := range parts {
-		id, index := id, index
-		items = append(items, func(gtx layout.Context) layout.Dimensions {
-			return p.rise.Group(gtx, th, index, func(gtx layout.Context) layout.Dimensions { return p.section(gtx, e, id) })
-		})
-	}
-	items = append(items, func(gtx layout.Context) layout.Dimensions { return p.paper.Colophon(gtx, th, p.Sheet(e)) })
+	items = append(items, func(gtx layout.Context) layout.Dimensions { return layout.Spacer{Height: th.Sp.S6}.Layout(gtx) })
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return p.header.Layout(gtx, th, e.Overlays, look.PaneHeaderContent{Title: i18n.T("Learning"), Scrolled: p.scroll.Position.First > 0 || p.scroll.Position.Offset > 0})
+			return p.header.Layout(gtx, th, e.Overlays, look.PaneHeaderContent{
+				Title:    i18n.T("Learning"),
+				State:    offState(e),
+				Scrolled: p.scroll.Position.First > 0 || p.scroll.Position.Offset > 0,
+			})
 		}),
 		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-			return p.paper.Layout(gtx, th, p.Sheet(e), func(gtx layout.Context) layout.Dimensions {
-				return p.scroll.Layout(gtx, th, len(items), func(gtx layout.Context, index int) layout.Dimensions {
-					return look.Centred(gtx, e.Class, unit.Dp(tokens.SizeSettingsMediumMax), items[index])
-				})
+			return p.scroll.Layout(gtx, th, len(items), func(gtx layout.Context, index int) layout.Dimensions {
+				return look.Centred(gtx, e.Class, columnWidth, items[index])
 			})
 		}),
 	)
 }
 
-func (p *Page) section(gtx layout.Context, e *env.Env, id string) layout.Dimensions {
-	th := e.Theme
-	n := 0
-	for index, entry := range sections {
-		if entry == id {
-			n = index + 1
+// the one sentence of state: which kinds Rashin is not learning now
+func offState(e *env.Env) string {
+	off := 0
+	for _, id := range sections {
+		if !e.Feature(sectionFeature(id)) {
+			off++
 		}
 	}
-	return look.Section(gtx, th, look.Head{Title: sectionTitle(id), Number: n, Of: len(sections)}, func(gtx layout.Context) layout.Dimensions {
-		content := []layout.FlexChild{}
-		if !e.Feature(sectionFeature(id)) {
-			content = append(content, layout.Rigid(func(gtx layout.Context) layout.Dimensions { return p.off(gtx, e, id) }))
+	switch off {
+	case 0:
+		return ""
+	case len(sections):
+		return i18n.T("Learning is off")
+	}
+	return i18n.T("Some learning is off")
+}
+
+// a kind's ruled head with its count, then its rows lying on the pane
+func (p *Page) section(gtx layout.Context, e *env.Env, id string, index, count int) layout.Dimensions {
+	th := e.Theme
+	var trail []layout.Widget
+	if !e.Feature(sectionFeature(id)) {
+		button := &p.features[index]
+		if button.Clicked(gtx) {
+			e.OpenSettings("features")
 		}
-		content = append(content, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			switch id {
-			case sectionSkills:
-				return p.skills.layout(gtx, e)
-			case sectionDecisions:
-				return p.decisions.layout(gtx, e)
-			case sectionRules:
-				return p.rules.layout(gtx, e)
-			case sectionReports:
-				return p.reports.layout(gtx, e)
-			}
-			return layout.Dimensions{}
-		}))
-		return layout.Flex{Axis: layout.Vertical}.Layout(gtx, content...)
+		button.Kind, button.Small, button.Label = kit.PlaqueQuiet, true, i18n.T("Turn on in Features")
+		trail = append(trail,
+			kit.RawText(th.Theme, th.T.Caption, th.R.Fg3, i18n.T("Off")),
+			func(gtx layout.Context) layout.Dimensions { return button.Layout(gtx, th.Theme) },
+		)
+	}
+	if id == sectionRules {
+		trail = append(trail, p.rules.acts(gtx, e)...)
+	}
+	if id == sectionReports {
+		trail = append(trail, p.reports.acts(gtx, e)...)
+	}
+	head := func(gtx layout.Context) layout.Dimensions {
+		children := []layout.FlexChild{layout.Flexed(1, look.SectionHead(th, look.Head{Title: sectionTitle(id), Count: count}))}
+		for _, widget := range trail {
+			children = append(children, layout.Rigid(layout.Spacer{Width: th.Sp.S3}.Layout), layout.Rigid(widget))
+		}
+		return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx, children...)
+	}
+	body := func(gtx layout.Context) layout.Dimensions {
+		switch id {
+		case sectionSkills:
+			return p.skills.layout(gtx, e)
+		case sectionDecisions:
+			return p.decisions.layout(gtx, e)
+		case sectionRules:
+			return p.rules.layout(gtx, e)
+		}
+		return p.reports.layout(gtx, e)
+	}
+	return layout.Inset{Top: th.Sp.S5}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+			layout.Rigid(head),
+			layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout),
+			layout.Rigid(body),
+		)
 	})
 }
 
-func (p *Page) off(gtx layout.Context, e *env.Env, id string) layout.Dimensions {
-	detail := ""
-	switch id {
-	case sectionSkills:
-		detail = i18n.T("Rashin is not learning skills from its work. Anything learned earlier is still here to review or remove.")
-	case sectionDecisions:
-		detail = i18n.T("Rashin is not learning project decisions. Earlier decisions remain here until you remove them.")
-	case sectionRules:
-		detail = i18n.T("Rules are off. Existing rules can still be read, edited or removed.")
-	case sectionReports:
-		detail = i18n.T("Rashin is not collecting tool reports. Earlier reports remain here until you clear them.")
+// rows of one kind, 2 apart; an empty kind says how it fills in one line
+func rowList(gtx layout.Context, th *look.Theme, empty string, rows []layout.Widget) layout.Dimensions {
+	if len(rows) == 0 {
+		return layout.Inset{Left: th.Sp.S3, Top: th.Sp.S1}.Layout(gtx, look.Paragraph(th, th.T.Detail, th.R.Fg3, empty))
 	}
-	return layout.Inset{Bottom: e.Theme.Sp.S4}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-		return look.SettingsSlab(gtx, e.Theme, []look.Setting{{Title: i18n.T("This feature is off"), Detail: detail, Control: func(gtx layout.Context) layout.Dimensions {
-			var index int
-			for n, section := range sections {
-				if section == id {
-					index = n
-					break
-				}
-			}
-			button := &p.features[index]
-			if button.Clicked(gtx) {
-				e.OpenSettings("features")
-			}
-			button.Kind, button.Small, button.Label = kit.PlaqueTonal, true, i18n.T("Open Features")
-			return button.Layout(gtx, e.Theme.Theme)
-		}}})
+	children := make([]layout.FlexChild, 0, 2*len(rows))
+	for index, row := range rows {
+		if index > 0 {
+			children = append(children, layout.Rigid(layout.Spacer{Height: 2}.Layout))
+		}
+		children = append(children, layout.Rigid(row))
+	}
+	return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
+}
+
+// what a row opened, under it: the full text in a quiet slab
+func opened(gtx layout.Context, th *look.Theme, text string) layout.Dimensions {
+	return layout.Inset{Top: th.Sp.S1, Bottom: th.Sp.S2}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		return kit.SlabContent(gtx, th.Theme, look.Paragraph(th, th.T.Detail, th.R.Fg2, strings.TrimSpace(text)))
 	})
 }
 

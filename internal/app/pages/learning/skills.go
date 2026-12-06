@@ -13,11 +13,9 @@ import (
 	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
-type skillRow struct{ open, remove kit.Plaque }
-
 type skillsSection struct {
 	result  protocol.LearningSkillsResult
-	rows    map[string]*skillRow
+	rows    map[string]*itemRow
 	detail  protocol.SkillContent
 	opened  string
 	pending uint64
@@ -43,61 +41,75 @@ func (s *skillsSection) load(e *env.Env) {
 func (s *skillsSection) layout(gtx layout.Context, e *env.Env) layout.Dimensions {
 	th := e.Theme
 	if s.rows == nil {
-		s.rows = make(map[string]*skillRow)
+		s.rows = make(map[string]*itemRow)
 	}
-	rows := []look.Setting{}
+	var rows []layout.Widget
 	if s.err != "" {
-		rows = append(rows, look.Setting{Title: i18n.T("Could not read learned skills"), Detail: s.err})
+		rows = append(rows, look.Paragraph(th, th.T.Detail, th.R.Jasper, i18n.Tf("Could not read learned skills: %s", s.err)))
 	}
 	for _, skill := range s.result.Skills {
-		skill := skill
-		state := s.rows[skill.Name]
-		if state == nil {
-			state = &skillRow{}
-			s.rows[skill.Name] = state
+		name := skill.Name
+		row := s.rows[name]
+		if row == nil {
+			row = &itemRow{}
+			s.rows[name] = row
 		}
-		detail := skill.Description
+		open := i18n.T("Open skill")
+		if s.opened == name {
+			open = i18n.T("Close skill")
+		}
+		spec := rowSpec{
+			Title: name, Detail: skill.Description, Open: s.opened == name,
+			Menu: []kit.MenuItem{
+				{Icon: look.Icon.FolderOpen, Label: open, Shortcut: i18n.T("Enter")},
+				{Icon: look.Icon.Delete, Label: i18n.T("Delete skill"), Shortcut: i18n.T("Delete"), Danger: true},
+			},
+		}
+		// a built-in or authored skill of the same name is the one that runs
 		if skill.Shadowed {
-			detail += " " + i18n.T("A built-in or authored skill with this name takes precedence.")
+			spec.Trail = i18n.T("Not used")
 		}
-		rows = append(rows, look.Setting{Title: skill.Name, Detail: detail, Below: true, Control: func(gtx layout.Context) layout.Dimensions {
-			return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
-				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-					if state.open.Clicked(gtx) {
-						if s.opened == skill.Name {
-							s.opened = ""
-						} else {
-							s.read(e, skill.Name)
-						}
-					}
-					state.open.Kind, state.open.Small, state.open.Label = kit.PlaqueTonal, true, i18n.T("Open skill")
-					return state.open.Layout(gtx, th.Theme)
-				}),
-				layout.Rigid(layout.Spacer{Width: th.Sp.S2}.Layout),
-				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-					if state.remove.Clicked(gtx) {
-						s.delete(e, skill.Name)
-					}
-					state.remove.Kind, state.remove.Small, state.remove.Label = kit.PlaqueDangerLine, true, i18n.T("Delete skill")
-					return state.remove.Layout(gtx, th.Theme)
-				}),
+		rows = append(rows, func(gtx layout.Context) layout.Dimensions {
+			dimensions, event := row.layout(gtx, e, spec)
+			switch {
+			case event.activated || event.picked == 0:
+				s.toggle(e, name)
+			case event.deleted || event.picked == 1:
+				s.delete(e, name)
+			}
+			if s.opened != name {
+				return dimensions
+			}
+			text := withoutFrontmatter(s.detail.Text)
+			if text == "" {
+				text = i18n.T("Reading skill…")
+			}
+			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+				layout.Rigid(func(layout.Context) layout.Dimensions { return dimensions }),
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions { return opened(gtx, th, text) }),
 			)
-		}})
+		})
 	}
-	if len(s.result.Skills) == 0 && s.err == "" {
-		rows = append(rows, look.Setting{Title: i18n.T("No learned skills yet"), Detail: i18n.T("Rashin will list skills it writes here.")})
-	}
-	if s.opened != "" {
-		text := s.detail.Text
-		if text == "" {
-			text = i18n.T("Reading skill…")
-		}
-		rows = append(rows, look.Setting{Title: s.opened, Detail: strings.TrimSpace(text), Below: true})
-	}
-	return look.SettingsSlab(gtx, th, rows)
+	return rowList(gtx, th, i18n.T("Skills Rashin writes from its work are listed here."), rows)
 }
 
-func (s *skillsSection) read(e *env.Env, name string) {
+// a skill file opens with its frontmatter, which the row's name and line already say
+func withoutFrontmatter(text string) string {
+	rest, ok := strings.CutPrefix(strings.TrimLeft(text, "\n"), "---\n")
+	if !ok {
+		return text
+	}
+	if _, body, found := strings.Cut(rest, "\n---"); found {
+		return strings.TrimSpace(body)
+	}
+	return text
+}
+
+func (s *skillsSection) toggle(e *env.Env, name string) {
+	if s.opened == name {
+		s.opened, s.detail = "", protocol.SkillContent{}
+		return
+	}
 	s.opened, s.detail = name, protocol.SkillContent{}
 	var result protocol.SkillContent
 	e.Call(protocol.MSkillsGet, protocol.SkillParams{ID: protocol.ManagedSkillSet + "/" + name}, &result, func(err error) {

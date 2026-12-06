@@ -170,7 +170,7 @@ func neverRan(snapshot appstate.Snapshot, team protocol.Team) bool {
 func takeStep(e *env.Env, team protocol.Team, step nextStep) {
 	switch step.kind {
 	case stepMemberModel:
-		openTeam(e, team.ID, env.TeamSettings)
+		openTeam(e, team.ID, teamMembers)
 	case stepDefaultModel:
 		e.OpenSettings("providers")
 	case stepCredential:

@@ -40,7 +40,7 @@ func (d *createDialog) open() {
 	if d.dialog.Open {
 		return
 	}
-	d.shown, d.dialog.Open, d.dialog.Width = true, true, 640
+	d.shown, d.dialog.Open, d.dialog.Width = true, true, 560
 	d.scroll = look.Scroller{}
 	d.statement.SetText("")
 	d.name.SetText("")
@@ -94,24 +94,23 @@ func (d *createDialog) rows(e *env.Env) []layout.Widget {
 	th := e.Theme
 	d.statement.Label, d.statement.Lines = i18n.T("Your dream"), 5
 	d.statement.Placeholder = i18n.T("What you want made, in your own words.")
-	d.statement.Help = i18n.T("More detail helps: what it is for, what it must do and how you will know it is done. The manager asks you about the rest.")
+	d.statement.Help = i18n.T("Say what it is for, what it must do and how you will know it is done.")
 	if e.Feature("research") && d.presetID == "research" {
 		d.statement.Label = i18n.T("Research question")
 		d.statement.Placeholder = i18n.T("What do you want to understand or compare?")
 		d.statement.Help = i18n.T("The manager plans the questions, gathers independent sources and presents a cited report.")
 	}
-	d.name.Label, d.name.Placeholder = i18n.T("Name"), i18n.T("Optional")
-	d.name.Help = i18n.T("Empty takes a name from your dream.")
+	d.name.Label, d.name.Placeholder = i18n.T("Name"), i18n.T("Taken from your dream")
 	d.folder.Label, d.folder.Title = i18n.T("Folder"), i18n.T("The dream's folder")
 	d.folder.Placeholder = paths.Short(paths.DreamsHome())
-	d.folder.Help = i18n.T("Where the team works and keeps what it makes. Empty makes one under ~/Dreams.")
+	d.folder.Help = i18n.T("Empty makes one under ~/Dreams.")
 	d.budget.Labels = []string{i18n.T("Unlimited"), i18n.T("A monthly cap")}
 	rows := []layout.Widget{
 		func(gtx layout.Context) layout.Dimensions { return d.statement.Layout(gtx, th) },
 		func(gtx layout.Context) layout.Dimensions { return d.name.Layout(gtx, th.Theme) },
-		kit.Text(th.Theme, th.T.Section, th.R.Fg, i18n.T("Manager model")),
+		kit.Text(th.Theme, th.T.Label, th.R.Fg2, i18n.T("Manager model")),
 		func(gtx layout.Context) layout.Dimensions { return d.engine.Layout(gtx, e) },
-		kit.Text(th.Theme, th.T.Section, th.R.Fg, i18n.T("Budget")),
+		kit.Text(th.Theme, th.T.Label, th.R.Fg2, i18n.T("Budget")),
 		func(gtx layout.Context) layout.Dimensions {
 			children := []layout.FlexChild{
 				layout.Rigid(func(gtx layout.Context) layout.Dimensions { return d.budget.Layout(gtx, th.Theme) }),
@@ -152,9 +151,9 @@ func (d *createDialog) rows(e *env.Env) []layout.Widget {
 
 func budgetHelp(capped bool) string {
 	if capped {
-		return i18n.T("The dream pauses at the cap and asks you whether to raise it.")
+		return i18n.T("At the cap the dream pauses and asks you.")
 	}
-	return i18n.T("The team works until the dream is done, however many tokens it takes.")
+	return i18n.T("The team works until the dream is done.")
 }
 
 // start the native manager and open its dream page
@@ -180,6 +179,6 @@ func (d *createDialog) submit(e *env.Env, statement string) {
 		}
 		d.dialog.Open = false
 		openDream(e, dream.ID)
-		e.Notify(i18n.Tf("%s has started. Its manager will ask you about the design first.", dream.Name))
+		e.Notify(i18n.Tf("%s has started", dream.Name))
 	})
 }

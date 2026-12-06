@@ -2,12 +2,10 @@ package vault
 
 import (
 	"sort"
-	"strings"
 
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 	"ryoku-i18n"
 
-	"github.com/Ryoku-dev/rashin/internal/app/pages/teamsui"
 	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
@@ -60,16 +58,4 @@ func outcomeWord(outcome string) (string, palette.Tone) {
 		return i18n.T("Removed"), palette.Idle
 	}
 	return outcome, palette.Idle
-}
-
-// the teams that may use a credential, by name, as a sentence without its period
-func teamNames(teams []protocol.Team, ids []string) string {
-	if len(ids) == 0 {
-		return i18n.T("No team may use it")
-	}
-	names := make([]string, 0, len(ids))
-	for _, id := range ids {
-		names = append(names, teamsui.TeamName(teams, id))
-	}
-	return i18n.Tf("%s may use it", strings.Join(names, ", "))
 }

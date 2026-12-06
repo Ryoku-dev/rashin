@@ -43,15 +43,28 @@ type HeaderAction struct {
 	Disabled       bool
 }
 
+// PaneHeaderContent is what a pane's header says: its title, at most one
+// sentence of state under it, and the pane's actions at the far end.
 type PaneHeaderContent struct {
-	Title     string
+	Title string
+	// one sentence of state in fg2 under the title
+	State     string
 	Facts     []HeaderFact
 	Claim     string
 	ClaimTone palette.Tone
 	Actions   []HeaderAction
 	Menu      []kit.MenuItem
+	// a conversation names what is open in title, a page or board in section
+	Conversation bool
 	// draws the vein that says content passed under the header
 	Scrolled bool
+}
+
+func (content PaneHeaderContent) titleStyle(th *Theme) TextStyle {
+	if content.Conversation {
+		return th.T.Title
+	}
+	return th.T.Section
 }
 
 type headerAction struct {
@@ -95,7 +108,11 @@ func (header *PaneHeader) Layout(
 	content PaneHeaderContent,
 ) layout.Dimensions {
 	header.update(gtx, content)
-	size := image.Pt(gtx.Constraints.Max.X, min(gtx.Dp(PaneHeaderHeight), gtx.Constraints.Max.Y))
+	height := gtx.Dp(PaneHeaderHeight)
+	if content.State != "" {
+		height = max(height, 2*gtx.Dp(13)+gtx.Sp(content.titleStyle(th).Line)+gtx.Dp(2)+gtx.Sp(th.T.Detail.Line))
+	}
+	size := image.Pt(gtx.Constraints.Max.X, min(height, gtx.Constraints.Max.Y))
 	gtx.Constraints = layout.Exact(size)
 	// flex aligns to its tallest child, not to its own height, so the row is measured free and centred here
 	row := gtx
@@ -147,8 +164,7 @@ func (header *PaneHeader) layoutIdentity(gtx layout.Context, th *Theme, content 
 				gtx.Constraints.Max.X = gtx.Constraints.Max.X * 3 / 5
 			}
 			gtx.Constraints.Min.X = 0
-			// a breadcrumb, the page's monument is the line that leads
-			return kit.Text(th.Theme, th.T.Title, th.R.Fg2, content.Title)(gtx)
+			return kit.Text(th.Theme, content.titleStyle(th), th.R.Fg, content.Title)(gtx)
 		}),
 	}
 	// the claim goes before the facts, facts are what a narrow header can lose
@@ -166,9 +182,19 @@ func (header *PaneHeader) layoutIdentity(gtx layout.Context, th *Theme, content 
 	}
 	gtx.Constraints.Min.X = gtx.Constraints.Max.X
 	area := clip.Rect(image.Rectangle{Max: gtx.Constraints.Max}).Push(gtx.Ops)
-	dimensions := layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx, children...)
-	area.Pop()
-	return dimensions
+	defer area.Pop()
+	line := func(gtx layout.Context) layout.Dimensions {
+		return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx, children...)
+	}
+	if content.State == "" {
+		return line(gtx)
+	}
+	gtx.Constraints.Min.Y = 0
+	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+		layout.Rigid(line),
+		layout.Rigid(layout.Spacer{Height: 2}.Layout),
+		layout.Rigid(kit.Text(th.Theme, th.T.Detail, th.R.Fg2, content.State)),
+	)
 }
 
 func (header *PaneHeader) layoutFacts(gtx layout.Context, th *Theme, content PaneHeaderContent) layout.Dimensions {

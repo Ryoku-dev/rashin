@@ -49,8 +49,9 @@ func (v *viewState) layout(gtx layout.Context, e *env.Env, project string) layou
 func (v *viewState) layoutControls(gtx layout.Context, e *env.Env) layout.Dimensions {
 	th := e.Theme
 	labels, scopes, selected := v.scopeOptions()
+	// one field: a branch or worktree named in full is gone to, anything else searches the commits
 	search := func(gtx layout.Context) layout.Dimensions {
-		v.search.Placeholder, v.search.Hint = i18n.T("Search commits"), "Enter"
+		v.search.Placeholder, v.search.Hint = i18n.T("Search commits or go to a branch"), "Enter"
 		if v.focusSearch {
 			v.focusSearch = false
 			v.search.Focus(gtx)
@@ -61,26 +62,20 @@ func (v *viewState) layoutControls(gtx layout.Context, e *env.Env) layout.Dimens
 			if !ok {
 				break
 			}
-			if submit, ok := raw.(widget.SubmitEvent); ok {
-				v.search.SetText(strings.TrimSpace(submit.Text))
-				v.reload(e)
-			}
-		}
-		return dimensions
-	}
-	finder := func(gtx layout.Context) layout.Dimensions {
-		v.finder.Placeholder, v.finder.Hint = i18n.T("Go to a branch"), "Enter"
-		dimensions := v.finder.Layout(gtx, th.Theme)
-		for {
-			raw, ok := v.finder.Update(gtx)
+			submit, ok := raw.(widget.SubmitEvent)
 			if !ok {
-				break
+				continue
 			}
-			if submit, ok := raw.(widget.SubmitEvent); ok {
-				if !v.findRef(e, submit.Text) {
-					v.reload(e)
+			query := strings.TrimSpace(submit.Text)
+			if v.namesRef(query) {
+				v.search.SetText("")
+				if v.findRef(e, query) {
+					continue
 				}
+			} else {
+				v.search.SetText(query)
 			}
+			v.reload(e)
 		}
 		return dimensions
 	}
@@ -94,21 +89,10 @@ func (v *viewState) layoutControls(gtx layout.Context, e *env.Env) layout.Dimens
 		}
 		return dimensions
 	}
-	finderWidth := min(gtx.Dp(260), max(gtx.Dp(180), gtx.Constraints.Max.X/4))
 	children := []layout.FlexChild{
 		layout.Rigid(scope),
 		layout.Rigid(layout.Spacer{Width: th.Sp.S2}.Layout),
 		layout.Flexed(1, search),
-	}
-	// narrow keeps the commit search only, the scope still reaches every branch and worktree
-	if gtx.Constraints.Max.X >= gtx.Dp(640) {
-		children = append(children,
-			layout.Rigid(layout.Spacer{Width: th.Sp.S2}.Layout),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				gtx.Constraints.Min.X, gtx.Constraints.Max.X = finderWidth, finderWidth
-				return finder(gtx)
-			}),
-		)
 	}
 	return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx, children...)
 }
@@ -449,6 +433,29 @@ func (v *viewState) findRef(e *env.Env, query string) bool {
 	}
 	v.error = i18n.T("No matching ref or worktree")
 	return true
+}
+
+// namesRef reports whether query is a branch, tag or worktree branch named in
+// full, or by its last part as origin/main is by main
+func (v *viewState) namesRef(query string) bool {
+	query = strings.ToLower(query)
+	if query == "" {
+		return false
+	}
+	names := make([]string, 0, len(v.refs)+len(v.wip))
+	for _, ref := range v.refs {
+		names = append(names, ref.Name)
+	}
+	for _, wip := range v.wip {
+		names = append(names, wip.Branch)
+	}
+	for _, name := range names {
+		name = strings.ToLower(name)
+		if name == query || strings.HasSuffix(name, "/"+query) {
+			return true
+		}
+	}
+	return false
 }
 
 // returns the token the answers must still hold when they arrive

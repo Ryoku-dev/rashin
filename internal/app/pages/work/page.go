@@ -1,6 +1,6 @@
-// Package work is the Work destination: every team task on one board, a task's
-// page with its report and how it went, and the dialog that gives a team a
-// task.
+// Package work is the Work destination: every team task in one list, a
+// task's page with its report and how it went, and the dialog that gives a
+// team a task.
 package work
 
 import (
@@ -10,15 +10,12 @@ import (
 
 	"github.com/Ryoku-dev/rashin/internal/app/env"
 	"github.com/Ryoku-dev/rashin/internal/app/look"
-	"github.com/Ryoku-dev/rashin/internal/app/pages/teamsui"
-	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
 type Page struct {
 	// the task the place opened, "" for the board
 	selected string
 
-	list look.SideList
 	rise look.Rise
 
 	board board
@@ -57,25 +54,11 @@ func (p *Page) Content(gtx layout.Context, e *env.Env) layout.Dimensions {
 	})
 }
 
-func (p *Page) Sheet(e *env.Env) look.SheetPage {
-	if task, ok := e.Snapshot().TeamTasks[p.selected]; ok {
-		page := look.PartPage(protocol.TabWork, 1, task.Title, "")
-		word, _, _ := teamsui.TaskStanding(task)
-		page.Facts = []string{word}
-		return page
-	}
-	return look.PageFor(protocol.TabWork)
-}
+// Work is its own list, so the sidebar keeps none for it
+func (p *Page) List(gtx layout.Context, e *env.Env) look.ListDimensions { return look.ListDimensions{} }
 
-func (p *Page) SheetProgress() float32 {
-	if p.selected != "" {
-		return p.task.column.Progress(p.task.rows)
-	}
-	return p.board.scroll.Progress(p.board.rows)
-}
-
-// the board's team filter is the team a new task most likely goes to
-func (p *Page) New(e *env.Env) { p.Ask(e, p.board.tasks.Team) }
+// the board's team is the team a new task most likely goes to
+func (p *Page) New(e *env.Env) { p.Ask(e, p.board.team) }
 
 func (p *Page) NewLabel() string { return i18n.T("New task") }
 

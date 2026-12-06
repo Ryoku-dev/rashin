@@ -81,12 +81,6 @@ func (choice *memoryChoice) layout(gtx layout.Context, e *env.Env, value string,
 	return dimensions
 }
 
-// the choice made at the start stays fixed except when the reader narrows memory
-func (choice *memoryChoice) lockReason(gtx layout.Context, e *env.Env) layout.Dimensions {
-	th := e.Theme
-	return look.Paragraph(th, th.T.Detail, th.R.Fg2, i18n.T("Set when this conversation started."))(gtx)
-}
-
 func (choice *memoryChoice) Changed() (string, bool) {
 	value := choice.changed
 	choice.changed = ""
@@ -136,17 +130,12 @@ func (card *firstRun) layout(gtx layout.Context, e *env.Env) layout.Dimensions {
 	if card.how.Clicked(gtx) && e.OpenSettings != nil {
 		e.OpenSettings("memory")
 	}
-	paragraph := func(text string) layout.Widget { return look.Paragraph(th, th.T.Body, th.R.Fg2, text) }
 	return kit.SlabRows(gtx, th.Theme,
 		func(gtx layout.Context) layout.Dimensions {
 			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 				layout.Rigid(kit.Text(th.Theme, th.T.Title, th.R.Fg, i18n.T("Rashin can remember"))),
-				layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout),
-				layout.Rigid(paragraph(i18n.T("When a conversation goes quiet, Rashin keeps what will help next time: what you told it about yourself, your projects and how you like answers. Asking about something doesn't make it about you."))),
 				layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout),
-				layout.Rigid(paragraph(i18n.T("It never keeps passwords, keys or tokens, and leaves out health, beliefs and money unless you say otherwise. It doesn't learn from command output, files or web pages."))),
-				layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout),
-				layout.Rigid(paragraph(i18n.T("Everything stays on this computer, in files you can read. Each thing it remembers shows in the conversation, where you can undo it, and on the Memory page, where you can change or forget it."))),
+				layout.Rigid(look.Paragraph(th, th.T.Body, th.R.Fg2, i18n.T("It keeps what helps next time on this computer, never passwords or keys, and each thing it keeps can be undone."))),
 			)
 		},
 		func(gtx layout.Context) layout.Dimensions {

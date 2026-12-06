@@ -309,8 +309,6 @@ func (state *composerState) layoutHint(gtx layout.Context, th *theme.Theme, opti
 		hint = answerHint(options.Answer)
 	case options.Busy && state.hasContent():
 		hint = i18n.T("Enter queues, Ctrl Enter steers")
-	case gtx.Focused(&state.editor) && state.editor.Len() == 0 && !options.Busy:
-		hint = i18n.T("Enter to send, Shift Enter for a new line")
 	}
 	if hint == "" || size.X < gtx.Dp(220) {
 		return layout.Dimensions{Size: size}

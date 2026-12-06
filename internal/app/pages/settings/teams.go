@@ -18,6 +18,10 @@ import (
 
 // what every team shares, each team's own settings live on its page; toggles and selects save as they change, numbers and text wait for their group's save
 type teamsPanel struct {
+	// the always-hidden paths are a long list, shown only when asked for
+	alwaysShow kit.Plaque
+	alwaysOpen bool
+	alwaysFold kit.Disclosure
 	// the stored values the held fields were last filled from, so an edit stays until it is saved
 	filled   bool
 	running  teamsRunning
@@ -143,7 +147,7 @@ func (t *teamsPanel) runningGroup(e *env.Env, settings, stock protocol.TeamsSett
 	rows := []look.Setting{
 		{
 			Title:   i18n.T("Pause every team"),
-			Detail:  i18n.T("Nothing starts and no routine fires until you turn this off. Working tasks stop."),
+			Detail:  i18n.T("Nothing starts and no routine fires until you turn this off"),
 			Changed: diff.paused,
 			Reset:   func() { set(e, "teams", map[string]any{"paused": stock.Paused}) },
 			Control: func(gtx layout.Context) layout.Dimensions {
@@ -154,17 +158,17 @@ func (t *teamsPanel) runningGroup(e *env.Env, settings, stock protocol.TeamsSett
 		},
 		{
 			Title:   i18n.T("Tasks at once"),
-			Detail:  i18n.T("How many team tasks work at the same time across all teams."),
+			Detail:  i18n.T("Team tasks working at the same time across all teams"),
 			Control: func(gtx layout.Context) layout.Dimensions { return t.atOnce.Layout(gtx, th.Theme) },
 		},
 		{
 			Title:   i18n.T("Tasks at once in one team"),
-			Detail:  i18n.T("A team can override this in its own settings."),
+			Detail:  i18n.T("A team can change this in its own settings"),
 			Control: func(gtx layout.Context) layout.Dimensions { return t.perTeam.Layout(gtx, th.Theme) },
 		},
 		{
 			Title:   i18n.T("Wake Rashin for routines"),
-			Detail:  i18n.T("A timer starts Rashin at login and every 30 minutes while a routine is on. Off, routines run only while Rashin is up."),
+			Detail:  i18n.T("Starts Rashin at login and every 30 minutes while a routine is on"),
 			Changed: diff.wake,
 			Reset:   func() { set(e, "teams", map[string]any{"routinesWake": stock.RoutinesWake}) },
 			Control: func(gtx layout.Context) layout.Dimensions {
@@ -215,13 +219,13 @@ func (t *teamsPanel) defaultsGroup(e *env.Env, snapshot state.Snapshot, stock pr
 	rows := []look.Setting{
 		{
 			Title:   i18n.T("Model"),
-			Detail:  i18n.T("The model and options a new team starts with. A member that picks its own model keeps it."),
+			Detail:  i18n.T("A member that picks its own model keeps it"),
 			Below:   true,
 			Control: func(gtx layout.Context) layout.Dimensions { return t.engine.Layout(gtx, e) },
 		},
 		{
 			Title:   i18n.T("Permissions"),
-			Detail:  i18n.T("What a new team may do before it asks you."),
+			Detail:  i18n.T("What a new team may do before it asks you"),
 			Changed: diff.teamApprovals,
 			Reset:   func() { set(e, "teams", map[string]any{"defaults": map[string]any{"approvals": stock.Approvals}}) },
 			Control: func(gtx layout.Context) layout.Dimensions {
@@ -234,27 +238,27 @@ func (t *teamsPanel) defaultsGroup(e *env.Env, snapshot state.Snapshot, stock pr
 		},
 		{
 			Title:   i18n.T("Tokens a month"),
-			Detail:  i18n.T("At the limit the team pauses and asks you to raise it."),
+			Detail:  i18n.T("At the limit the team pauses and asks you to raise it"),
 			Control: func(gtx layout.Context) layout.Dimensions { return t.limit.Layout(gtx, th) },
 		},
 		{
 			Title:   i18n.T("Warn at"),
-			Detail:  i18n.T("You are told once a month when the team gets this close."),
+			Detail:  i18n.T("You are told once a month when a team gets this close"),
 			Control: func(gtx layout.Context) layout.Dimensions { return t.warn.Layout(gtx, th.Theme) },
 		},
 		{
 			Title:   i18n.T("Turns per task"),
-			Detail:  i18n.T("A task that uses them all stops and says so."),
+			Detail:  i18n.T("A task that uses them all stops and says so"),
 			Control: func(gtx layout.Context) layout.Dimensions { return t.turns.Layout(gtx, th.Theme) },
 		},
 		{
 			Title:   i18n.T("Minutes per task"),
-			Detail:  i18n.T("A task still working then stops and says so. 0 lets it work as long as it needs."),
+			Detail:  i18n.T("A task still working then stops; 0 lets it work as long as it needs"),
 			Control: func(gtx layout.Context) layout.Dimensions { return t.minutes.Layout(gtx, th.Theme) },
 		},
 		{
 			Title:   i18n.T("Notifications"),
-			Detail:  i18n.T("What a new team tells you on the desktop."),
+			Detail:  i18n.T("What a new team tells you on the desktop"),
 			Changed: diff.teamNotify,
 			Reset:   func() { set(e, "teams", map[string]any{"defaults": map[string]any{"notify": stock.Notify}}) },
 			Control: func(gtx layout.Context) layout.Dimensions {
@@ -274,7 +278,7 @@ func (t *teamsPanel) defaultsGroup(e *env.Env, snapshot state.Snapshot, stock pr
 			done(err)
 		})
 	})...)
-	caption := i18n.T("A new team copies these. Changing them later changes no team you already have.")
+	caption := i18n.T("Teams you already have keep their own.")
 	return group(th, i18n.T("New teams start with"), caption, rows, save)
 }
 
@@ -310,12 +314,12 @@ func (t *teamsPanel) askingGroup(e *env.Env, settings protocol.TeamsSettings) la
 	rows := []look.Setting{
 		{
 			Title:   i18n.T("An unanswered question counts as no after"),
-			Detail:  i18n.T("The agent hears no and goes on without it. A team stopped at its spending limit stays paused until you answer."),
+			Detail:  i18n.T("The agent hears no and goes on without it"),
 			Control: func(gtx layout.Context) layout.Dimensions { return t.hours.Layout(gtx, th.Theme) },
 		},
 		{
 			Title:  i18n.T("Quiet hours"),
-			Detail: i18n.T("No desktop notification between these times. What needs you still waits in the Inbox."),
+			Detail: i18n.T("No desktop notification between these times; the Inbox still collects"),
 			Control: func(gtx layout.Context) layout.Dimensions {
 				return namedSwitch(gtx, th, i18n.T("Quiet hours"), &t.quiet, func(on bool) {
 					if !on {
@@ -330,7 +334,7 @@ func (t *teamsPanel) askingGroup(e *env.Env, settings protocol.TeamsSettings) la
 	if t.asking.on {
 		rows = append(rows, look.Setting{
 			Title:   i18n.T("From and to"),
-			Detail:  i18n.T("Your computer's time, on a 24-hour clock. A window may cross midnight."),
+			Detail:  i18n.T("Your computer's time on a 24-hour clock; it may cross midnight"),
 			Control: func(gtx layout.Context) layout.Dimensions { return t.layoutQuietTimes(gtx, th) },
 		})
 	}
@@ -371,14 +375,31 @@ func (t *teamsPanel) sandboxGroup(e *env.Env, snapshot state.Snapshot) layout.Wi
 	t.hidden.Title, t.hidden.Placeholder = i18n.T("Choose a folder to hide"), "~/Private"
 	rows := []look.Setting{
 		{
-			Title:   i18n.T("Always hidden"),
-			Detail:  i18n.T("Where keys and private state live. Team agents see these as empty, whatever the list below says."),
-			Below:   true,
-			Control: func(gtx layout.Context) layout.Dimensions { return layoutAlwaysHidden(gtx, th) },
+			Title:  i18n.T("Always hidden"),
+			Detail: i18n.T("Where keys and private state live; team agents see these as empty"),
+			Below:  true,
+			Control: func(gtx layout.Context) layout.Dimensions {
+				if t.alwaysShow.Clicked(gtx) {
+					t.alwaysOpen = !t.alwaysOpen
+				}
+				t.alwaysShow.Kind, t.alwaysShow.Small, t.alwaysShow.Label, t.alwaysShow.Icon = kit.PlaqueQuiet, true, i18n.T("Show the list"), look.Icon.ExpandMore
+				if t.alwaysOpen {
+					t.alwaysShow.Label, t.alwaysShow.Icon = i18n.T("Hide the list"), look.Icon.ExpandLess
+				}
+				t.alwaysFold.Open = t.alwaysOpen
+				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+					layout.Rigid(func(gtx layout.Context) layout.Dimensions { return t.alwaysShow.Layout(gtx, th.Theme) }),
+					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+						return t.alwaysFold.Layout(gtx, th.Theme, func(gtx layout.Context) layout.Dimensions {
+							return layout.Inset{Top: th.Sp.S2}.Layout(gtx, func(gtx layout.Context) layout.Dimensions { return layoutAlwaysHidden(gtx, th) })
+						})
+					}),
+				)
+			},
 		},
 		{
 			Title:  i18n.T("Also hidden from every team"),
-			Detail: i18n.T("Your own folders and files agents see as empty, beside what is always hidden."),
+			Detail: i18n.T("Your own folders and files agents see as empty"),
 			Below:  true,
 			Control: func(gtx layout.Context) layout.Dimensions {
 				dimensions := t.hidden.Layout(gtx, e, hidden)
@@ -394,7 +415,7 @@ func (t *teamsPanel) sandboxGroup(e *env.Env, snapshot state.Snapshot) layout.Wi
 		},
 		{
 			Title:   i18n.T("Network"),
-			Detail:  i18n.T("Models run in the daemon. A team agent can reach your network, local services and tailnet unless you isolate them separately."),
+			Detail:  i18n.T("A team agent can reach your network, local services and tailnet"),
 			Control: kit.Text(th.Theme, th.T.Label, th.R.Fg2, i18n.T("Shared")),
 		},
 	}
@@ -402,7 +423,7 @@ func (t *teamsPanel) sandboxGroup(e *env.Env, snapshot state.Snapshot) layout.Wi
 		// the kernel's Landlock is older than scopes, so an abstract socket such as the desktop's X server stays reachable
 		rows = append(rows, look.Setting{
 			Title:  i18n.T("Hidden sockets"),
-			Detail: i18n.T("This computer's kernel cannot keep team agents away from other programs' hidden sockets, such as your desktop's X server. Linux 6.12 or newer can."),
+			Detail: i18n.T("This kernel cannot keep team agents from other programs' hidden sockets; Linux 6.12 or newer can"),
 		})
 	}
 	return group(th, i18n.T("Sandbox"), "", rows, nil)
@@ -440,7 +461,7 @@ func (t *teamsPanel) historyGroup(e *env.Env, settings protocol.TeamsSettings, s
 	rows := []look.Setting{
 		{
 			Title:   i18n.T("Keep finished tasks"),
-			Detail:  i18n.T("Older finished tasks go with their conversations. What they made stays in the team's folder."),
+			Detail:  i18n.T("Older finished tasks go with their conversations; Activity keeps the newest 5,000 entries"),
 			Changed: changed,
 			Reset:   func() { set(e, "teams", map[string]any{"keepDays": stock}) },
 			Control: func(gtx layout.Context) layout.Dimensions {
@@ -452,7 +473,6 @@ func (t *teamsPanel) historyGroup(e *env.Env, settings protocol.TeamsSettings, s
 				return dimensions
 			},
 		},
-		{Title: i18n.T("The activity ledger keeps the newest 5,000 entries.")},
 	}
 	return group(th, i18n.T("History"), "", rows, nil)
 }

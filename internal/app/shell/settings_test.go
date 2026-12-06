@@ -41,7 +41,7 @@ func TestSettingsSwitchesChangeWhatTheyName(t *testing.T) {
 
 	stage.open("settings/ask")
 	habits := settings().Ask.Habits
-	stage.click("Advanced")
+	stage.click("More options")
 	stage.click("Learn from the shell")
 	stage.await("Learn from the shell flips", func() bool { return settings().Ask.Habits != habits })
 
@@ -66,7 +66,7 @@ func TestSettingsSwitchesChangeWhatTheyName(t *testing.T) {
 func TestAppearanceHandsTheDesktopLookToRyokuSettings(t *testing.T) {
 	stage := newStage(t, image.Pt(1440, 900))
 	stage.open("settings/appearance")
-	stage.click("Open Ryoku Settings")
+	stage.click("Open Style")
 	if len(stage.argv) != 1 {
 		t.Fatalf("appearance launched %v, want Ryoku Settings", stage.argv)
 	}

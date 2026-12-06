@@ -147,34 +147,17 @@ func TestADreamStartsWithoutAccountSetup(t *testing.T) {
 	}
 }
 
-// the bar rests on the phase, and inside Building on the pieces finished, never on the manager's estimate
-func TestTheDreamBarFollowsThePhase(t *testing.T) {
+// the phases list rests on the phase, and inside Building on the pieces finished, never on the manager's estimate
+func TestTheDreamPhasesFollowTheWork(t *testing.T) {
 	stage := newStage(t, image.Pt(1440, 1400))
-	for route, caption := range map[string]string{
-		"dreams/dream-receipts": "Phase 6 of 7: Presenting",
-		"dreams/dream-esp32":    "Phase 4 of 7: Building, 1 of 3 pieces done",
+	for route, fact := range map[string]string{
+		"dreams/dream-receipts": "Presenting",
+		"dreams/dream-esp32":    "1 of 3 pieces done",
 	} {
 		stage.open(route)
-		if _, ok := stage.named(caption); !ok {
-			t.Errorf("%s does not say %q; there is %v", route, caption, stage.names())
+		if _, ok := stage.named(fact); !ok {
+			t.Errorf("%s does not say %q; there is %v", route, fact, stage.names())
 		}
-	}
-}
-
-// a newly started dream has not yet finished a task
-func TestAFreshDreamHasFinishedNothing(t *testing.T) {
-	stage := newStage(t, image.Pt(1440, 1400))
-	stage.open("dreams")
-	stage.click("New dream")
-	stage.click("Your dream")
-	stage.typeText("Make a plant watering reminder.")
-	stage.click("Start")
-	stage.await("the manager works", func() bool {
-		_, ok := stage.named("Working")
-		return ok
-	})
-	if _, ok := stage.named("No task has finished this month yet."); !ok {
-		t.Fatalf("a fresh dream counts a finished task; there is %v", stage.names())
 	}
 }
 

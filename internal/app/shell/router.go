@@ -27,7 +27,8 @@ var shortcutKeys = []event.Filter{
 	key.Filter{Name: "5", Required: key.ModShortcut},
 	key.Filter{Name: "6", Required: key.ModShortcut},
 	key.Filter{Name: "7", Required: key.ModShortcut},
-	key.Filter{Name: "T", Required: key.ModShortcut},
+	key.Filter{Name: "8", Required: key.ModShortcut},
+	key.Filter{Name: "9", Required: key.ModShortcut},
 	key.Filter{Name: ",", Required: key.ModShortcut},
 	key.Filter{Name: "\\", Required: key.ModShortcut},
 	key.Filter{Name: "+", Required: key.ModShortcut},
@@ -40,20 +41,24 @@ var shortcutKeys = []event.Filter{
 
 var escapeKey = key.Filter{Name: key.NameEscape}
 
-// each mode's destinations in the order Ctrl 1 onwards reaches them
 var (
-	rashinTabs = []string{protocol.TabAsk, protocol.TabAgent, protocol.TabProjects, protocol.TabIndex}
-	teamsTabs  = []string{protocol.TabInbox, protocol.TabTeams, protocol.TabDreams, protocol.TabWork, protocol.TabRoutines, protocol.TabVault, protocol.TabActivity}
-	// full pages that belong to neither mode, in the order the tree's foot lists them
+	// the sidebar's destinations in its order, Ctrl 1 to 9 reach the first nine
+	navTabs = []string{
+		protocol.TabAsk, protocol.TabAgent, protocol.TabProjects, protocol.TabIndex,
+		protocol.TabInbox, protocol.TabTeams, protocol.TabWork, protocol.TabRoutines, protocol.TabDreams,
+		protocol.TabVault, protocol.TabActivity,
+	}
+	teamsTabs = []string{protocol.TabInbox, protocol.TabTeams, protocol.TabDreams, protocol.TabWork, protocol.TabRoutines, protocol.TabVault, protocol.TabActivity}
+	// full pages in the tree's foot
 	standaloneTabs = []string{protocol.TabMemory, protocol.TabLearning, protocol.TabSettings}
 )
 
 func teamsTab(tab string) bool { return slices.Contains(teamsTabs, tab) }
 
 // every page, each draws the dialogs it owns whichever one is shown
-var pageTabs = slices.Concat(rashinTabs, standaloneTabs, teamsTabs)
+var pageTabs = slices.Concat(navTabs, standaloneTabs)
 
-// they keep the mode they were opened from, and the New plaque goes on speaking for it
+// they keep the list of the destination they were opened from, and the New plaque goes on speaking for it
 func standaloneTab(tab string) bool { return slices.Contains(standaloneTabs, tab) }
 
 type Place struct {
@@ -120,10 +125,8 @@ type Router struct {
 	history    []Place
 	historyAt  int
 	applying   bool
-	// Teams mode stands while a Teams destination is shown, settings keeps the mode it was opened from
-	teams bool
-	// where each mode stood last, so switching goes back there
-	lastRashin, lastTeams Place
+	// the last destination shown, the place the window reopens at
+	last Place
 
 	OnPlace       func(Place)
 	OnNew         func()
@@ -154,28 +157,9 @@ func (r *Router) Current() Place {
 	return r.history[r.historyAt]
 }
 
-// TeamsMode says whether the frame shows Teams' destinations
-func (r *Router) TeamsMode() bool { return r.teams }
-
-// goes to where the other mode stood last, Ask or the Inbox the first time
-func (r *Router) SwitchMode() {
-	place, home := r.lastTeams, protocol.TabInbox
-	if r.teams {
-		place, home = r.lastRashin, protocol.TabAsk
-	}
-	if place.Tab == "" {
-		place = Place{Tab: home}
-	}
-	r.Push(place)
-}
-
 func (r *Router) remember(place Place) {
-	switch {
-	case standaloneTab(place.Tab):
-	case teamsTab(place.Tab):
-		r.teams, r.lastTeams = true, place
-	default:
-		r.teams, r.lastRashin = false, place
+	if !standaloneTab(place.Tab) {
+		r.last = place
 	}
 }
 
@@ -332,16 +316,8 @@ func (r *Router) HandleKeys(gtx layout.Context, overlays *look.Overlays) {
 			r.OnToggleFold()
 		case e.Name == "\\" && shortcut && r.OnTogglePanel != nil:
 			r.OnTogglePanel()
-		case e.Name == "T" && shortcut:
-			r.SwitchMode()
-		case shortcut && e.Name >= "1" && e.Name <= "7":
-			tabs := rashinTabs
-			if r.teams {
-				tabs = teamsTabs
-			}
-			if at := int(e.Name[0] - '1'); at < len(tabs) {
-				r.Navigate(tabs[at], "")
-			}
+		case shortcut && e.Name >= "1" && e.Name <= "9":
+			r.Navigate(navTabs[e.Name[0]-'1'], "")
 		case e.Name == "," && shortcut:
 			r.Navigate(protocol.TabSettings, "")
 		case (e.Name == "+" || e.Name == "=") && shortcut && r.OnZoom != nil:
@@ -361,5 +337,5 @@ func (r *Router) HandleKeys(gtx layout.Context, overlays *look.Overlays) {
 }
 
 func validTab(tab string) bool {
-	return standaloneTab(tab) || slices.Contains(rashinTabs, tab) || teamsTab(tab)
+	return standaloneTab(tab) || slices.Contains(navTabs, tab)
 }

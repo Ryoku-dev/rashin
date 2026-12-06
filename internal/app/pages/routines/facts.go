@@ -9,9 +9,6 @@ import (
 	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
-// how many runs Coming up shows across every routine
-const comingLimit = 8
-
 // whether the routine runs by itself now: on, and its team is not paused
 func live(snapshot state.Snapshot, routine protocol.Routine) bool {
 	if !routine.Enabled {
@@ -29,34 +26,20 @@ func live(snapshot state.Snapshot, routine protocol.Routine) bool {
 	return ok && !team.Paused
 }
 
-// one run that is due, for Coming up
-type run struct {
-	at      time.Time
-	routine protocol.Routine
-}
-
-// the next runs across every routine that runs by itself now, soonest first
-func comingRuns(now time.Time, snapshot state.Snapshot, schedules *teamsui.Schedules, limit int) []run {
-	var runs []run
+// when the next run across every routine that runs by itself now is due
+func nextRun(now time.Time, snapshot state.Snapshot, schedules *teamsui.Schedules) (time.Time, bool) {
+	var next time.Time
 	for _, routine := range snapshot.Routines {
 		if !live(snapshot, routine) {
 			continue
 		}
-		schedule := schedules.Parse(routine.Schedule)
-		if schedule == nil {
-			continue
-		}
-		at := now
-		for range limit {
-			at = schedule.Next(at)
-			if at.IsZero() {
-				break
+		if schedule := schedules.Parse(routine.Schedule); schedule != nil {
+			if at := schedule.Next(now); !at.IsZero() && (next.IsZero() || at.Before(next)) {
+				next = at
 			}
-			runs = append(runs, run{at: at, routine: routine})
 		}
 	}
-	sort.SliceStable(runs, func(i, j int) bool { return runs[i].at.Before(runs[j].at) })
-	return runs[:min(len(runs), limit)]
+	return next, !next.IsZero()
 }
 
 // the tasks a routine made, newest first

@@ -25,7 +25,6 @@ type editor struct {
 
 	header look.PaneHeader
 	scroll look.Scroller
-	sheet  look.Sheet
 
 	title         kit.TextField
 	brief         look.MultiLine
@@ -49,8 +48,6 @@ type editor struct {
 	problem       string
 	aside         asideState
 }
-
-func (ed *editor) active() bool { return ed.creating || ed.id != "" }
 
 func (ed *editor) close() { ed.id, ed.creating, ed.loaded = "", false, false }
 
@@ -178,34 +175,30 @@ func (ed *editor) submit(e *env.Env) {
 	})
 }
 
-func (ed *editor) layout(gtx layout.Context, e *env.Env, page *Page, routine protocol.Routine) layout.Dimensions {
+// the editor stands in the detail pane: its own header, then the form with
+// when it runs under it, or beside it where the pane is wide; narrow, the
+// header offers the way back to the list
+func (ed *editor) layout(gtx layout.Context, e *env.Env, page *Page, routine protocol.Routine, narrow bool) layout.Dimensions {
 	th := e.Theme
 	snapshot := e.Snapshot()
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return ed.layoutHeader(gtx, e, page, snapshot, routine) }),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			return ed.layoutHeader(gtx, e, page, snapshot, routine, narrow)
+		}),
 		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-			pageInfo := page.Sheet(e)
-			inset := look.ContentInset(e.Class)
-			return ed.sheet.Layout(gtx, th, pageInfo, func(gtx layout.Context) layout.Dimensions {
-				return ed.scroll.Layout(gtx, th, 2, func(gtx layout.Context, index int) layout.Dimensions {
-					if index == 1 {
-						return layout.Inset{Top: th.Sp.S6, Bottom: th.Sp.S5, Left: inset, Right: inset}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-							return ed.sheet.Colophon(gtx, th, pageInfo)
-						})
-					}
-					return layout.Inset{Top: th.Sp.S4, Bottom: th.Sp.S5, Left: inset, Right: inset}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-						return kit.DraftColumns(gtx, th.Theme,
-							func(gtx layout.Context) layout.Dimensions { return ed.layoutForm(gtx, e, snapshot, routine) },
-							func(gtx layout.Context) layout.Dimensions { return ed.aside.layout(gtx, e, ed, snapshot, routine) },
-						)
-					})
+			return ed.scroll.Layout(gtx, th, 1, func(gtx layout.Context, _ int) layout.Dimensions {
+				return layout.Inset{Top: th.Sp.S3, Bottom: th.Sp.S5, Left: th.Sp.S4, Right: th.Sp.S4}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+					return kit.DraftColumns(gtx, th.Theme,
+						func(gtx layout.Context) layout.Dimensions { return ed.layoutForm(gtx, e, snapshot, routine) },
+						func(gtx layout.Context) layout.Dimensions { return ed.aside.layout(gtx, e, ed, snapshot, routine) },
+					)
 				})
 			})
 		}),
 	)
 }
 
-func (ed *editor) layoutHeader(gtx layout.Context, e *env.Env, page *Page, snapshot state.Snapshot, routine protocol.Routine) layout.Dimensions {
+func (ed *editor) layoutHeader(gtx layout.Context, e *env.Env, page *Page, snapshot state.Snapshot, routine protocol.Routine, narrow bool) layout.Dimensions {
 	content := look.PaneHeaderContent{
 		Title:    i18n.T("New routine"),
 		Scrolled: ed.scroll.Position.First > 0 || ed.scroll.Position.Offset > 0,
@@ -214,18 +207,30 @@ func (ed *editor) layoutHeader(gtx layout.Context, e *env.Env, page *Page, snaps
 	if known {
 		content.Facts = []look.HeaderFact{{Text: team.Name, Kind: look.FactLink}}
 	}
+	back := -1
+	if narrow {
+		back = len(content.Actions)
+		content.Actions = append(content.Actions, look.HeaderAction{Icon: look.Icon.Back, Description: i18n.T("Back to the routines")})
+	}
+	run := -1
 	if !ed.creating {
 		content.Title = routine.Title
 		content.Claim, content.ClaimTone = teamsui.RoutineStanding(routine)
-		content.Actions = []look.HeaderAction{{Icon: look.Icon.Play, Label: i18n.T("Run now"), Description: i18n.T("Run now")}}
+		run = len(content.Actions)
+		content.Actions = append(content.Actions, look.HeaderAction{Icon: look.Icon.Play, Label: i18n.T("Run now"), Description: i18n.T("Run now")})
 		content.Menu = []kit.MenuItem{{Icon: look.Icon.Delete, Label: i18n.T("Delete routine"), Danger: true}}
 	}
 	dimensions := ed.header.Layout(gtx, e.Theme, e.Overlays, content)
 	if _, ok := ed.header.LinkClicked(); ok && known {
 		e.NavigateTeams(env.TeamsPlace{Tab: protocol.TabTeams, Team: team.ID, View: env.TeamRoutines})
 	}
-	if _, ok := ed.header.ActionClicked(); ok && !ed.creating {
-		teamsui.RunRoutine(e, routine)
+	if index, ok := ed.header.ActionClicked(); ok {
+		switch index {
+		case back:
+			openBoard(e)
+		case run:
+			teamsui.RunRoutine(e, routine)
+		}
 	}
 	if _, ok := ed.header.MenuClicked(); ok && !ed.creating {
 		page.remove.open(routine)

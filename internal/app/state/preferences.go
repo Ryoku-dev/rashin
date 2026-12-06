@@ -24,11 +24,8 @@ type AppPreferences struct {
 	SidePanelOpen bool `json:"sidePanelOpen,omitempty"`
 	// notices are on until asked off, so the absent key means on
 	MuteNotices bool `json:"muteNotices,omitempty"`
-	// where Rashin mode stood when the window closed
+	// where the window stood when it closed
 	Last LastPlace `json:"last,omitzero"`
-	// where Teams mode stood, and whether the window closed in it
-	Teams   LastPlace `json:"teams,omitzero"`
-	InTeams bool      `json:"inTeams,omitempty"`
 	// next steps hidden on a team's Overview, step keys by team id
 	HiddenSteps map[string][]string `json:"hiddenSteps,omitempty"`
 }

@@ -1,5 +1,5 @@
-// Package memory is the Memory page: everything Rashin remembers, how it grew,
-// and the controls that change, pin, forget, keep or import it.
+// Package memory is the Memory page: everything Rashin remembers as a list,
+// with the memory picked open beside it to read, change, pin or forget.
 package memory
 
 import (
@@ -8,11 +8,9 @@ import (
 
 	"gioui.org/io/key"
 	"gioui.org/layout"
-	"gioui.org/op"
 	"gioui.org/unit"
 
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
-	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/tokens"
 	"ryoku-i18n"
 
 	"github.com/Ryoku-dev/rashin/internal/app/env"
@@ -21,57 +19,41 @@ import (
 	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
-// the column every part of the page stands in
-const columnWidth unit.Dp = tokens.SizeSettingsMediumMax
+// the column the list stands in
+const columnWidth unit.Dp = 960
 
-// the page's groups in the order they rise when it opens
+// the header's acts, in the order they stand
 const (
-	riseLead = iota
-	riseTrend
-	riseTools
-	riseList
+	actSees = iota
+	actAdd
 )
 
 type Page struct {
-	place  env.MemoryPlace
-	listed bool
+	place env.MemoryPlace
 
 	header look.PaneHeader
 	scroll look.Scroller
-	index  look.SideList
-	// the registration sheet and folio under the column, and its colophon
-	paper look.Sheet
-	rise  look.Reveal
-	visit visit
+	rise   look.Reveal
+	visit  visit
 
 	search  kit.Search
 	filters kit.Filters
 	sort    look.Select
-	scopes  look.Select
 	sorting string
-	counted [3]look.CountUp
 
-	list     list
-	rows     memoryui.Rows
-	headers  map[string]*groupHeader
-	editor   memoryui.Editor
+	list    list
+	rows    memoryui.Rows
+	headers map[string]*groupHeader
+	// the memory open beside the list, and the row that takes the keyboard the next time it is drawn
 	selected string
-	// the row that takes the keyboard the next time it is drawn
 	focusRow string
-	// an editor just opened scrolls into view once it is laid out
-	reveal bool
-	// the room left above an anchored editor, and how many items the scroller last laid out
-	margin, laidOut int
+	// how many items the scroller last laid out
+	laidOut int
 
-	add, sees kit.Plaque
-	empty     emptyActs
-
-	sheet memoryui.Sheet
+	empty emptyActs
+	panel panel
 	// the teams a suggestion names, read once a frame
-	teams   []protocol.Team
-	card    *protocol.MemoryCard
-	rebuild kit.Plaque
-	close   kit.Plaque
+	teams []protocol.Team
 
 	forgetAll memoryui.ForgetAll
 	importing memoryui.Import
@@ -92,7 +74,7 @@ func (v *visit) arrive() bool {
 
 func (v *visit) frame() { v.shown, v.drawn = v.drawn, false }
 
-// Open shows place, unfolding its memory's editor when it names one.
+// Open shows place, opening its memory's editor beside the list when it names one.
 func (p *Page) Open(e *env.Env, place env.MemoryPlace) {
 	if !env.ValidMemoryFilter(place.Filter) {
 		place.Filter = env.MemoryAll
@@ -103,7 +85,7 @@ func (p *Page) Open(e *env.Env, place env.MemoryPlace) {
 	p.place = place
 	p.filters.Selected = filterIndex(place.Filter)
 	if place.Card {
-		p.openSheet(e)
+		p.panel.showCard(e)
 	}
 	if place.ID != "" {
 		p.selected, p.focusRow = place.ID, place.ID
@@ -114,27 +96,24 @@ func (p *Page) Open(e *env.Env, place env.MemoryPlace) {
 				return
 			}
 			if p.place.ID == id {
-				p.editor.Open(e, memory)
-				p.reveal = true
+				p.panel.showMemory(e, memory)
+				p.panel.editor.Open(e, memory)
 			}
 		})
-	} else if p.editor.IsOpen() && p.editor.ID() != "" {
-		p.editor.Close()
 	}
 }
 
-// AddMemory opens a blank editor at the top of the list, applying to what the
+// AddMemory opens a blank editor beside the list, applying to what the
 // filter shows.
 func (p *Page) AddMemory() {
 	scope := protocol.MemoryYou
 	if p.place.Scope != "" {
 		scope = p.place.Scope
 	}
-	p.editor.OpenNew(scope)
-	p.reveal = true
+	p.selected = ""
+	p.panel.add, p.panel.card, p.panel.pending = true, false, true
+	p.panel.editor.OpenNew(scope)
 }
-
-func (p *Page) ListShown(shown bool) { p.listed = shown }
 
 func (p *Page) NewLabel() string { return "" }
 
@@ -147,21 +126,30 @@ func (p *Page) Overlay(gtx layout.Context, e *env.Env) bool {
 	return p.importing.Layout(gtx, e) || open
 }
 
-// Sheet tells the frame's masthead what the page shows, what keeps it, and
-// how far it is read.
-func (p *Page) Sheet(e *env.Env) (where string, facts []string, read float32) {
-	status := memoryStatus(e)
+// the filters stand on the page, so the sidebar lists nothing under Memory
+func (p *Page) List(layout.Context, *env.Env) look.ListDimensions { return look.ListDimensions{} }
+
+// memory is off until the first-run card is answered, and off again whenever Use memory is
+func memoryOn(settings protocol.MemorySettings) bool { return settings.Asked && settings.Use }
+
+// the one sentence of state under the title: how much is kept and what waits for you
+func stateLine(status protocol.MemoryStatus, settings protocol.MemorySettings, place env.MemoryPlace) string {
+	counts := status.Counts
+	if !memoryOn(settings) {
+		return i18n.T("Memory is off")
+	}
+	if place.Scope != "" {
+		return i18n.Tf("Only what applies to %s", scopeName(status.Scopes, place.Scope))
+	}
 	switch {
-	case p.place.Scope != "":
-		where = scopeName(status.Scopes, p.place.Scope)
-	case p.place.Filter != env.MemoryAll:
-		where = filterLabel(p.place.Filter)
+	case counts.All == 0:
+		return ""
+	case counts.Suggested == 1:
+		return i18n.Tf("%s memories, one suggestion waits for you", look.Count(counts.All))
+	case counts.Suggested > 1:
+		return i18n.Tf("%s memories, %s suggestions wait for you", look.Count(counts.All), look.Count(counts.Suggested))
 	}
-	facts = []string{memoryui.EngineName(status.Engine)}
-	if !memoryOn(e.Snapshot().Settings.Memory) {
-		facts = append(facts, i18n.T("Off"))
-	}
-	return where, facts, p.scroll.Progress(p.laidOut)
+	return i18n.Tf("%s memories", look.Count(counts.All))
 }
 
 func scopeName(scopes []protocol.MemoryScope, id string) string {
@@ -173,34 +161,6 @@ func scopeName(scopes []protocol.MemoryScope, id string) string {
 	return id
 }
 
-// the filters and the scopes hang under the page's line in the tree while it is open
-func (p *Page) List(gtx layout.Context, e *env.Env) look.ListDimensions {
-	status := memoryStatus(e)
-	groups := []look.SideGroup{{Rows: make([]look.SideRow, 0, len(env.MemoryFilters))}}
-	for _, filter := range env.MemoryFilters {
-		groups[0].Rows = append(groups[0].Rows, look.SideRow{ID: "filter:" + filter, Title: filterLabel(filter), Facts: countFacts(filterCount(status.Counts, filter))})
-	}
-	if scopes := scopeRows(status.Scopes); len(scopes) > 0 {
-		groups = append(groups, look.SideGroup{Title: i18n.T("Applies to"), Rows: scopes})
-	}
-	selected := "filter:" + p.place.Filter
-	if p.place.Scope != "" {
-		selected = "scope:" + p.place.Scope
-	}
-	dimensions := p.index.Layout(gtx, e.Theme, e.Overlays, groups, selected)
-	for _, event := range p.index.Events() {
-		if event.Kind != look.SideOpen {
-			continue
-		}
-		if filter, ok := strings.CutPrefix(event.ID, "filter:"); ok {
-			e.OpenMemory(env.MemoryPlace{Filter: filter})
-		} else if scope, ok := strings.CutPrefix(event.ID, "scope:"); ok {
-			e.OpenMemory(env.MemoryPlace{Filter: scopeFilter(scope), Scope: scope})
-		}
-	}
-	return dimensions
-}
-
 func (p *Page) Content(gtx layout.Context, e *env.Env) layout.Dimensions {
 	th := e.Theme
 	snapshot := e.Snapshot()
@@ -210,13 +170,24 @@ func (p *Page) Content(gtx layout.Context, e *env.Env) layout.Dimensions {
 		p.rise.Reset()
 	}
 	p.handle(gtx, e)
+	// Add memory may come from the palette, before the page has the env to open the panel with
+	if p.panel.pending {
+		p.panel.pending = false
+		p.panel.sheet.Open(e)
+	}
 	p.list.ensure(e, p.params(), snapshot.MemoryRevision)
+	p.panel.follow(e, p.list.memories, p.list.loaded)
 	items := p.items(e, status)
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			content := look.PaneHeaderContent{
 				Title:    i18n.T("Memory"),
+				State:    stateLine(status, snapshot.Settings.Memory, p.place),
 				Scrolled: p.scroll.Position.First > 0 || p.scroll.Position.Offset > 0,
+				Actions: []look.HeaderAction{
+					{Label: i18n.T("What Ask sees"), On: p.panel.card},
+					{Icon: look.Icon.Add, Label: i18n.T("Add memory"), Gold: !p.panel.editor.IsOpen()},
+				},
 				Menu: []kit.MenuItem{
 					{Icon: look.Icon.Import, Label: i18n.T("Import from another assistant")},
 					{Icon: look.Icon.FolderOpen, Label: i18n.T("Open the folder")},
@@ -231,17 +202,11 @@ func (p *Page) Content(gtx layout.Context, e *env.Env) layout.Dimensions {
 			return p.header.Layout(gtx, th, e.Overlays, content)
 		}),
 		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-			return p.paper.Layout(gtx, th, look.PageFor(protocol.TabMemory), func(gtx layout.Context) layout.Dimensions {
-				p.margin = gtx.Dp(th.Sp.S4)
-				dimensions := p.scroll.Layout(gtx, th, len(items), func(gtx layout.Context, index int) layout.Dimensions {
-					return look.Centred(gtx, e.Class, columnWidth, items[index])
-				})
-				p.laidOut = len(items)
-				if p.reveal {
-					gtx.Execute(op.InvalidateCmd{})
-				}
-				return dimensions
+			dimensions := p.scroll.Layout(gtx, th, len(items), func(gtx layout.Context, index int) layout.Dimensions {
+				return look.Centred(gtx, e.Class, columnWidth, items[index])
 			})
+			p.laidOut = len(items)
+			return dimensions
 		}),
 	)
 }
@@ -265,6 +230,18 @@ func (p *Page) handle(gtx layout.Context, e *env.Env) {
 		}
 		p.search.Focus(gtx)
 	}
+	if action, ok := p.header.ActionClicked(); ok {
+		switch action {
+		case actSees:
+			if p.panel.card {
+				p.panel.close(e)
+			} else {
+				p.panel.showCard(e)
+			}
+		case actAdd:
+			p.AddMemory()
+		}
+	}
 	if item, ok := p.header.MenuClicked(); ok {
 		switch item {
 		case 0:
@@ -283,14 +260,7 @@ func (p *Page) handle(gtx layout.Context, e *env.Env) {
 	if picked, ok := p.sort.Changed(); ok && picked < len(sorts) {
 		p.sorting = sorts[picked]
 	}
-	if p.add.Clicked(gtx) {
-		p.AddMemory()
-	}
-	if p.sees.Clicked(gtx) {
-		p.openSheet(e)
-	}
 	p.empty.handle(gtx, e, p)
-	p.handleSheet(gtx, e)
 }
 
 func openFolder(e *env.Env) {
@@ -312,7 +282,7 @@ func memoryStatus(e *env.Env) protocol.MemoryStatus {
 	return protocol.MemoryStatus{}
 }
 
-// the page's items in the order the column scrolls them
+// the page's items in the order the column scrolls them: the tools, then the groups of rows
 func (p *Page) items(e *env.Env, status protocol.MemoryStatus) []layout.Widget {
 	th := e.Theme
 	gap := func(height unit.Dp) layout.Widget {
@@ -323,52 +293,92 @@ func (p *Page) items(e *env.Env, status protocol.MemoryStatus) []layout.Widget {
 	risen := func(order int, widget layout.Widget) layout.Widget {
 		return func(gtx layout.Context) layout.Dimensions { return p.rise.Group(gtx, th, order, widget) }
 	}
-	colophon := func(gtx layout.Context) layout.Dimensions {
-		return p.paper.Colophon(gtx, th, look.PageFor(protocol.TabMemory))
+	if empty, isEmpty := p.pageEmpty(e, status); isEmpty {
+		return []layout.Widget{risen(0, empty)}
 	}
-	empty, isEmpty := p.pageEmpty(e, status)
-	items := []layout.Widget{gap(th.Sp.S5)}
-	editorAt := -1
-	if p.place.ID != "" && p.editor.IsOpen() && p.editor.ID() == p.place.ID {
-		editorAt = len(items)
-		items = append(items, func(gtx layout.Context) layout.Dimensions {
-			return p.editor.Layout(gtx, e, status.Scopes, status.Caps)
-		}, gap(th.Sp.S4))
-	}
-	items = append(items, risen(riseLead, func(gtx layout.Context) layout.Dimensions { return p.layoutLead(gtx, e, status, !isEmpty) }), gap(th.Sp.S5))
-	if isEmpty {
-		return append(items, risen(riseTrend, empty), gap(th.Sp.S6), colophon)
-	}
-	if p.showTrend() {
-		items = append(items, risen(riseTrend, func(gtx layout.Context) layout.Dimensions { return p.layoutTrend(gtx, e, status) }))
-	}
-	items = append(items,
-		risen(riseTools, func(gtx layout.Context) layout.Dimensions { return p.layoutTools(gtx, e, status) }),
+	items := []layout.Widget{
+		gap(th.Sp.S4),
+		risen(0, func(gtx layout.Context) layout.Dimensions { return p.layoutTools(gtx, e, status) }),
 		gap(th.Sp.S3),
-	)
-	if p.editor.IsOpen() && p.editor.ID() == "" {
-		editorAt = len(items)
-		items = append(items,
-			func(gtx layout.Context) layout.Dimensions { return p.editor.Layout(gtx, e, status.Scopes, status.Caps) },
-			gap(th.Sp.S3),
-		)
 	}
-	rows, editing := p.listItems(e, status)
-	if editing >= 0 {
-		editorAt = len(items) + editing
+	for _, row := range p.listItems(e, status) {
+		items = append(items, risen(1, row))
 	}
-	for _, row := range rows {
-		items = append(items, risen(riseList, row))
-	}
-	items = append(items, gap(th.Sp.S6), colophon)
-	// the scroller measures a list it has laid out, so a list that just grew waits a frame before it is anchored
-	if p.reveal && editorAt >= 0 && p.laidOut == len(items) {
-		p.reveal = false
-		p.scroll.AnchorTo(editorAt, p.margin)
-	}
-	return items
+	return append(items, gap(th.Sp.S6))
 }
 
-func (p *Page) showTrend() bool {
-	return p.place.Filter == env.MemoryAll && p.place.Scope == ""
+// the search with the sort beside it, and the chips that filter the list under them
+func (p *Page) layoutTools(gtx layout.Context, e *env.Env, status protocol.MemoryStatus) layout.Dimensions {
+	th := e.Theme
+	p.search.Placeholder, p.search.Hint = i18n.T("Search memory"), "Ctrl F"
+	p.filters.Labels = p.filters.Labels[:0]
+	p.filters.Counts = p.filters.Counts[:0]
+	for _, filter := range env.MemoryFilters {
+		p.filters.Labels = append(p.filters.Labels, filterLabel(filter))
+		p.filters.Counts = append(p.filters.Counts, filterCount(status.Counts, filter))
+	}
+	p.sort.Form, p.sort.Label = look.SelectQuiet, i18n.T("Sort")
+	sortAt := 0
+	for index, sort := range sorts {
+		if sort == p.sorting {
+			sortAt = index
+		}
+	}
+	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			gtx.Constraints.Min.X = gtx.Constraints.Max.X
+			return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
+				layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+					gtx.Constraints.Max.X = min(gtx.Constraints.Max.X, gtx.Dp(look.SettingsControl+100))
+					gtx.Constraints.Min.X = gtx.Constraints.Max.X
+					return p.search.Layout(gtx, th.Theme)
+				}),
+				layout.Rigid(layout.Spacer{Width: th.Sp.S3}.Layout),
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+					return p.sort.Layout(gtx, th, e.Overlays, sortLabels(), sortAt)
+				}),
+			)
+		}),
+		layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return p.filters.Layout(gtx, th.Theme) }),
+	)
+}
+
+// Up and Down carry the keyboard to the next row, and the memory open beside the list with it while nothing is being edited there
+func (p *Page) step(e *env.Env, order []string, from string, by int) {
+	for index, id := range order {
+		if id != from {
+			continue
+		}
+		next := order[min(max(index+by, 0), len(order)-1)]
+		p.focusRow = next
+		if !p.panel.sheet.IsOpen() || p.panel.card || p.panel.editor.IsOpen() {
+			return
+		}
+		for _, memory := range p.list.memories {
+			if memory.ID == next {
+				p.selected = next
+				p.panel.showMemory(e, memory)
+			}
+		}
+		return
+	}
+}
+
+// a scope's place on the page: its filter, so the chips still say where it belongs
+func (p *Page) showScope(e *env.Env, scope string) {
+	e.OpenMemory(env.MemoryPlace{Filter: scopeFilter(scope), Scope: scope})
+}
+
+// the filter a scope belongs under
+func scopeFilter(scope string) string {
+	switch {
+	case scope == protocol.MemoryYou:
+		return env.MemoryAbout
+	case strings.HasPrefix(scope, protocol.MemoryProjectPrefix):
+		return env.MemoryProjects
+	case strings.HasPrefix(scope, protocol.MemoryTeamPrefix):
+		return env.MemoryTeams
+	}
+	return env.MemoryAll
 }

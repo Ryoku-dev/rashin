@@ -67,9 +67,12 @@ func TestAnswerFooterControlsAndPickerKeepTheirSpace(t *testing.T) {
 		if compare.Max.X+gap > share.Min.X || compare.Min.Y >= share.Max.Y || share.Min.Y >= compare.Max.Y {
 			t.Errorf("%d: footer controls lack a %d px horizontal gap: %v and %v", width, gap, compare, share)
 		}
+		// the cost stands after the actions on their line when it fits, else under them on the column's edge
 		usage := bounds("source")
-		if usage.Min.X != answer.Min.X || usage.Min.Y <= compare.Max.Y {
-			t.Errorf("%d: usage did not stand on the answer's reading column below the actions: answer %v, usage %v, actions %v", width, answer, usage, compare)
+		beside := usage.Min.X > share.Max.X && usage.Min.Y < share.Max.Y && share.Min.Y < usage.Max.Y
+		below := usage.Min.X == answer.Min.X && usage.Min.Y >= compare.Max.Y
+		if !beside && !below {
+			t.Errorf("%d: usage overlaps the actions or left the column: answer %v, usage %v, actions %v to %v", width, answer, usage, compare, share)
 		}
 		c.view.ensureState().turnVisual(1).compare = &compareVisual{source: "source", picking: true, models: [2]string{"model", ""}}
 		c.layout()

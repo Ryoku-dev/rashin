@@ -34,7 +34,7 @@ func withLimitLine(gtx layout.Context, th *look.Theme, provider protocol.Provide
 }
 
 // the one plain sentence about what is left: a live daily figure first, then credits, then a live
-// monthly or minute one; without any, the documented limit beside what Rashin sent
+// monthly or minute one; a provider that reports nothing left has no line, its breakdown says the rest
 func limitLine(provider protocol.ProviderInfo, now time.Time) string {
 	limits := provider.Limits
 	if provider.Local || limits == nil {
@@ -54,24 +54,7 @@ func limitLine(provider protocol.ProviderInfo, now time.Time) string {
 			return i18n.Tf("%s, as of %s.", windowLeft(w, free), look.Ago(now, *w.Seen))
 		}
 	}
-	// a provider nobody set up and nothing was sent to has nothing worth a line
-	if !provider.Configured && limits.Today.Requests == 0 {
-		return ""
-	}
-	if w, ok := documentedWindow(limits, protocol.LimitSpanDay); ok {
-		return i18n.Tf("Documented free limit: %s. Rashin sent %s today.", windowRule(w), sentWords(limits.Today, w.Unit))
-	}
-	if w, ok := documentedWindow(limits, protocol.LimitSpanMonth); ok {
-		return i18n.Tf("Documented free limit: %s. Rashin sent %s this month.", windowRule(w), sentWords(limits.Month, w.Unit))
-	}
-	if w, ok := documentedWindow(limits, protocol.LimitSpanMinute); ok {
-		return i18n.Tf("Documented free limit: %s. Rashin sent %s today.", windowRule(w), sentWords(limits.Today, w.Unit))
-	}
-	unit := protocol.LimitUnitTokens
-	if limits.Today.Tokens == 0 {
-		unit = protocol.LimitUnitRequests
-	}
-	return i18n.Tf("%s does not report a daily limit. Rashin sent %s today.", provider.Name, sentWords(limits.Today, unit))
+	return ""
 }
 
 // a live window that says what is left, tokens before requests
@@ -79,18 +62,6 @@ func liveWindow(limits *protocol.ProviderLimits, span string) (protocol.LimitWin
 	for _, unit := range []string{protocol.LimitUnitTokens, protocol.LimitUnitRequests} {
 		for _, w := range limits.Windows {
 			if w.Span == span && w.Unit == unit && w.Source != protocol.LimitFromDocumented && w.Remaining != nil && w.Seen != nil {
-				return w, true
-			}
-		}
-	}
-	return protocol.LimitWindow{}, false
-}
-
-// a documented window, requests before tokens: requests are what a free tier is usually counted in
-func documentedWindow(limits *protocol.ProviderLimits, span string) (protocol.LimitWindow, bool) {
-	for _, unit := range []string{protocol.LimitUnitRequests, protocol.LimitUnitTokens} {
-		for _, w := range limits.Windows {
-			if w.Span == span && w.Unit == unit && w.Source == protocol.LimitFromDocumented && w.Limit > 0 {
 				return w, true
 			}
 		}
@@ -130,26 +101,6 @@ func windowTitle(w protocol.LimitWindow, free bool) string {
 		return i18n.T("Tokens this minute")
 	default:
 		return i18n.T("Requests this minute")
-	}
-}
-
-// "1,000 requests a day"
-func windowRule(w protocol.LimitWindow) string {
-	n := look.Grouped(int(w.Limit))
-	tokens := w.Unit == protocol.LimitUnitTokens
-	switch {
-	case w.Span == protocol.LimitSpanDay && tokens:
-		return i18n.Tf("%s tokens a day", n)
-	case w.Span == protocol.LimitSpanDay:
-		return i18n.Tf("%s requests a day", n)
-	case w.Span == protocol.LimitSpanMonth && tokens:
-		return i18n.Tf("%s tokens a month", n)
-	case w.Span == protocol.LimitSpanMonth:
-		return i18n.Tf("%s requests a month", n)
-	case tokens:
-		return i18n.Tf("%s tokens a minute", n)
-	default:
-		return i18n.Tf("%s requests a minute", n)
 	}
 }
 

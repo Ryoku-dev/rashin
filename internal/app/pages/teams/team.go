@@ -9,7 +9,6 @@ import (
 	"github.com/Ryoku-dev/rashin/internal/app/env"
 	"github.com/Ryoku-dev/rashin/internal/app/look"
 	"github.com/Ryoku-dev/rashin/internal/app/pages/teamsui"
-	"github.com/Ryoku-dev/rashin/internal/paths"
 	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
@@ -26,8 +25,8 @@ func (p *Page) layoutTeam(gtx layout.Context, e *env.Env, team protocol.Team) la
 	)
 }
 
+// the team's name and state, its one gold action, Pause, and the rest in the menu
 func (p *Page) layoutTeamHeader(gtx layout.Context, e *env.Env, team protocol.Team) layout.Dimensions {
-	lead, _ := teamsui.Lead(team.Members)
 	pause := look.HeaderAction{Icon: look.Icon.Pause, Label: i18n.T("Pause"), Description: i18n.T("Pause the team: its running tasks stop and its routines wait")}
 	if team.Paused {
 		pause = look.HeaderAction{Icon: look.Icon.Play, Label: i18n.T("Resume"), Description: i18n.T("Let the team work again")}
@@ -35,20 +34,14 @@ func (p *Page) layoutTeamHeader(gtx layout.Context, e *env.Env, team protocol.Te
 			pause.Description = i18n.Tf("Raise the limit to %s tokens a month and let the team work again", teamsui.Tokens(raisedLimit(team)))
 		}
 	}
-	facts := []look.HeaderFact{{Text: i18n.Tf("Led by %s, %s", lead.Name, membersWord(len(team.Members)))}}
-	if runs := runsFact(teamEngines(e.Snapshot(), team.Members)); runs != "" {
-		facts = append(facts, look.HeaderFact{Text: runs})
-	}
-	// the folder, the one link, stands after however many facts there are
-	folder := len(facts)
 	content := look.PaneHeaderContent{
 		Title: team.Name,
-		Facts: append(facts, look.HeaderFact{Text: paths.Short(team.Folder), Kind: look.FactLink}),
 		Actions: []look.HeaderAction{
-			{Icon: look.Icon.Add, Label: i18n.T("Give a task")},
+			{Icon: look.Icon.Add, Label: i18n.T("Give a task"), Gold: true},
 			pause,
 		},
 		Menu: []kit.MenuItem{
+			{Icon: look.Icon.FolderOpen, Label: i18n.T("Open the folder")},
 			{Icon: look.Icon.Export, Label: i18n.T("Export team")},
 			{Divider: true},
 			{Icon: look.Icon.Delete, Label: i18n.T("Delete team"), Danger: true},
@@ -63,24 +56,26 @@ func (p *Page) layoutTeamHeader(gtx layout.Context, e *env.Env, team protocol.Te
 			togglePause(e, team)
 		}
 	}
-	if index, ok := p.header.LinkClicked(); ok && index == folder {
-		e.OpenFolder(team.Folder)
-	}
 	if item, ok := p.header.MenuClicked(); ok {
-		if item == 0 {
+		switch item {
+		case 0:
+			e.OpenFolder(team.Folder)
+		case 1:
 			exportTeam(e, team)
-		} else {
+		default:
 			p.remove.open(team)
 		}
 	}
 	return dimensions
 }
 
+// the tabs stand in a 44 strip on the header's inset
 func (p *Page) layoutTeamTabs(gtx layout.Context, e *env.Env, team protocol.Team) layout.Dimensions {
 	th := e.Theme
-	p.tabs.Labels = []string{i18n.T("Overview"), i18n.T("Work"), i18n.T("Routines"), i18n.T("Spend"), i18n.T("Settings")}
-	for index, view := range teamViews {
-		if view == p.place.View {
+	p.tabs.Labels = p.tabs.Labels[:0]
+	for index := range teamViews {
+		p.tabs.Labels = append(p.tabs.Labels, p.teamViewName(index))
+		if teamViews[index] == p.place.View {
 			p.tabs.Selected = index
 		}
 	}
@@ -97,13 +92,11 @@ func (p *Page) layoutTeamView(gtx layout.Context, e *env.Env, team protocol.Team
 	switch p.place.View {
 	case env.TeamWork:
 		return p.work.layout(gtx, e, team)
-	case env.TeamRoutines:
-		return p.routines.layout(gtx, e, team)
-	case env.TeamSpend:
-		return p.spend.layout(gtx, e, p, team)
+	case teamMembers:
+		return p.members.layout(gtx, e, p, team)
 	case env.TeamSettings:
 		return p.settings.layout(gtx, e, p, team)
 	default:
-		return p.overview.layout(gtx, e, team)
+		return p.overview.layout(gtx, e, p, team)
 	}
 }

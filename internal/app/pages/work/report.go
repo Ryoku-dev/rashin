@@ -131,6 +131,10 @@ func (t *taskView) layoutState(gtx layout.Context, e *env.Env, snapshot state.Sn
 	t.needs.Task = task.ID
 	needs := t.needs.Shown(heldBy(snapshot, task.ID))
 	line, tone, asking := stateLine(snapshot, task)
+	// a card on the page says what the task waits on, so the line would only repeat it
+	if len(needs) > 0 {
+		line, asking = "", false
+	}
 	if line == "" && len(needs) == 0 {
 		return layout.Spacer{Height: th.Sp.S4}.Layout(gtx)
 	}

@@ -36,8 +36,6 @@ type taskView struct {
 	id     string
 	header look.PaneHeader
 	column look.Scroller
-	sheet  look.Sheet
-	rows   int
 	side   look.Scroller
 	prose  chat.Prose
 	view   chat.View
@@ -61,7 +59,6 @@ type taskView struct {
 func (t *taskView) open(id string) {
 	t.id = id
 	t.prose, t.view = chat.Prose{}, chat.View{}
-	t.rows = 0
 	t.how.Open, t.details.Open, t.attached = false, false, ""
 	t.column.Position, t.side.Position = layout.Position{}, layout.Position{}
 	t.presence = teamsui.Presence{}
@@ -85,18 +82,16 @@ func (t *taskView) layout(gtx layout.Context, e *env.Env, page *Page, task proto
 		}),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return t.layoutPresence(gtx, e, snapshot, task) }),
 		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-			page := look.PartPage(protocol.TabWork, 1, task.Title, "")
-			return t.sheet.Layout(gtx, e.Theme, page, func(gtx layout.Context) layout.Dimensions {
-				return t.layoutBody(gtx, e, snapshot, task, session)
-			})
+			return t.layoutBody(gtx, e, snapshot, task, session)
 		}),
 	)
 }
 
-// while the task is in hand, who works on it and how it goes stands under the header, on the column the work reads in
+// while the task is in hand, who works on it and how it goes stands under the header, on the column the work reads in;
+// while it waits on the reader, the card that asks them says it instead
 func (t *taskView) layoutPresence(gtx layout.Context, e *env.Env, snapshot state.Snapshot, task protocol.TeamTask) layout.Dimensions {
 	live, inHand := teamsui.TaskLive(snapshot, task)
-	if !inHand {
+	if !inHand || len(heldBy(snapshot, task.ID)) > 0 {
 		return layout.Dimensions{}
 	}
 	band := func(gtx layout.Context) layout.Dimensions {
@@ -145,16 +140,9 @@ func (t *taskView) layoutHeader(
 	task protocol.TeamTask,
 	session string,
 ) layout.Dimensions {
+	// who works on it, on which model and since when stand in its details
 	word, tone, _ := teamsui.TaskStanding(task)
 	facts := []look.HeaderFact{{Text: teamsui.TeamName(snapshot.Teams, task.Team), Kind: look.FactLink}}
-	if member := teamsui.MemberOf(snapshot, task.Team, task.Member); member != "" {
-		facts = append(facts, look.HeaderFact{Text: member})
-	}
-	facts = append(facts, look.HeaderFact{Text: teamsui.TaskEngine(snapshot, task).Line()})
-	facts = append(facts, look.HeaderFact{Text: teamsui.Origin(snapshot.Teams, snapshot.Routines, task)})
-	if task.Started != nil {
-		facts = append(facts, look.HeaderFact{Text: i18n.Tf("Started %s", look.Ago(gtx.Now, *task.Started))})
-	}
 	content := look.PaneHeaderContent{
 		Title: task.Title, Facts: facts, Claim: word, ClaimTone: tone,
 		Scrolled: t.column.Position.First > 0 || t.column.Position.Offset > 0,
@@ -205,10 +193,6 @@ func (t *taskView) layoutBody(gtx layout.Context, e *env.Env, snapshot state.Sna
 		}
 		// narrower, the details follow the report and everything scrolls together
 		items := append(t.items(e, snapshot, task, session, size.Y), aside)
-		items = append(items, func(gtx layout.Context) layout.Dimensions {
-			return t.sheet.Colophon(gtx, e.Theme, look.PartPage(protocol.TabWork, 1, task.Title, ""))
-		})
-		t.rows = len(items)
 		return t.column.Layout(gtx, e.Theme, len(items), func(gtx layout.Context, index int) layout.Dimensions {
 			return look.ReadingColumn(gtx, e.Class, func(gtx layout.Context) layout.Dimensions {
 				return padItem(gtx, e.Theme, index, len(items), items[index])
@@ -225,10 +209,6 @@ func (t *taskView) layoutBody(gtx layout.Context, e *env.Env, snapshot state.Sna
 		t.layoutLive(column, e, snapshot, task, session, nil)
 	} else {
 		items := t.items(e, snapshot, task, session, size.Y)
-		items = append(items, func(gtx layout.Context) layout.Dimensions {
-			return t.sheet.Colophon(gtx, e.Theme, look.PartPage(protocol.TabWork, 1, task.Title, ""))
-		})
-		t.rows = len(items)
 		t.column.Layout(column, e.Theme, len(items), func(gtx layout.Context, index int) layout.Dimensions {
 			return padItem(gtx, e.Theme, index, len(items), items[index])
 		})

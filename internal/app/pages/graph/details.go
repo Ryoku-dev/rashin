@@ -237,15 +237,15 @@ func (v *viewState) layoutWIPActions(gtx layout.Context, e *env.Env, worktree pr
 		return button
 	}
 	acts := []act{
-		{plaque("open-changes", i18n.T("Open changes"), kit.PlaqueTonal), target.as(ActOpenChanges)},
-		{plaque("new-session", i18n.T("New session"), kit.PlaqueTonal), target.as(ActNewSession)},
+		{plaque("open-changes", i18n.T("Open changes"), kit.PlaqueQuiet), target.as(ActOpenChanges)},
+		{plaque("new-session", i18n.T("New session"), kit.PlaqueQuiet), target.as(ActNewSession)},
 	}
 	if count := len(worktree.Sessions); count > 0 {
 		session := target.as(ActOpenSession)
 		session.Session = worktree.Sessions[count-1]
-		acts = append(acts, act{plaque("open-session", i18n.T("Open session"), kit.PlaqueTonal), session})
+		acts = append(acts, act{plaque("open-session", i18n.T("Open session"), kit.PlaqueQuiet), session})
 	}
-	acts = append(acts, act{plaque("open-worktree", i18n.T("Open worktree"), kit.PlaqueTonal), target.as(ActOpenWorktree)})
+	acts = append(acts, act{plaque("open-worktree", i18n.T("Open worktree"), kit.PlaqueQuiet), target.as(ActOpenWorktree)})
 	for _, item := range acts {
 		if item.button.Clicked(gtx) {
 			v.actions = append(v.actions, item.action)

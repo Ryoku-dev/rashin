@@ -327,3 +327,20 @@ func TestDetailsStandBesideTheGraphOnlyWithRoomForBoth(t *testing.T) {
 		}
 	}
 }
+
+// The one search field goes to a branch only when it is named in full, so
+// words that merely appear in a branch name still search the commits.
+func TestTheSearchFieldGoesToABranchOnlyWhenItIsNamed(t *testing.T) {
+	v := &viewState{
+		refs: []protocol.GitRef{{Name: "origin/main", Kind: protocol.RefRemote}, {Name: "rashin/settings-panel", Kind: protocol.RefBranch}},
+		wip:  []protocol.WipRow{{Worktree: "/w/docs", Branch: "rashin/docs-refresh"}},
+	}
+	for query, want := range map[string]bool{
+		"main": true, "origin/main": true, "Rashin/Settings-Panel": true, "docs-refresh": true,
+		"settings": false, "panel": false, "": false, "agent hub": false,
+	} {
+		if got := v.namesRef(query); got != want {
+			t.Errorf("namesRef(%q) = %v, want %v", query, got, want)
+		}
+	}
+}

@@ -98,7 +98,7 @@ func (w *whenBuilder) layout(gtx layout.Context, e *env.Env) layout.Dimensions {
 	expression, problem := w.expression()
 	w.reading.update(expression, problem, gtx.Now)
 	rows := []layout.Widget{
-		kit.Text(th.Theme, th.T.Title, th.R.Fg, i18n.T("When")),
+		kit.Text(th.Theme, th.T.Row, th.R.Fg, i18n.T("When")),
 		func(gtx layout.Context) layout.Dimensions { return w.layoutPreset(gtx, e, expression) },
 	}
 	rows = append(rows, w.fields(th)...)
@@ -108,10 +108,6 @@ func (w *whenBuilder) layout(gtx layout.Context, e *env.Env) layout.Dimensions {
 		}
 		return look.Paragraph(th, th.T.Detail, th.R.Fg2, w.reading.sentence)(gtx)
 	})
-	// the limit is said once: in amber when this schedule breaks it, quietly otherwise
-	if limit := i18n.T("A routine runs at most every 15 minutes."); w.reading.problem != limit {
-		rows = append(rows, look.Paragraph(th, th.T.Caption, th.R.Fg3, limit))
-	}
 	children := make([]layout.FlexChild, 0, 2*len(rows))
 	for index, row := range rows {
 		if index > 0 {

@@ -430,9 +430,15 @@ func (f *ModelForm) Layout(gtx layout.Context, e *Env) layout.Dimensions {
 		return f.modelField(gtx, e, false, nil)
 	})}
 	model, _ := f.Effective()
-	children = append(children, layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout), layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-		return ModelLine(gtx, e, model)
-	}))
+	if model == "" {
+		model = protocol.RouteAuto
+	}
+	// a route with no words of its own would only repeat the name the select shows
+	if route, ok := Models(e).route(model); !ok || route.Description != "" {
+		children = append(children, layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout), layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			return ModelLine(gtx, e, model)
+		}))
+	}
 	if runtime := e.Snapshot().Local.Runtime; runtime.State == protocol.RuntimeReady || runtime.State == protocol.RuntimeStarting || runtime.State == protocol.RuntimeStopping || f.stopping {
 		children = append(children, layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return f.stopControl(gtx, e) }))

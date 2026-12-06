@@ -17,11 +17,11 @@ func (p *Page) layoutRashin(gtx layout.Context, e *env.Env) layout.Dimensions {
 	th := e.Theme
 	snapshot := e.Snapshot()
 	status := snapshot.Status
-	p.turnOff.Kind, p.turnOff.Small, p.turnOff.Label = kit.PlaqueTonal, true, i18n.T("Turn off")
+	p.turnOff.Kind, p.turnOff.Small, p.turnOff.Label = kit.PlaqueQuiet, true, i18n.T("Turn off")
 	if p.turnOff.Clicked(gtx) {
 		p.AskTurnOff()
 	}
-	p.log.Kind, p.log.Small, p.log.Label = kit.PlaqueTonal, true, i18n.T("Open log")
+	p.log.Kind, p.log.Small, p.log.Label = kit.PlaqueQuiet, true, i18n.T("Open log")
 	if p.log.Clicked(gtx) {
 		e.Open(paths.DaemonLog())
 	}
@@ -37,14 +37,12 @@ func (p *Page) layoutRashin(gtx layout.Context, e *env.Env) layout.Dimensions {
 		},
 		{
 			Title:   i18n.Tf("Version %s", version),
-			Detail:  i18n.Tf("The daemon writes what it does to %s.", paths.Short(paths.DaemonLog())),
+			Detail:  paths.Short(paths.DaemonLog()),
 			Control: func(gtx layout.Context) layout.Dimensions { return p.log.Layout(gtx, th.Theme) },
 		},
+		p.featuresRow(gtx, e),
 	}
-	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-		layout.Rigid(group(th, i18n.T("Application"), "", rows, nil)),
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return p.featuresOff(gtx, e) }),
-	)
+	return group(th, i18n.T("Application"), "", rows, nil)(gtx)
 }
 
 // the proof counts what the daemon reports, so the claim never outruns it
@@ -55,21 +53,21 @@ func rashinProof(snapshot state.Snapshot) string {
 			ready++
 		}
 	}
-	providers := i18n.Tf("%d providers are ready.", ready)
+	providers := i18n.Tf("%d providers ready", ready)
 	switch ready {
 	case 0:
-		providers = i18n.T("No provider is ready yet.")
+		providers = i18n.T("No provider ready yet")
 	case 1:
-		providers = i18n.T("1 provider is ready.")
+		providers = i18n.T("1 provider ready")
 	}
-	api := i18n.T("The local API is off.")
+	api := i18n.T("the local API is off")
 	if snapshot.Settings.API.Enabled {
-		api = i18n.T("The local API is not answering.")
+		api = i18n.T("the local API is not answering")
 		if snapshot.Status.API.Listening {
-			api = i18n.T("The local API answers.")
+			api = i18n.T("the local API answers")
 		}
 	}
-	return providers + " " + api
+	return look.Clauses(providers, api)
 }
 
 func (p *Page) layoutAsk(gtx layout.Context, e *env.Env) layout.Dimensions {
@@ -93,7 +91,7 @@ func (p *Page) layoutAsk(gtx layout.Context, e *env.Env) layout.Dimensions {
 	rows := []look.Setting{
 		{
 			Title:   i18n.T("Ask answers with"),
-			Detail:  i18n.T("Auto tries a model on this computer first, then a free provider. Name a model to use only that one; paid models run only when you pick them."),
+			Detail:  i18n.T("Auto tries a model on this computer first, then a free provider; paid models run only when you pick them"),
 			Below:   true,
 			Changed: p.changed.askModel,
 			Reset:   func() { set(e, "ask", map[string]any{"model": stock.Model}) },
@@ -108,7 +106,7 @@ func (p *Page) layoutAsk(gtx layout.Context, e *env.Env) layout.Dimensions {
 		},
 		{
 			Title:   i18n.T("Ask changes this machine"),
-			Detail:  i18n.T("What a new ask in this app starts with: it only proposes commands, runs them once you allow each, or runs them by itself. Asks from the bar and the terminal never change anything."),
+			Detail:  i18n.T("What a new ask in this app may run; asks from the bar and the terminal never change anything"),
 			Changed: p.changed.askApprovals,
 			Reset:   func() { set(e, "ask", map[string]any{"approvals": stock.Approvals}) },
 			Control: func(gtx layout.Context) layout.Dimensions {
@@ -122,7 +120,7 @@ func (p *Page) layoutAsk(gtx layout.Context, e *env.Env) layout.Dimensions {
 		},
 		{
 			Title:   i18n.T("Learn from the shell"),
-			Detail:  i18n.T("Ask reads the commands you run often, so its answers fit how you work. They stay on this machine."),
+			Detail:  i18n.T("Ask reads the commands you run often, and they stay on this machine"),
 			Changed: p.changed.habits,
 			Reset:   func() { set(e, "ask", map[string]any{"habits": stock.Habits}) },
 			Control: func(gtx layout.Context) layout.Dimensions {
@@ -132,24 +130,22 @@ func (p *Page) layoutAsk(gtx layout.Context, e *env.Env) layout.Dimensions {
 			},
 		},
 	}
-	if p.askAdvanced.toggled(gtx) {
-		p.askAdvancedOpen = !p.askAdvancedOpen
+	if p.askMore.toggled(gtx) {
+		p.askMoreOpen = !p.askMoreOpen
 	}
-	advanced := func(gtx layout.Context) layout.Dimensions {
-		return p.askAdvanced.layout(gtx, th, p.askAdvancedOpen, foldHead{
-			Title: i18n.T("Advanced"), Inline: true,
+	more := func(gtx layout.Context) layout.Dimensions {
+		return p.askMore.layout(gtx, th, p.askMoreOpen, foldHead{
+			Title: i18n.T("More options"), Inline: true,
 		}, func(gtx layout.Context) layout.Dimensions {
 			return look.SettingsSlab(gtx, th, rows[2:])
 		})
 	}
-	title := i18n.T("Permissions")
+	title := i18n.T("Answers")
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-		layout.Rigid(group(th, i18n.T("Model"), "", rows[:1], nil)),
-		layout.Rigid(layout.Spacer{Height: th.Sp.S5}.Layout),
 		layout.Rigid(groupHead(th, title, "")),
 		layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return look.SettingsGroupFooter(gtx, th, title, rows[1:2], advanced)
+			return look.SettingsGroupFooter(gtx, th, title, rows[:2], more)
 		}),
 	)
 }
@@ -175,7 +171,7 @@ func (p *Page) layoutAgents(gtx layout.Context, e *env.Env) layout.Dimensions {
 	rows := []look.Setting{
 		{
 			Title:   i18n.T("New sessions use"),
-			Detail:  i18n.T("The model a new session starts on and how hard it thinks. Auto takes one on this computer first. Picking another when you start a session changes it here too."),
+			Detail:  i18n.T("The model a new session starts on and how hard it thinks; Auto takes one on this computer first"),
 			Below:   true,
 			Changed: p.changed.agentModel,
 			Reset: func() {
@@ -190,7 +186,7 @@ func (p *Page) layoutAgents(gtx layout.Context, e *env.Env) layout.Dimensions {
 		},
 		{
 			Title:   i18n.T("Plan first"),
-			Detail:  i18n.T("A new session reads, then writes a plan, and changes nothing until you approve it."),
+			Detail:  i18n.T("A new session writes a plan and changes nothing until you approve it"),
 			Changed: p.changed.plan,
 			Reset:   func() { set(e, "agent", map[string]any{"plan": stock.Plan}) },
 			Control: func(gtx layout.Context) layout.Dimensions {
@@ -201,7 +197,7 @@ func (p *Page) layoutAgents(gtx layout.Context, e *env.Env) layout.Dimensions {
 		},
 		{
 			Title:   i18n.T("An agent asks you"),
-			Detail:  i18n.T("Never lets it edit files and run commands without a question. Use it only where you can undo what it does."),
+			Detail:  i18n.T("Never lets it change files and run commands without a question"),
 			Changed: p.changed.agentApprovals,
 			Reset:   func() { set(e, "agent", map[string]any{"approvals": stock.Approvals}) },
 			Control: func(gtx layout.Context) layout.Dimensions {
@@ -215,7 +211,7 @@ func (p *Page) layoutAgents(gtx layout.Context, e *env.Env) layout.Dimensions {
 		},
 		{
 			Title:   i18n.T("Tell me when an agent needs me"),
-			Detail:  i18n.T("A desktop notification when one asks, fails or finishes while Rashin is not the window in front."),
+			Detail:  i18n.T("A desktop notification when one asks, fails or finishes while Rashin is behind other windows"),
 			Changed: p.changed.notices,
 			Reset:   func() { e.SetNotices(true) },
 			Control: func(gtx layout.Context) layout.Dimensions {
@@ -224,7 +220,7 @@ func (p *Page) layoutAgents(gtx layout.Context, e *env.Env) layout.Dimensions {
 		},
 		{
 			Title:   i18n.T("Stop an idle agent after"),
-			Detail:  i18n.T("Its tools and background commands stop and free their memory. The session picks up again when you write to it."),
+			Detail:  i18n.T("Its tools stop and free their memory; the session picks up when you write to it"),
 			Changed: p.changed.idle,
 			Reset:   func() { set(e, "agent", map[string]any{"idleStopMinutes": stock.IdleStopMinutes}) },
 			Control: func(gtx layout.Context) layout.Dimensions {
@@ -237,13 +233,11 @@ func (p *Page) layoutAgents(gtx layout.Context, e *env.Env) layout.Dimensions {
 		},
 	}
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-		layout.Rigid(group(th, i18n.T("Sessions"), "", rows[:1], nil)),
+		layout.Rigid(group(th, i18n.T("New sessions"), "", rows[:1], nil)),
 		layout.Rigid(layout.Spacer{Height: th.Sp.S5}.Layout),
 		layout.Rigid(group(th, i18n.T("Permissions"), "", rows[1:3], nil)),
 		layout.Rigid(layout.Spacer{Height: th.Sp.S5}.Layout),
-		layout.Rigid(group(th, i18n.T("Notifications"), "", rows[3:4], nil)),
-		layout.Rigid(layout.Spacer{Height: th.Sp.S5}.Layout),
-		layout.Rigid(group(th, i18n.T("Idle sessions"), "", rows[4:], nil)),
+		layout.Rigid(group(th, i18n.T("While it runs"), "", rows[3:], nil)),
 	)
 }
 
@@ -255,7 +249,7 @@ func (p *Page) layoutIndex(gtx layout.Context, e *env.Env) layout.Dimensions {
 	return group(th, i18n.T("Search sources"), "", []look.Setting{
 		{
 			Title:   i18n.T("Read this system"),
-			Detail:  i18n.T("Ask answers from your configuration, the manuals and Ryoku's documentation instead of from memory."),
+			Detail:  i18n.T("Ask answers from your configuration, the manuals and Ryoku's documentation"),
 			Changed: p.changed.system,
 			Reset:   func() { set(e, "index", map[string]any{"system": stock.System}) },
 			Control: func(gtx layout.Context) layout.Dimensions {
@@ -266,7 +260,7 @@ func (p *Page) layoutIndex(gtx layout.Context, e *env.Env) layout.Dimensions {
 		},
 		{
 			Title:   i18n.T("Search by meaning"),
-			Detail:  i18n.T("Finds code and text that mean what you asked, not only what you typed. It takes more disk and a provider that makes embeddings."),
+			Detail:  i18n.T("Finds what you meant, not only what you typed; it needs more disk and an embeddings provider"),
 			Changed: p.changed.semantic,
 			Reset:   func() { set(e, "index", map[string]any{"semantic": stock.Semantic}) },
 			Control: func(gtx layout.Context) layout.Dimensions {

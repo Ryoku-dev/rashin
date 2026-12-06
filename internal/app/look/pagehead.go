@@ -11,55 +11,17 @@ import (
 	"gioui.org/unit"
 
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/anim"
-	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 )
 
-// the Hub's page head puts SpecStripAbove between its words and the strip
-const (
-	SpecStripAbove unit.Dp = 16
+const revealRise unit.Dp = 8
 
-	specGap      unit.Dp = 18
-	specLabelGap unit.Dp = 6
-	specTracking         = 1.2
-	revealRise   unit.Dp = 8
-)
-
-// one figure of a page's spec strip: the label arrives translated and is set in spaced capitals, the value as it reads, Lit for one worth the accent
 type Spec struct {
 	Label, Value string
 	Lit          bool
 }
 
-// SpecStrip sets a page's figures on one line under its head, as the Hub's
-// page head does: "SESSIONS 12   NEED YOU 02". It allocates nothing for
-// figures already shown.
 func SpecStrip(gtx layout.Context, th *Theme, specs []Spec) layout.Dimensions {
-	if len(specs) == 0 {
-		return layout.Dimensions{}
-	}
-	gtx.Constraints.Min = image.Point{}
-	labelGap, gap := gtx.Dp(specLabelGap), gtx.Dp(specGap)
-	x, height, baseline := 0, 0, 0
-	for index, spec := range specs {
-		if index > 0 {
-			x += gap
-		}
-		offset := op.Offset(image.Pt(x, 0)).Push(gtx.Ops)
-		label := kit.LayoutSpacedCaps(gtx, th.Theme, th.T.MonoSm, th.R.Fg3, specTracking, spec.Label)
-		offset.Pop()
-		x += label.Size.X + labelGap
-		ink := th.R.Fg
-		if spec.Lit {
-			ink = th.R.Sel
-		}
-		offset = op.Offset(image.Pt(x, 0)).Push(gtx.Ops)
-		value := kit.LayoutSpacedCaps(gtx, th.Theme, th.T.MonoSm, ink, 0, spec.Value)
-		offset.Pop()
-		x += value.Size.X
-		height = max(height, label.Size.Y, value.Size.Y)
-		baseline = max(baseline, label.Baseline)
-	}
-	return layout.Dimensions{Size: gtx.Constraints.Constrain(image.Pt(x, height)), Baseline: baseline}
+	return layout.Dimensions{}
 }
 
 // Reveal is a page's entrance as the Hub plays it: its first five groups

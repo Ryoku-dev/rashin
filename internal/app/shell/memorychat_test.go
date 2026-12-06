@@ -11,6 +11,7 @@ import (
 	"gioui.org/io/key"
 	"gioui.org/io/semantic"
 
+	"github.com/Ryoku-dev/rashin/internal/app/env"
 	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
@@ -21,6 +22,7 @@ const memoryAsk = "ask-20261110-094200-a17c"
 func TestMemoryUpdatedLineUndoes(t *testing.T) {
 	stage := newStage(t, image.Pt(1612, 2600))
 	stage.open("ask/" + memoryAsk)
+	stage.unfoldMemory()
 	stage.click("Memory updated")
 	if _, ok := stage.named("Rashin remembered"); !ok {
 		t.Fatalf("the line opened no popover; on screen: %v", stage.names())
@@ -50,6 +52,7 @@ func TestMemoryUpdatedLineUndoes(t *testing.T) {
 func TestUsedMemoriesCanBeLeftOutHere(t *testing.T) {
 	stage := newStage(t, image.Pt(1612, 2600))
 	stage.open("ask/" + memoryAsk)
+	stage.unfoldMemory()
 	stage.click("Used 3 memories")
 	if _, ok := stage.named("This answer used"); !ok {
 		t.Fatalf("the line opened no popover; on screen: %v", stage.names())
@@ -74,7 +77,7 @@ func TestATemporaryAskEndsWhenLeft(t *testing.T) {
 	if _, ok := stage.named("Temporary"); !ok {
 		t.Fatalf("Ctrl Shift N did not make the conversation temporary; on screen: %v", stage.names())
 	}
-	if _, ok := stage.named("Nothing here is saved or remembered."); !ok {
+	if _, ok := stage.named(env.TemporaryHint()); !ok {
 		t.Fatalf("the new conversation does not say it is not saved; on screen: %v", stage.names())
 	}
 	if _, ok := stage.named("Memory: Use only"); !ok {
@@ -100,8 +103,8 @@ func TestATemporaryAskEndsWhenLeft(t *testing.T) {
 	if !started.Temporary || started.Memory != protocol.MemoryUseOnly {
 		t.Fatalf("the conversation started as temporary %v with memory %q", started.Temporary, started.Memory)
 	}
-	stage.await("the memory choice locks after the first message", func() bool {
-		_, ok := stage.named("Set when this conversation started.")
+	stage.await("the conversation opens", func() bool {
+		_, ok := stage.named("Close this conversation")
 		return ok
 	})
 	if _, ok := stage.named("Temporary"); !ok {
@@ -222,6 +225,7 @@ func TestTheBoardStartsATemporarySession(t *testing.T) {
 func TestAChangeHasOneUndo(t *testing.T) {
 	stage := newStage(t, image.Pt(1612, 2600))
 	stage.open("ask/" + memoryAsk)
+	stage.unfoldMemory()
 	// the learning pass is the later line, with two facts in it
 	var lines []input.SemanticNode
 	for _, node := range stage.nodes() {
@@ -251,6 +255,7 @@ func TestAChangeHasOneUndo(t *testing.T) {
 func TestPopoverFactsShowNoBackticks(t *testing.T) {
 	stage := newStage(t, image.Pt(1612, 2600))
 	stage.open("ask/" + memoryAsk)
+	stage.unfoldMemory()
 	stage.click("Used 3 memories")
 	if _, ok := stage.named("This answer used"); !ok {
 		t.Fatalf("the line opened no popover; on screen: %v", stage.names())
@@ -262,6 +267,27 @@ func TestPopoverFactsShowNoBackticks(t *testing.T) {
 	}
 	if _, ok := stage.named("iwlwifi"); !ok {
 		t.Fatalf("the literal words are not drawn; on screen: %v", stage.names())
+	}
+}
+
+// a conversation's memory lines that stand together fold into one; this opens every fold so each line can be pressed
+func (s *stage) unfoldMemory() {
+	s.t.Helper()
+	opened := map[string]bool{}
+	for {
+		var fold *input.SemanticNode
+		for _, node := range s.nodes() {
+			if strings.HasPrefix(node.Desc.Label, "What memory did: ") && len(node.Children) > 0 && !opened[node.Desc.Label] {
+				fold = &node
+				break
+			}
+		}
+		if fold == nil {
+			return
+		}
+		opened[fold.Desc.Label] = true
+		s.clickAt(centre(fold.Desc.Bounds))
+		s.settle()
 	}
 }
 
@@ -281,6 +307,7 @@ func (s *stage) count(name string) int {
 func TestOpenMemoryClosesThePopover(t *testing.T) {
 	stage := newStage(t, image.Pt(1612, 2600))
 	stage.open("ask/" + memoryAsk)
+	stage.unfoldMemory()
 	stage.click("Memory updated")
 	if _, ok := stage.named("Rashin remembered"); !ok {
 		t.Fatalf("the line opened no popover; on screen: %v", stage.names())

@@ -30,7 +30,7 @@ func TextProblem(text string) string {
 	return ""
 }
 
-// Editor is the slab a memory unfolds into: its text, where it applies, its
+// Editor is the form a memory opens into: its text, where it applies, its
 // pin, where it came from and its earlier versions. Opened blank it adds one.
 type Editor struct {
 	open    bool
@@ -176,7 +176,7 @@ func (ed *Editor) submit(e *env.Env) {
 	e.ChangeMemory(protocol.MMemoryEdit, params, done(i18n.T("Memory updated.")))
 }
 
-// Layout draws the editor as a slab the width it is given.
+// Layout draws the editor flat, the width it is given; the panel holding it is its plane.
 func (ed *Editor) Layout(gtx layout.Context, e *env.Env, scopes []protocol.MemoryScope, caps protocol.MemoryCaps) layout.Dimensions {
 	th := e.Theme
 	options := ScopeOptions(scopes, ed.scopeID)
@@ -197,47 +197,44 @@ func (ed *Editor) Layout(gtx layout.Context, e *env.Env, scopes []protocol.Memor
 		}
 	}
 	gtx.Constraints.Min.X = gtx.Constraints.Max.X
-	return kit.SlabContent(gtx, th.Theme, func(gtx layout.Context) layout.Dimensions {
-		gtx.Constraints.Min.X = gtx.Constraints.Max.X
-		children := []layout.FlexChild{
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return ed.text.Layout(gtx, th) }),
-		}
-		if ed.problem != "" {
-			children = append(children,
-				layout.Rigid(layout.Spacer{Height: th.Sp.S1}.Layout),
-				layout.Rigid(look.Paragraph(th, th.T.Detail, th.R.Jasper, ed.problem)),
-			)
-		}
+	children := []layout.FlexChild{
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return ed.text.Layout(gtx, th) }),
+	}
+	if ed.problem != "" {
+		children = append(children,
+			layout.Rigid(layout.Spacer{Height: th.Sp.S1}.Layout),
+			layout.Rigid(look.Paragraph(th, th.T.Detail, th.R.Jasper, ed.problem)),
+		)
+	}
+	children = append(children,
+		layout.Rigid(layout.Spacer{Height: th.Sp.S4}.Layout),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			gtx.Constraints.Max.X = min(gtx.Constraints.Max.X, gtx.Dp(look.SettingsControl))
+			return ed.scope.LayoutOptions(gtx, th, e.Overlays, labels, selected)
+		}),
+		layout.Rigid(layout.Spacer{Height: th.Sp.S4}.Layout),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return ed.layoutPin(gtx, th, caps) }),
+	)
+	if ed.memory.ID != "" {
 		children = append(children,
 			layout.Rigid(layout.Spacer{Height: th.Sp.S4}.Layout),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				gtx.Constraints.Max.X = min(gtx.Constraints.Max.X, gtx.Dp(look.SettingsControl))
-				return ed.scope.LayoutOptions(gtx, th, e.Overlays, labels, selected)
-			}),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S4}.Layout),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return ed.layoutPin(gtx, th, caps) }),
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return ed.layoutFacts(gtx, e, caps) }),
 		)
-		if ed.memory.ID != "" {
-			children = append(children,
-				layout.Rigid(layout.Spacer{Height: th.Sp.S4}.Layout),
-				layout.Rigid(func(gtx layout.Context) layout.Dimensions { return ed.layoutFacts(gtx, e, caps) }),
-			)
-			if ed.showVersions && caps.Versions {
-				children = append(children, layout.Rigid(func(gtx layout.Context) layout.Dimensions { return ed.layoutVersions(gtx, th) }))
-			}
+		if ed.showVersions && caps.Versions {
+			children = append(children, layout.Rigid(func(gtx layout.Context) layout.Dimensions { return ed.layoutVersions(gtx, th) }))
 		}
-		children = append(children,
-			layout.Rigid(layout.Spacer{Height: th.Sp.S4}.Layout),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return ed.layoutActs(gtx, th) }),
-		)
-		return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
-	})
+	}
+	children = append(children,
+		layout.Rigid(layout.Spacer{Height: th.Sp.S4}.Layout),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return ed.layoutActs(gtx, th) }),
+	)
+	return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
 }
 
 func (ed *Editor) layoutPin(gtx layout.Context, th *look.Theme, caps protocol.MemoryCaps) layout.Dimensions {
-	detail := i18n.T("Pinned memories are never replaced or faded. A newer fact is suggested to you instead.")
+	detail := i18n.T("A pinned memory is never replaced or faded")
 	if !caps.Pin {
-		detail = i18n.T("This engine can't pin memories.")
+		detail = i18n.T("This engine can't pin memories")
 	}
 	toggle := func(gtx layout.Context) layout.Dimensions {
 		if !caps.Pin {

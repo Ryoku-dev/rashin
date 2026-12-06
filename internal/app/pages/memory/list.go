@@ -2,8 +2,6 @@ package memory
 
 import (
 	"image"
-	"strconv"
-	"strings"
 
 	"gioui.org/layout"
 
@@ -54,7 +52,20 @@ func (l *list) ensure(e *env.Env, params protocol.MemoryListParams, revision uin
 			if err != nil {
 				e.Report(err)
 			}
-			l.take(params, append(result.Memories, more.Memories...))
+			memories := append(result.Memories, more.Memories...)
+			// under All what waits for you leads the list
+			if params.Scope != "" {
+				l.take(params, memories)
+				return
+			}
+			waiting := asked
+			waiting.Status = protocol.MemorySuggested
+			e.ListMemory(waiting, func(suggested protocol.MemoryListResult, err error) {
+				if err != nil {
+					e.Report(err)
+				}
+				l.take(params, append(memories, suggested.Memories...))
+			})
 		})
 	})
 }
@@ -114,51 +125,20 @@ func filterCount(counts protocol.MemoryCounts, filter string) int {
 	return counts.All
 }
 
-func countFacts(count int) string {
-	if count == 0 {
-		return ""
-	}
-	return strconv.Itoa(count)
-}
-
-// the filter a scope belongs under
-func scopeFilter(scope string) string {
-	switch {
-	case scope == protocol.MemoryYou:
-		return env.MemoryAbout
-	case strings.HasPrefix(scope, protocol.MemoryProjectPrefix):
-		return env.MemoryProjects
-	case strings.HasPrefix(scope, protocol.MemoryTeamPrefix):
-		return env.MemoryTeams
-	}
-	return env.MemoryAll
-}
-
-// projects then teams, each a place of its own in the index
-func scopeRows(scopes []protocol.MemoryScope) []look.SideRow {
-	var rows []look.SideRow
-	for _, scope := range memoryui.ScopeOptions(scopes, "")[1:] {
-		icon := look.Icon.Projects
-		if strings.HasPrefix(scope.ID, protocol.MemoryTeamPrefix) {
-			icon = look.Icon.Teams
-		}
-		rows = append(rows, look.SideRow{ID: "scope:" + scope.ID, Title: scope.Name, Facts: countFacts(scope.Count), Icon: icon})
-	}
-	return rows
-}
-
 // a run of rows under one header
 type group struct {
+	// the scope the run applies to; empty for what waits for you
 	scope, title string
 	memories     []protocol.Memory
 }
 
-// under All, Projects and Teams the rows gather by scope, About you first; Suggested and Replaced stand as one run
+// what waits for you leads, then the rows gather by scope, About you first; under Suggested and Replaced they stand as one run
 func (p *Page) groups(status protocol.MemoryStatus) []group {
 	memories := p.list.memories
 	if p.place.Filter == env.MemorySuggested || p.place.Filter == env.MemoryReplaced {
 		return []group{{memories: memories}}
 	}
+	waiting := group{title: i18n.T("Needs you")}
 	order := memoryui.ScopeOptions(status.Scopes, "")
 	var groups []group
 	at := make(map[string]int)
@@ -167,6 +147,10 @@ func (p *Page) groups(status protocol.MemoryStatus) []group {
 		groups = append(groups, group{scope: scope.ID, title: scope.Name})
 	}
 	for _, memory := range memories {
+		if memory.Status == protocol.MemorySuggested {
+			waiting.memories = append(waiting.memories, memory)
+			continue
+		}
 		index, ok := at[memory.Scope]
 		if !ok {
 			at[memory.Scope] = len(groups)
@@ -175,7 +159,10 @@ func (p *Page) groups(status protocol.MemoryStatus) []group {
 		}
 		groups[index].memories = append(groups[index].memories, memory)
 	}
-	shown := groups[:0]
+	shown := make([]group, 0, len(groups)+1)
+	if len(waiting.memories) > 0 {
+		shown = append(shown, waiting)
+	}
 	for _, group := range groups {
 		if len(group.memories) > 0 {
 			shown = append(shown, group)
@@ -184,19 +171,18 @@ func (p *Page) groups(status protocol.MemoryStatus) []group {
 	return shown
 }
 
-// the rows under their headers, and where among them the open editor stands, -1 for none
-func (p *Page) listItems(e *env.Env, status protocol.MemoryStatus) ([]layout.Widget, int) {
+// the rows under their headers
+func (p *Page) listItems(e *env.Env, status protocol.MemoryStatus) []layout.Widget {
 	th := e.Theme
 	if !p.list.loaded {
-		return []layout.Widget{func(gtx layout.Context) layout.Dimensions { return look.SkeletonRows(gtx, th, 4, true) }}, -1
+		return []layout.Widget{func(gtx layout.Context) layout.Dimensions { return look.SkeletonRows(gtx, th, 6, false) }}
 	}
 	groups := p.groups(status)
 	if len(groups) == 0 || (len(groups) == 1 && len(groups[0].memories) == 0) {
-		return []layout.Widget{func(gtx layout.Context) layout.Dimensions { return p.layoutListEmpty(gtx, e) }}, -1
+		return []layout.Widget{func(gtx layout.Context) layout.Dimensions { return p.layoutListEmpty(gtx, e) }}
 	}
 	var items []layout.Widget
 	var order []string
-	editing := -1
 	for _, group := range groups {
 		for _, memory := range group.memories {
 			order = append(order, memory.ID)
@@ -206,97 +192,89 @@ func (p *Page) listItems(e *env.Env, status protocol.MemoryStatus) ([]layout.Wid
 	if p.headers == nil {
 		p.headers = make(map[string]*groupHeader)
 	}
-	for index, group := range groups {
+	for _, group := range groups {
 		if group.title != "" {
 			header := p.headers[group.scope]
 			if header == nil {
 				header = new(groupHeader)
 				p.headers[group.scope] = header
 			}
-			top := th.Sp.S4
-			if index == 0 {
-				top = 0
-			}
 			items = append(items, func(gtx layout.Context) layout.Dimensions {
-				return layout.Inset{Top: top, Bottom: th.Sp.S2}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-					return header.layout(gtx, e, group, &p.forgetAll)
-				})
+				return header.layout(gtx, e, p, group)
 			})
 		}
+		// a run of suggestions comes from many scopes, so each row names its own
+		showScope := group.scope == ""
 		for _, memory := range group.memories {
-			if p.editor.IsOpen() && p.place.ID != "" && p.place.ID == memory.ID {
-				continue
-			}
-			if p.editor.IsOpen() && p.editor.ID() == memory.ID {
-				editing = len(items)
-			}
-			items = append(items, p.rowItem(e, status, memory, group.title == "", order))
+			items = append(items, p.rowItem(e, status, memory, showScope, order))
 		}
 	}
-	return items, editing
+	return items
 }
 
 func (p *Page) rowItem(e *env.Env, status protocol.MemoryStatus, memory protocol.Memory, showScope bool, order []string) layout.Widget {
 	return func(gtx layout.Context) layout.Dimensions {
-		return layout.Inset{Bottom: tokens.SizeRowListGap}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-			if p.editor.IsOpen() && p.editor.ID() == memory.ID {
-				return layout.Inset{Top: e.Theme.Sp.S2, Bottom: e.Theme.Sp.S2}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-					return p.editor.Layout(gtx, e, status.Scopes, status.Caps)
-				})
-			}
+		return layout.Inset{Bottom: 2}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 			row := p.rows.Row(memory.ID)
 			if p.focusRow == memory.ID {
 				p.focusRow = ""
 				row.Focus(gtx)
 			}
-			dimensions, act := row.Layout(gtx, e, memory, memoryui.RowView{ShowScope: showScope, Selected: p.selected == memory.ID, Caps: status.Caps, Teams: p.teams})
+			selected := p.selected == memory.ID && p.panel.sheet.IsOpen() && !p.panel.card
+			dimensions, act := row.Layout(gtx, e, memory, memoryui.RowView{ShowScope: showScope, Selected: selected, Caps: status.Caps})
 			switch act {
 			case memoryui.RowSelect:
 				p.selected = memory.ID
+				p.panel.showMemory(e, memory)
 			case memoryui.RowEdit:
 				p.selected = memory.ID
-				p.editor.Open(e, memory)
-				p.reveal = true
+				p.panel.showMemory(e, memory)
+				if memory.Status == protocol.MemoryActive {
+					p.panel.editor.Open(e, memory)
+				}
 			case memoryui.RowPrevious:
-				p.step(order, memory.ID, -1)
+				p.step(e, order, memory.ID, -1)
 			case memoryui.RowNext:
-				p.step(order, memory.ID, 1)
+				p.step(e, order, memory.ID, 1)
 			}
 			return dimensions
 		})
 	}
 }
 
-// Up and Down carry the selection wash and the keyboard to the next row
-func (p *Page) step(order []string, from string, by int) {
-	for index, id := range order {
-		if id == from {
-			next := order[min(max(index+by, 0), len(order)-1)]
-			p.selected, p.focusRow = next, next
-			return
-		}
-	}
-}
-
-// a scope's header: its name and count, and a menu that forgets the whole scope
+// a group's header: its name and count, and a menu that shows only its scope or forgets it
 type groupHeader struct {
 	more kit.IconPlaque
 	menu kit.Menu
 }
 
-func (h *groupHeader) layout(gtx layout.Context, e *env.Env, group group, forget *memoryui.ForgetAll) layout.Dimensions {
+func (h *groupHeader) layout(gtx layout.Context, e *env.Env, p *Page, group group) layout.Dimensions {
 	th := e.Theme
+	head := kit.GroupHeader(th.Theme, group.title, len(group.memories))
+	if group.scope == "" {
+		return head(gtx)
+	}
 	tag := &h.menu
-	items := []kit.MenuItem{{Icon: look.Icon.Delete, Label: i18n.Tf("Forget everything about %s", group.title), Danger: true}}
+	items := []kit.MenuItem{
+		{Icon: look.Icon.Filter, Label: i18n.Tf("Show only %s", group.title)},
+		{Icon: look.Icon.Delete, Label: i18n.Tf("Forget everything about %s", group.title), Danger: true},
+	}
+	if p.place.Scope == group.scope {
+		items = items[1:]
+	}
 	if h.more.Clicked(gtx) {
 		scope := group.scope
 		side := gtx.Dp(tokens.SizeIconPlaqueSmall)
 		anchor := e.Overlays.AnchorOf(&h.more.Click.Clickable, image.Pt(side, side))
 		e.Overlays.Open(tag, anchor, look.Placement{}, func(gtx layout.Context) layout.Dimensions {
 			dimensions := h.menu.Layout(gtx, th.Theme, items)
-			if _, ok := h.menu.Clicked(gtx); ok {
+			if picked, ok := h.menu.Clicked(gtx); ok {
 				e.Overlays.Close(tag)
-				forget.Open(scope)
+				if len(items) == 2 && picked == 0 {
+					p.showScope(e, scope)
+				} else {
+					p.forgetAll.Open(scope)
+				}
 			}
 			return dimensions
 		})
@@ -304,8 +282,8 @@ func (h *groupHeader) layout(gtx layout.Context, e *env.Env, group group, forget
 	h.more.Kind, h.more.Small = kit.PlaqueQuiet, true
 	h.more.Icon, h.more.Description = look.Icon.More, i18n.Tf("More for %s", group.title)
 	gtx.Constraints.Min.X = gtx.Constraints.Max.X
-	return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-		layout.Flexed(1, kit.GroupHeader(th.Theme, group.title, len(group.memories))),
+	return layout.Flex{Axis: layout.Horizontal, Alignment: layout.End}.Layout(gtx,
+		layout.Flexed(1, head),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return h.more.Layout(gtx, th.Theme) }),
 	)
 }

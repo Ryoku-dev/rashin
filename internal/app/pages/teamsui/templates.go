@@ -82,20 +82,20 @@ func templateLevel(template protocol.TeamTemplate) string {
 }
 
 // a group's name and, for a level, one line on what it asks of the user
-func levelHeader(th *look.Theme, level string, number, total int) layout.Widget {
+func levelHeader(th *look.Theme, level string) layout.Widget {
 	title, line := i18n.T("From scratch"), ""
 	switch level {
 	case protocol.LevelLight:
-		title, line = i18n.T("Light"), i18n.T("One member and nothing to set up first.")
+		title, line = i18n.T("Light"), i18n.T("One member and nothing to set up first")
 	case protocol.LevelMedium:
-		title, line = i18n.T("Medium"), i18n.T("A lead who hands work to a member, and a credential it may ask for.")
+		title, line = i18n.T("Medium"), i18n.T("A lead who hands work to a member, and a credential it may ask for")
 	case protocol.LevelAdvanced:
-		title, line = i18n.T("Advanced"), i18n.T("Members on different models, routines of their own and the credentials they need.")
+		title, line = i18n.T("Advanced"), i18n.T("Members on different models, with routines and the credentials they need")
 	}
 	return func(gtx layout.Context) layout.Dimensions {
-		children := []layout.FlexChild{layout.Rigid(look.SectionHead(th, look.Head{Title: title, Number: number, Of: total}))}
+		children := []layout.FlexChild{layout.Rigid(look.SectionHead(th, look.Head{Title: title}))}
 		if line != "" {
-			children = append(children, layout.Rigid(look.Paragraph(th, th.T.Detail, th.R.Fg2, line)))
+			children = append(children, layout.Rigid(look.Paragraph(th, th.T.Detail, th.R.Fg3, line)))
 		}
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
 	}
@@ -110,12 +110,12 @@ func LayoutGroups(gtx layout.Context, th *look.Theme, templates []protocol.TeamT
 			children = append(children, layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout))
 		}
 		children = append(children,
-			layout.Rigid(levelHeader(th, group.level, index+1, len(groups))),
+			layout.Rigid(levelHeader(th, group.level)),
 			layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout),
 		)
 		for position, template := range group.templates {
 			if position > 0 {
-				children = append(children, layout.Rigid(layout.Spacer{Height: th.Sp.S1}.Layout))
+				children = append(children, layout.Rigid(layout.Spacer{Height: rowGap}.Layout))
 			}
 			children = append(children, layout.Rigid(func(gtx layout.Context) layout.Dimensions { return row(gtx, template) }))
 		}
@@ -123,57 +123,32 @@ func LayoutGroups(gtx layout.Context, th *look.Theme, templates []protocol.TeamT
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
 }
 
-// TeamStart offers the templates to start a first team from, each opening
-// the draft of a new team filled from it.
+// TeamStart offers the templates to start a first team from, each row
+// opening the draft of a new team filled from it.
 type TeamStart struct {
-	tablets map[string]*kit.Tablet
-	create  map[string]*kit.Plaque
+	rows FlatRows
 }
 
 func (s *TeamStart) Layout(gtx layout.Context, e *env.Env, templates []protocol.TeamTemplate) layout.Dimensions {
 	th := e.Theme
-	if s.tablets == nil {
-		s.tablets = make(map[string]*kit.Tablet)
-		s.create = make(map[string]*kit.Plaque)
+	gtx.Constraints.Min.X = gtx.Constraints.Max.X
+	children := []layout.FlexChild{
+		layout.Rigid(kit.Text(th.Theme, th.T.Title, th.R.Fg, i18n.T("Start a team"))),
+		layout.Rigid(layout.Spacer{Height: th.Sp.S4}.Layout),
 	}
-	return kit.SlabContent(gtx, th.Theme, func(gtx layout.Context) layout.Dimensions {
-		gtx.Constraints.Min.X = gtx.Constraints.Max.X
-		children := []layout.FlexChild{
-			layout.Rigid(kit.Text(th.Theme, th.T.Title, th.R.Fg, i18n.T("Start a team"))),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S1}.Layout),
-			layout.Rigid(look.Paragraph(th, th.T.Detail, th.R.Fg2, i18n.T("Pick what it is for. You can change its members, tools and limits before it is made."))),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout),
-		}
-		if len(templates) == 0 {
-			children = append(children, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				return look.SkeletonRows(gtx, th, 5, true)
-			}))
-		}
+	if len(templates) == 0 {
 		children = append(children, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return LayoutGroups(gtx, th, templates, func(gtx layout.Context, template protocol.TeamTemplate) layout.Dimensions {
-				return s.layoutTemplate(gtx, e, template)
-			})
+			return look.SkeletonRows(gtx, th, 5, true)
 		}))
-		return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
-	})
-}
-
-func (s *TeamStart) layoutTemplate(gtx layout.Context, e *env.Env, template protocol.TeamTemplate) layout.Dimensions {
-	th := e.Theme
-	tablet, create := s.tablets[template.ID], s.create[template.ID]
-	if tablet == nil {
-		tablet, create = new(kit.Tablet), new(kit.Plaque)
-		s.tablets[template.ID], s.create[template.ID] = tablet, create
 	}
-	// inside the start slab the tablet's corner cuts back to the card, not the page
-	tablet.Pane = th.Planes().Card
-	create.Kind, create.Small, create.Label = kit.PlaqueTonal, true, i18n.T("Create")
-	if tablet.Clicked(gtx) || create.Clicked(gtx) {
-		e.NavigateTeams(env.TeamsPlace{Tab: protocol.TabTeams, Draft: env.DraftTeam, Template: template.ID})
-	}
-	content := kit.TabletContent{
-		Title: template.Name, Facts: TemplateLine(template), Action: create,
-		Mark: Mark(th, template.Name, 32, false),
-	}
-	return tablet.Layout(gtx, th.Theme, content, false, false)
+	children = append(children, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+		return LayoutGroups(gtx, th, templates, func(gtx layout.Context, template protocol.TeamTemplate) layout.Dimensions {
+			row := s.rows.Row(template.ID)
+			if row.Clicked(gtx) {
+				e.NavigateTeams(env.TeamsPlace{Tab: protocol.TabTeams, Draft: env.DraftTeam, Template: template.ID})
+			}
+			return row.Layout(gtx, th, RowContent{Title: template.Name, Facts: TemplateLine(template)}, false)
+		})
+	}))
+	return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
 }

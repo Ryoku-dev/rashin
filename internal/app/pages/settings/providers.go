@@ -18,7 +18,7 @@ import (
 	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
-// a provider's answers are counted over the last week, the same week the chart draws
+// a provider's answers are counted over the last week
 const usageDays = 7
 
 type providerRow struct {
@@ -59,29 +59,9 @@ func (p *Page) providerBlocks(gtx layout.Context, e *env.Env, blocks []layout.Wi
 	p.limits.Show(e, gtx.Now)
 	local, online := splitProviders(e.Snapshot().Providers)
 	online = p.standingOrder(online)
-	blocks = append(blocks, func(gtx layout.Context) layout.Dimensions {
-		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return sectionHead(gtx, th, sectionProviders) }),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S1}.Layout),
-			layout.Rigid(look.Paragraph(th, th.T.Detail, th.R.Fg2,
-				i18n.T("Ask sends each question to a provider that is up. Your keys are stored encrypted on this machine."))),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S4}.Layout),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				trend, loaded := p.usage.Trend()
-				if loaded && len(trend.Values) == 0 {
-					return layout.Dimensions{}
-				}
-				// the section already carries the heading, the proof names what the line counts
-				trend.Title, trend.Height = "", 72
-				return layout.Inset{Bottom: th.Sp.S4}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-					return look.HoldUntil(gtx, loaded, func(gtx layout.Context) layout.Dimensions { return trend.Layout(gtx, th) })
-				})
-			}),
-		)
-	})
 	if len(local) > 0 {
 		blocks = append(blocks, p.providerGroup(e, i18n.T("On this computer"),
-			i18n.T("Models on this computer answer first. Rashin starts its own when a question needs one and stops it when idle."), local))
+			i18n.T("They answer first; Rashin starts its own when a question needs one."), local))
 	}
 	blocks = append(blocks, func(gtx layout.Context) layout.Dimensions {
 		return layout.Inset{Top: th.Sp.S5}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
@@ -89,7 +69,7 @@ func (p *Page) providerBlocks(gtx layout.Context, e *env.Env, blocks []layout.Wi
 			p.local.runtime.remote.Value = settings.RemoteFirst
 			return look.SettingsSlab(gtx, th, []look.Setting{{
 				Title:  i18n.T("Use online models before ones on this computer"),
-				Detail: i18n.T("When on, Ask tries an online model first. Your explicit model choice still wins."),
+				Detail: i18n.T("Ask tries an online model first; a model you pick still wins"),
 				Control: func(gtx layout.Context) layout.Dimensions {
 					return namedSwitch(gtx, th, i18n.T("Use online models before ones on this computer"), &p.local.runtime.remote, func(on bool) {
 						setLocalOption(e, "remoteFirst", on, e.Report)
@@ -101,11 +81,11 @@ func (p *Page) providerBlocks(gtx layout.Context, e *env.Env, blocks []layout.Wi
 		return layout.Inset{Top: th.Sp.S3}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 			if len(online) == 0 {
 				return look.SettingsSlab(gtx, th, []look.Setting{{
-					Title: i18n.T("No providers yet"), Detail: i18n.T("The list arrives when Rashin has read its catalogue."),
+					Title: i18n.T("No providers yet"), Detail: i18n.T("The list arrives when Rashin has read its catalogue"),
 				}})
 			}
 			return p.providerGroup(e, i18n.T("Online"),
-				i18n.T("Models on this computer answer first by default. Auto, Fast and Smart use free online models only; paid models answer only when picked."), online)(gtx)
+				i18n.T("Auto, Fast and Smart use free models; paid ones answer only when you pick them."), online)(gtx)
 		})
 	})
 	return blocks

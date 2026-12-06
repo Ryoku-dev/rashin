@@ -2,7 +2,6 @@ package teams
 
 import (
 	"slices"
-	"time"
 
 	"ryoku-i18n"
 
@@ -10,13 +9,6 @@ import (
 	appstate "github.com/Ryoku-dev/rashin/internal/app/state"
 	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
-
-func membersWord(count int) string {
-	if count == 1 {
-		return i18n.T("1 member")
-	}
-	return i18n.Tf("%d members", count)
-}
 
 func tasksWord(count int) string {
 	if count == 1 {
@@ -37,32 +29,7 @@ func teamEngines(snapshot appstate.Snapshot, members []protocol.Member) []teamsu
 	return engines
 }
 
-// the header's fact of what a team runs on: the one model whole with where it runs, else three names at most, then how many more
-func runsFact(engines []teamsui.Engine) string {
-	if len(engines) == 1 {
-		return i18n.Tf("Runs %s", engines[0].Line())
-	}
-	// two members on one model with different options are one name here
-	var names []string
-	for _, engine := range engines {
-		if name := engine.Short(); !slices.Contains(names, name) {
-			names = append(names, name)
-		}
-	}
-	switch len(names) {
-	case 0:
-		return ""
-	case 1:
-		return i18n.Tf("Runs %s", names[0])
-	case 2:
-		return i18n.Tf("Runs %s and %s", names[0], names[1])
-	case 3:
-		return i18n.Tf("Runs %s, %s and %s", names[0], names[1], names[2])
-	}
-	return i18n.Tf("Runs %s, %s, %s and %d more", names[0], names[1], names[2], len(names)-3)
-}
-
-// a tile says what its team runs on only when that cannot run: a model at rest is not news on every tile
+// the detail names what a team runs on only when that cannot run: a model at rest is not news
 func stalledLine(engines []teamsui.Engine) string {
 	var stalled []teamsui.Engine
 	for _, engine := range engines {
@@ -77,17 +44,6 @@ func stalledLine(engines []teamsui.Engine) string {
 		return i18n.Tf("%s cannot run now", stalled[0].Short())
 	}
 	return i18n.Tf("%d of its models cannot run now", len(stalled))
-}
-
-// top-level tasks a team was given in the last seven days
-func tasksThisWeek(snapshot appstate.Snapshot, team string, now time.Time) int {
-	count := 0
-	for _, task := range snapshot.TeamTasks {
-		if task.Team == team && task.Parent == "" && now.Sub(task.Created) < 7*24*time.Hour {
-			count++
-		}
-	}
-	return count
 }
 
 func approvalsSentence(value string) string {

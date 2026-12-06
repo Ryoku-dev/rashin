@@ -278,7 +278,7 @@ func (r *localRuntimePanel) deviceSetting(e *env.Env, snapshot state.Snapshot) l
 	th := e.Theme
 	return look.Setting{
 		Title:  i18n.T("Default device for all models"),
-		Detail: i18n.T("Automatic picks the device each model fits on. Choose the processor or one device to keep every model there. A model's own Settings win."),
+		Detail: i18n.T("Automatic picks the device each model fits on; a model's own settings win"),
 		Control: func(gtx layout.Context) layout.Dimensions {
 			choices, ids, chosen := deviceChoices(snapshot.Local.Runtime, snapshot.Settings.Providers.Models.Device)
 			r.device.Label = i18n.T("Device")
@@ -305,7 +305,7 @@ func (r *localRuntimePanel) routing(gtx layout.Context, e *env.Env, snapshot sta
 	r.idle.Value = settings.IdleMinutes
 	r.remote.Value = settings.RemoteFirst
 	return look.SettingsSlab(gtx, th, []look.Setting{
-		{Title: i18n.T("Light work model"), Detail: i18n.T("Used for titles, memory and quick internal work. Automatic picks the smallest local model that can use tools."), Control: func(gtx layout.Context) layout.Dimensions {
+		{Title: i18n.T("Light work model"), Detail: i18n.T("Titles, memory and quick internal work; Automatic picks the smallest that can use tools"), Control: func(gtx layout.Context) layout.Dimensions {
 			choices, ids, chosen := env.LightChoices(e, settings.Light)
 			r.light.Label = i18n.T("Light work model")
 			gtx.Constraints.Min.X = gtx.Dp(selectWidth)
@@ -315,7 +315,7 @@ func (r *localRuntimePanel) routing(gtx layout.Context, e *env.Env, snapshot sta
 			}
 			return d
 		}},
-		{Title: i18n.T("Stop after idle"), Detail: i18n.T("The model leaves memory when it has not answered for this many minutes."), Control: func(gtx layout.Context) layout.Dimensions {
+		{Title: i18n.T("Stop after idle"), Detail: i18n.T("The model leaves memory after this many quiet minutes"), Control: func(gtx layout.Context) layout.Dimensions {
 			d := look.Named(gtx, i18n.T("Stop after idle"), func(gtx layout.Context) layout.Dimensions { return r.idle.Layout(gtx, th.Theme) })
 			if r.idle.Changed() {
 				setLocalOption(e, "idleMinutes", r.idle.Value, e.Report)

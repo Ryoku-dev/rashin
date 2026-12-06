@@ -181,7 +181,6 @@ func (ed *editor) layoutMore(gtx layout.Context, e *env.Env) layout.Dimensions {
 func (ed *editor) layoutOn(gtx layout.Context, e *env.Env, snapshot state.Snapshot, routine protocol.Routine) layout.Dimensions {
 	th := e.Theme
 	full := teamsui.EnabledRoutines(snapshot) >= protocol.RoutinesEnabledMax
-	note := th.R.Fg3
 	toggle := func(gtx layout.Context) layout.Dimensions {
 		if ed.creating {
 			ed.on.Label = i18n.T("On")
@@ -193,13 +192,14 @@ func (ed *editor) layoutOn(gtx layout.Context, e *env.Env, snapshot state.Snapsh
 		ed.enable.Toggle.Label = i18n.T("On")
 		return ed.enable.Layout(gtx, e, routine, i18n.T("On"))
 	}
-	if full && (ed.creating || !routine.Enabled) {
-		note = th.R.Stone(palette.Attention)
+	// the limit is said only where it keeps this one off
+	if !full || (!ed.creating && routine.Enabled) {
+		return toggle(gtx)
 	}
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(toggle),
 		layout.Rigid(layout.Spacer{Height: th.Sp.S1}.Layout),
-		layout.Rigid(look.Paragraph(th, th.T.Caption, note, i18n.T("Up to 20 routines can be on at once."))),
+		layout.Rigid(look.Paragraph(th, th.T.Caption, th.R.Stone(palette.Attention), i18n.T("Up to 20 routines can be on at once."))),
 	)
 }
 

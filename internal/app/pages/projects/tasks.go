@@ -1,7 +1,6 @@
 package projects
 
 import (
-	"fmt"
 	"strings"
 
 	"gioui.org/layout"
@@ -23,7 +22,7 @@ var taskOrder = [...]string{
 type tasksState struct {
 	list     look.Scroller
 	detail   look.Scroller
-	rows     map[string]*taskRow
+	rows     map[string]*listRow
 	selected string
 	fresh    kit.Plaque
 	plan     kit.Plaque
@@ -33,17 +32,12 @@ type tasksState struct {
 	more              kit.IconPlaque
 	menu              kit.Menu
 	answers           map[string]*kit.Plaque
-	sessions          map[string]*resourceRow
+	sessions          map[string]*listRow
 
 	create   createTask
 	planner  planTasks
 	question openGate
 	remove   removeTask
-}
-
-type taskRow struct {
-	tablet resourceRow
-	act    kit.Plaque
 }
 
 type taskItem struct {
@@ -53,9 +47,9 @@ type taskItem struct {
 }
 
 func (t *tasksState) init() {
-	t.rows = make(map[string]*taskRow)
+	t.rows = make(map[string]*listRow)
 	t.answers = make(map[string]*kit.Plaque)
-	t.sessions = make(map[string]*resourceRow)
+	t.sessions = make(map[string]*listRow)
 }
 
 func (t *tasksState) layout(gtx layout.Context, e *env.Env, page *pageState) layout.Dimensions {
@@ -77,7 +71,7 @@ func (t *tasksState) layout(gtx layout.Context, e *env.Env, page *pageState) lay
 			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
 				return kit.Empty{
 					Icon: look.Icon.Tasks, Title: i18n.T("No tasks yet"),
-					Body: i18n.T("A task is a piece of work an agent does in its own worktree. Write one, or plan several from a goal."),
+					Body: i18n.T("Write a task, or plan several from a goal, and an agent does each in its own worktree."),
 				}.Layout(gtx, th.Theme)
 			}),
 		)
@@ -96,8 +90,8 @@ func (t *tasksState) layoutDialogs(gtx layout.Context, e *env.Env, page *pageSta
 func (t *tasksState) layoutTools(gtx layout.Context, e *env.Env) layout.Dimensions {
 	th := e.Theme
 	// the selected task's Start holds the pane's one gold
-	t.fresh.Kind, t.fresh.Small, t.fresh.Icon, t.fresh.Label = kit.PlaqueTonal, true, look.Icon.Add, i18n.T("New task")
-	t.plan.Kind, t.plan.Small, t.plan.Label = kit.PlaqueTonal, true, i18n.T("Plan from a goal")
+	t.fresh.Kind, t.fresh.Small, t.fresh.Icon, t.fresh.Label = kit.PlaqueQuiet, true, look.Icon.Add, i18n.T("New task")
+	t.plan.Kind, t.plan.Small, t.plan.Label = kit.PlaqueQuiet, true, i18n.T("Plan from a goal")
 	if t.fresh.Clicked(gtx) {
 		t.create.open()
 	}
@@ -114,18 +108,17 @@ func (t *tasksState) layoutTools(gtx layout.Context, e *env.Env) layout.Dimensio
 func (t *tasksState) layoutList(gtx layout.Context, e *env.Env, page *pageState, tasks []protocol.TaskInfo) layout.Dimensions {
 	th := e.Theme
 	items := taskItems(tasks)
-	return layout.Inset{Top: th.Sp.S3, Left: th.Sp.S3, Right: th.Sp.S2}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+	return layout.Inset{Top: th.Sp.S3, Left: th.Sp.S2, Right: th.Sp.S2}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return t.layoutTools(gtx, e) }),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S1}.Layout),
 			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
 				return t.list.Layout(gtx, th, len(items), func(gtx layout.Context, index int) layout.Dimensions {
 					item := items[index]
 					if item.header != "" {
 						return kit.GroupHeader(th.Theme, item.header, item.count)(gtx)
 					}
-					return layout.Inset{Bottom: th.Sp.S1}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-						return t.layoutRow(gtx, e, page, item.task, tasks)
+					return layout.Inset{Bottom: look.SideRowGap}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+						return t.layoutRow(gtx, e, item.task, tasks)
 					})
 				})
 			}),
@@ -133,30 +126,22 @@ func (t *tasksState) layoutList(gtx layout.Context, e *env.Env, page *pageState,
 	})
 }
 
-func (t *tasksState) layoutRow(gtx layout.Context, e *env.Env, page *pageState, task protocol.TaskInfo, tasks []protocol.TaskInfo) layout.Dimensions {
-	th := e.Theme
+// the group head says the task's state, so the row carries its mark and what it waits on
+func (t *tasksState) layoutRow(gtx layout.Context, e *env.Env, task protocol.TaskInfo, tasks []protocol.TaskInfo) layout.Dimensions {
 	row := t.rows[task.ID]
 	if row == nil {
-		row = new(taskRow)
+		row = new(listRow)
 		t.rows[task.ID] = row
 	}
-	if row.tablet.Clicked(gtx) {
+	if row.Clicked(gtx) {
 		t.selected = task.ID
 	}
-	content := resourceContent{Title: task.Title, Facts: taskFacts(task, tasks), Mark: look.Icon.Tasks}
-	content.Claim, content.Tone = taskClaim(task)
+	content := rowContent{Title: task.Title, Detail: taskFacts(task, tasks)}
+	_, content.Tone = taskClaim(task)
 	if products := task.Products; products.Added+products.Removed > 0 {
-		content.Proof = fmt.Sprintf("+%d −%d", products.Added, products.Removed)
+		content.TrailDiff = [2]int{products.Added, products.Removed}
 	}
-	if label := taskActLabel(task); label != "" {
-		row.act.Kind, row.act.Small, row.act.Label = kit.PlaqueTonal, true, label
-		content.Action = &row.act
-		if row.act.Clicked(gtx) {
-			t.selected = task.ID
-			t.act(e, page, task)
-		}
-	}
-	return row.tablet.Layout(gtx, th, content, task.ID == t.selected)
+	return row.Layout(gtx, e.Theme, content, task.ID == t.selected)
 }
 
 func taskItems(tasks []protocol.TaskInfo) []taskItem {
@@ -199,7 +184,10 @@ func taskFacts(task protocol.TaskInfo, tasks []protocol.TaskInfo) string {
 	if task.Products.Branch != "" {
 		return task.Products.Branch
 	}
-	return firstWords(task.Goal)
+	if goal := firstWords(task.Goal); goal != task.Title {
+		return goal
+	}
+	return ""
 }
 
 func firstWords(text string) string {
@@ -222,18 +210,6 @@ func taskClaim(task protocol.TaskInfo) (string, palette.Tone) {
 	default:
 		return taskStatusWord(task.Status), palette.Idle
 	}
-}
-
-func taskActLabel(task protocol.TaskInfo) string {
-	switch {
-	case task.Status == protocol.TaskNeedsYou || task.Status == protocol.TaskReview || task.Status == protocol.TaskWorking:
-		if len(task.Sessions) > 0 {
-			return i18n.T("Open")
-		}
-	case task.Worktree == "" && task.Status != protocol.TaskDone && task.Status != protocol.TaskBlocked:
-		return i18n.T("Start")
-	}
-	return ""
 }
 
 func (t *tasksState) act(e *env.Env, page *pageState, task protocol.TaskInfo) {

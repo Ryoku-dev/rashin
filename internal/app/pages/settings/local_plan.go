@@ -317,7 +317,7 @@ func (t *localTuning) body(gtx layout.Context, e *env.Env, model protocol.LocalM
 		},
 	}
 	children := []layout.FlexChild{
-		layout.Rigid(look.Paragraph(th, th.T.Detail, th.R.Fg2, i18n.T("Automatic reads this computer's free memory each time the model starts. Context offers only the sizes that fit."))),
+		layout.Rigid(look.Paragraph(th, th.T.Detail, th.R.Fg2, i18n.T("Automatic reads the free memory each time the model starts."))),
 		layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			return (look.Flow{Gap: th.Sp.S3, LineGap: th.Sp.S3}).Layout(gtx, len(selects), func(gtx layout.Context, at int) layout.Dimensions {

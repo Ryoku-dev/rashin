@@ -76,7 +76,7 @@ func (p *Page) profileBlocks(gtx layout.Context, e *env.Env, blocks []layout.Wid
 			}
 			return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
 		}},
-		{Title: i18n.T("Anything else about your answers"), Detail: i18n.T("Used only while memory is on. You can leave any field empty."), Below: true, Control: field(&b.about, i18n.T("Anything else about your answers"))},
+		{Title: i18n.T("Anything else about your answers"), Detail: i18n.T("Used only while memory is on; any field may stay empty"), Below: true, Control: field(&b.about, i18n.T("Anything else about your answers"))},
 	}
 	edited := protocol.MemoryProfile{Name: strings.TrimSpace(b.name.Text()), Work: strings.TrimSpace(b.work.Text()), About: strings.TrimSpace(b.about.Text()), Traits: slices.Clone(b.selected)}
 	changed := edited.Name != stored.Name || edited.Work != stored.Work || edited.About != stored.About || !slices.Equal(edited.Traits, stored.Traits)
@@ -92,5 +92,5 @@ func (p *Page) profileBlocks(gtx layout.Context, e *env.Env, blocks []layout.Wid
 		}
 		return groupSave(th, &b.save, changed)(gtx)
 	}
-	return spacedBlocks(th, blocks, teamsGroup(th, i18n.T("About you"), i18n.T("A few things Rashin should not have to guess."), rows, save))
+	return spacedBlocks(th, blocks, teamsGroup(th, i18n.T("About you"), "", rows, save))
 }

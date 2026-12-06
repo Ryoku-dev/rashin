@@ -90,7 +90,7 @@ func (f *teamFiles) layout(gtx layout.Context, e *env.Env, snapshot appstate.Sna
 	th := e.Theme
 	f.want(e, team)
 	if f.team != team.ID || len(f.files) == 0 {
-		return section(th, i18n.T("Files"), quiet(th, i18n.T("Nothing in the team's folder yet. What its tasks make lands here.")))
+		return section(th, i18n.T("Files"), quiet(th, i18n.T("What its tasks make lands here.")))
 	}
 	reports := reportFiles(snapshot, team.ID)
 	kept := make(map[string]*fileRow, len(f.files))

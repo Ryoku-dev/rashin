@@ -16,32 +16,14 @@ import (
 	"github.com/Ryoku-dev/rashin/internal/app/state"
 )
 
-// what the desktop chose, one word each; a slot keeps its word's roll when tint comes and goes
-const (
-	lookDesign = iota
-	lookColours
-	lookMode
-	lookContrast
-	lookTint
-	lookMotion
-	lookGloss
-	lookCount
-)
-
-// the look is the desktop's: Rashin says what it wears and hands off to Ryoku Settings, only the zoom is its own
+// the look is the desktop's: Rashin names what it wears and leads to Ryoku Settings › Style, only the zoom is its own
 type appearancePanel struct {
-	words [lookCount]look.Swap
-	hub   kit.Plaque
+	style kit.Plaque
 	zoom  kit.Stepper
 }
 
-type lookClaim struct {
-	slot        int
-	name, value string
-}
-
-// the reading the window wears now, in the order Ryoku Settings lists it
-func lookClaims(th *look.Theme) []lookClaim {
+// the style the window wears now, in a few words: its design, its colours, light or dark
+func styleSummary(th *look.Theme) string {
 	desk := th.Desktop
 	style := i18n.T("Lithic")
 	switch desk.Design {
@@ -52,57 +34,22 @@ func lookClaims(th *look.Theme) []lookClaim {
 	case design.Fluent:
 		style = i18n.T("Fluent")
 	}
-	colours := i18n.T("Ryoku")
+	colours := i18n.T("Ryoku colours")
 	if desk.Colours == palette.Wallpaper {
-		colours = i18n.T("Wallpaper")
+		colours = i18n.T("wallpaper colours")
 	}
-	mode := i18n.T("Light")
+	mode := i18n.T("light")
 	if th.R.Dark {
-		mode = i18n.T("Dark")
+		mode = i18n.T("dark")
 	}
-	contrast := i18n.T("Standard")
-	if desk.Look.Contrast == palette.High {
-		contrast = i18n.T("High")
-	}
-	onOff := func(on bool) string {
-		if on {
-			return i18n.T("On")
-		}
-		return i18n.T("Off")
-	}
-	claims := []lookClaim{
-		{lookDesign, i18n.T("Design"), style},
-		{lookColours, i18n.T("Colours"), colours},
-		{lookMode, i18n.T("Light or dark"), mode},
-		{lookContrast, i18n.T("Contrast"), contrast},
-	}
-	// tint dyes Lithic's paper with the wallpaper, so it means nothing anywhere else
-	if desk.Design == design.Lithic && desk.Colours == palette.Wallpaper {
-		tint := i18n.T("Off")
-		switch desk.Look.Tint {
-		case palette.TintLow:
-			tint = i18n.T("Low")
-		case palette.TintMedium:
-			tint = i18n.T("Medium")
-		}
-		claims = append(claims, lookClaim{lookTint, i18n.T("Tint"), tint})
-	}
-	return append(claims,
-		lookClaim{lookMotion, i18n.T("Reduce motion"), onOff(desk.ReduceMotion)},
-		lookClaim{lookGloss, i18n.T("Japanese gloss"), onOff(desk.Gloss)},
-	)
+	return look.Clauses(style, colours, mode)
 }
 
 func (p *Page) layoutAppearance(gtx layout.Context, e *env.Env) layout.Dimensions {
 	th := e.Theme
 	a := &p.appearance
-	claims := lookClaims(th)
-	rows := make([]look.Setting, 0, len(claims)+1)
-	for _, claim := range claims {
-		rows = append(rows, look.Setting{Title: claim.name, Control: a.word(th, claim)})
-	}
-	a.hub.Kind, a.hub.Small, a.hub.Label, a.hub.Icon = kit.PlaqueQuiet, true, i18n.T("Open Ryoku Settings"), look.Icon.OpenInNew
-	if a.hub.Clicked(gtx) && e.Desktop.Launch != nil {
+	a.style.Kind, a.style.Small, a.style.Label, a.style.Icon = kit.PlaqueQuiet, true, i18n.T("Open Style"), look.Icon.OpenInNew
+	if a.style.Clicked(gtx) && e.Desktop.Launch != nil {
 		request := desktop.LaunchRequest{Name: "ryoku-shell", Args: []string{"hub", "open", "style"}, Front: image.Pt(1100, 820)}
 		e.Desktop.Launch(request, func(err error) {
 			if err != nil {
@@ -110,37 +57,26 @@ func (p *Page) layoutAppearance(gtx layout.Context, e *env.Env) layout.Dimension
 			}
 		})
 	}
-	rows = append(rows, look.Setting{
-		Title:   i18n.T("Ryoku Settings"),
-		Detail:  i18n.T("The look is the desktop's: change it once in Style and every Ryoku app follows."),
-		Control: func(gtx layout.Context) layout.Dimensions { return a.hub.Layout(gtx, th.Theme) },
-	})
 	a.zoom.Value, a.zoom.Min, a.zoom.Max, a.zoom.Step, a.zoom.Unit = e.Zoom, state.MinZoom, state.MaxZoom, state.ZoomStep, i18n.T("%")
-	own := []look.Setting{{
-		Title:   i18n.T("Zoom"),
-		Detail:  i18n.T("Ctrl + and Ctrl - change it from anywhere. Ctrl 0 sets it back."),
-		Changed: p.changed.zoom,
-		Reset:   func() { e.SetZoom(state.DefaultZoom) },
-		Control: func(gtx layout.Context) layout.Dimensions {
-			dimensions := a.zoom.Layout(gtx, th.Theme)
-			if a.zoom.Changed() {
-				e.SetZoom(a.zoom.Value)
-			}
-			return dimensions
+	rows := []look.Setting{
+		{
+			Title:   i18n.T("Style"),
+			Detail:  i18n.Tf("%s, set for every Ryoku app in Ryoku Settings", styleSummary(th)),
+			Control: func(gtx layout.Context) layout.Dimensions { return a.style.Layout(gtx, th.Theme) },
 		},
-	}}
-	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-		layout.Rigid(group(th, i18n.T("Desktop style"), "", rows, nil)),
-		layout.Rigid(layout.Spacer{Height: th.Sp.S5}.Layout),
-		layout.Rigid(group(th, i18n.T("Window"), "", own, nil)),
-	)
-}
-
-// a claim's word in the row's control place: read only, and it rolls to the new word when the desktop changes
-func (a *appearancePanel) word(th *look.Theme, claim lookClaim) layout.Widget {
-	return func(gtx layout.Context) layout.Dimensions {
-		return a.words[claim.slot].Layout(gtx, th, claim.value, th.Sp.S1, th.Motion.Move, func(gtx layout.Context, value string) layout.Dimensions {
-			return kit.Text(th.Theme, th.T.Label, th.R.Fg, value)(gtx)
-		})
+		{
+			Title:   i18n.T("Zoom"),
+			Detail:  i18n.T("Ctrl + and Ctrl - change it anywhere, Ctrl 0 sets it back"),
+			Changed: p.changed.zoom,
+			Reset:   func() { e.SetZoom(state.DefaultZoom) },
+			Control: func(gtx layout.Context) layout.Dimensions {
+				dimensions := a.zoom.Layout(gtx, th.Theme)
+				if a.zoom.Changed() {
+					e.SetZoom(a.zoom.Value)
+				}
+				return dimensions
+			},
+		},
 	}
+	return group(th, i18n.T("Look"), "", rows, nil)(gtx)
 }

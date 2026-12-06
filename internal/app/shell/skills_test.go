@@ -71,6 +71,8 @@ func TestATeamsSettingsTurnsASkillSetOffForItsMembers(t *testing.T) {
 	if len(stage.teamSkillsOff("team-repo")) != 0 {
 		t.Fatal("the demo team starts with a set off")
 	}
+	stage.reveal("More options")
+	stage.click("More options")
 	stage.reveal("Spec Kit for this team")
 	stage.click("Spec Kit for this team")
 	stage.await("the daemon stores Spec Kit as off for the team", func() bool {

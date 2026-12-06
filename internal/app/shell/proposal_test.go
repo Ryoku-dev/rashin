@@ -8,10 +8,11 @@ import (
 	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
-// a team an agent proposed is read and made from its Inbox card, and the credential it needs is asked for there next
+// a team an agent proposed is read and made from its Inbox item, and the credential it needs is asked for there next
 func TestAProposedTeamIsMadeFromItsInboxCard(t *testing.T) {
 	stage := newStage(t, image.Pt(1440, 3000))
 	stage.open("inbox")
+	stage.click("Create the team Translations")
 	for _, name := range []string{"Translations", "Polish provider cards", "Translator", "Monday catalogue pass", "DEEPL_API_KEY", "Not now"} {
 		if _, ok := stage.named(name); !ok {
 			t.Fatalf("the proposal card does not show %q; on screen: %v", name, stage.names())

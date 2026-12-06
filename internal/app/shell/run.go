@@ -97,6 +97,8 @@ type runtime struct {
 	pending  *palette.Desktop
 	tempDir  string
 	serveErr chan error
+	// the daemon is the in-process demo, so every figure on screen is sample data
+	sample bool
 }
 
 func Run(options Options) error {
@@ -151,6 +153,7 @@ func startRuntime(options Options) (*runtime, error) {
 	r.tempDir = directory
 	socket := filepath.Join(directory, "rashin.sock")
 	go func() { r.serveErr <- demo.Serve(ctx, socket, demoFeatures(options)...) }()
+	r.sample = true
 	deadline := time.Now().Add(time.Second)
 	for {
 		if _, err := os.Stat(socket); err == nil {

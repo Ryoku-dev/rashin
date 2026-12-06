@@ -8,6 +8,7 @@ import (
 	"gioui.org/unit"
 
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
+	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
 	"ryoku-i18n"
 
 	"github.com/Ryoku-dev/rashin/internal/app/env"
@@ -31,8 +32,12 @@ type TaskBoard struct {
 	// Pieces shows what a lead handed out beside its own tasks, as a dream's
 	// Work does, whose manager holds one task for the whole dream.
 	Pieces bool
+	// Flat lays one team's tasks as flat rows under their group's head, with
+	// no mark: on the team's own page every mark would be the same.
+	Flat bool
 
 	tablets map[string]*kit.Tablet
+	flat    FlatRows
 	older   kit.Plaque
 	loading bool
 	// the presence of each task in hand, so what its member does cross-fades
@@ -67,7 +72,7 @@ func (b *TaskBoard) Rows(gtx layout.Context, snapshot state.Snapshot) (rows, tas
 		tasks += len(list)
 	}
 	b.rows = b.rows[:0]
-	if gtx.Constraints.Max.X >= gtx.Dp(columnsFrom) {
+	if !b.Flat && gtx.Constraints.Max.X >= gtx.Dp(columnsFrom) {
 		b.rows = append(b.rows, boardRow{kind: rowColumns})
 		return len(b.rows), tasks
 	}
@@ -114,6 +119,11 @@ func (b *TaskBoard) LayoutRow(gtx layout.Context, e *env.Env, index int) layout.
 		case rowEmpty:
 			return look.Paragraph(th, th.T.Caption, th.R.Fg3, b.Empty)(gtx)
 		}
+		if b.Flat {
+			return layout.Inset{Bottom: rowGap}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				return b.layoutFlat(gtx, e, snapshot, row.task)
+			})
+		}
 		return layout.Inset{Bottom: th.Sp.S1}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 			return b.layoutTablet(gtx, e, snapshot, row.task, row.group.Label())
 		})
@@ -154,7 +164,7 @@ func (b *TaskBoard) layoutColumns(gtx layout.Context, e *env.Env, snapshot state
 			gtx.Constraints.Min.X = gtx.Constraints.Max.X
 			rows := []layout.FlexChild{
 				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-					return layout.Inset{Top: th.Sp.S2, Bottom: th.Sp.S2}.Layout(gtx, look.SectionHead(th, look.Head{Title: column.title, Number: index + 1, Of: len(columns), Count: len(column.tasks)}))
+					return layout.Inset{Top: th.Sp.S2, Bottom: th.Sp.S2}.Layout(gtx, look.SectionHead(th, look.Head{Title: column.title, Count: len(column.tasks)}))
 				}),
 			}
 			if len(column.tasks) == 0 {
@@ -228,6 +238,35 @@ func (b *TaskBoard) layoutTablet(gtx layout.Context, e *env.Env, snapshot state.
 		content.Proof = look.Ago(gtx.Now, Started(task))
 	}
 	return tablet.Layout(gtx, th.Theme, content, false, false)
+}
+
+// a task as a flat row under its group's head: the title over who works on it, or the first line of
+// what it found, and how long ago it moved at the far end
+func (b *TaskBoard) layoutFlat(gtx layout.Context, e *env.Env, snapshot state.Snapshot, task protocol.TeamTask) layout.Dimensions {
+	th := e.Theme
+	row := b.flat.Row(task.ID)
+	if row.Clicked(gtx) {
+		OpenTask(e, task.ID)
+	}
+	_, tone, _ := TaskStanding(task)
+	content := RowContent{Title: task.Title, Facts: TaskEngine(snapshot, task).Short()}
+	if member := MemberOf(snapshot, task.Team, task.Member); member != "" {
+		content.Facts = i18n.Tf("%s on %s", member, content.Facts)
+	}
+	if tone == palette.Attention || tone == palette.Failed {
+		content.Tone = tone
+	}
+	when := Started(task)
+	switch {
+	case task.Status == protocol.TaskDone && task.Report != nil:
+		content.Facts, when = Excerpt(task.Report.Body, 1), Ended(task)
+	case Finished(task):
+		when = Ended(task)
+	case task.Status == protocol.TaskReady:
+		when = task.Created
+	}
+	content.Trail = Fact(th, look.Ago(gtx.Now, when))
+	return row.Layout(gtx, th, content, false)
 }
 
 func (b *TaskBoard) presence(task string) *Presence {

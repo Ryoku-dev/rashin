@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"gioui.org/layout"
+	"gioui.org/op"
 	"github.com/Ryoku-dev/rashin/internal/app/env"
 	"github.com/Ryoku-dev/rashin/internal/app/look"
 	"github.com/Ryoku-dev/rashin/internal/protocol"
@@ -26,9 +27,7 @@ type collectionsPanel struct {
 	rows            map[string]*collectionRow
 	header          look.PaneHeader
 	scroll          look.Scroller
-	reveal          look.Reveal
-	sheet           look.Sheet
-	chat            kit.Plaque
+	chatting        bool
 	picker          look.Select
 	dialog          kit.Dialog
 	name            kit.TextField
@@ -37,7 +36,12 @@ type collectionsPanel struct {
 }
 
 type collectionRow struct {
-	check, remove, open, expand  kit.Plaque
+	click                        kit.Click
+	hover                        look.Hover
+	unfold                       kit.Disclosure
+	shown                        bool
+	check, remove, open          kit.IconPlaque
+	expand                       kit.Plaque
 	checking, fetching, expanded bool
 	full                         string
 }
@@ -171,58 +175,111 @@ func (p *collectionsPanel) layout(gtx layout.Context, e *env.Env) layout.Dimensi
 		}
 	}
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return p.layoutHeader(gtx, e, name) }),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			d := p.header.Layout(gtx, th, e.Overlays, look.PaneHeaderContent{Title: name, Facts: []look.HeaderFact{{Text: i18n.Tf("%d saved items", p.total)}}, Actions: []look.HeaderAction{{Icon: look.Icon.Attach, Description: i18n.T("Add files")}}})
-			if _, clicked := p.header.ActionClicked(); clicked {
-				e.ChooseFiles(i18n.T("Add files to collection"), func(paths []string) {
-					for _, path := range paths {
-						p.addFile(e, path)
-					}
-				}, func() { p.edit(":file", ""); p.name.Editor.MaxLen = 4096 })
+			if len(p.list) < 2 {
+				return layout.Dimensions{}
 			}
-			return d
-		}),
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return look.ReadingColumn(gtx, e.Class, func(gtx layout.Context) layout.Dimensions {
-				return p.controls(gtx, e, name)
+			return layout.Inset{Top: th.Sp.S4}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				return look.ReadingColumn(gtx, e.Class, func(gtx layout.Context) layout.Dimensions { return p.layoutPicker(gtx, e) })
 			})
 		}),
 		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
 			if len(p.items) == 0 {
-				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-					layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-						return kit.Empty{Icon: look.Icon.Index, Title: i18n.T("Keep what matters"), Body: i18n.T("Save an answer or excerpt from Theia to find it here.")}.Layout(gtx, th.Theme)
-					}),
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						return p.sheet.Colophon(gtx, th, look.PageFor(protocol.TabIndex))
-					}),
-				)
+				return kit.Empty{Icon: look.Icon.Index, Title: i18n.T("Nothing saved yet"), Body: i18n.T("Answers and excerpts you save from Theia gather here.")}.Layout(gtx, th.Theme)
 			}
-			count := len(p.items) + 1
+			count := len(p.items)
 			if p.next != "" {
 				count++
 			}
-			return p.scroll.Layout(gtx, th, count, func(gtx layout.Context, index int) layout.Dimensions {
-				return look.ReadingColumn(gtx, e.Class, func(gtx layout.Context) layout.Dimensions {
-					if index == count-1 {
-						return p.sheet.Colophon(gtx, th, look.PageFor(protocol.TabIndex))
-					}
-					if index == len(p.items) {
-						p.more.Kind, p.more.Label, p.more.Busy = kit.PlaqueTonal, i18n.Tf("Load more, %d of %d items shown", len(p.items), p.total), p.paging
-						if p.more.Clicked(gtx) {
-							p.loadMore(e)
+			return layout.Inset{Top: th.Sp.S4}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				return p.scroll.Layout(gtx, th, count, func(gtx layout.Context, index int) layout.Dimensions {
+					return look.ReadingColumn(gtx, e.Class, func(gtx layout.Context) layout.Dimensions {
+						if index == len(p.items) {
+							p.more.Kind, p.more.Small, p.more.Busy = kit.PlaqueQuiet, true, p.paging
+							p.more.Label = i18n.Tf("Show more, %d of %d shown", len(p.items), p.total)
+							if p.more.Clicked(gtx) {
+								p.loadMore(e)
+							}
+							return layout.Inset{Top: th.Sp.S2, Bottom: th.Sp.S5}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+								return p.more.Layout(gtx, th.Theme)
+							})
 						}
-						return p.more.Layout(gtx, th.Theme)
-					}
-					return p.item(gtx, e, p.items[index])
+						return layout.Inset{Bottom: look.SideRowGap}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+							return p.item(gtx, e, p.items[index])
+						})
+					})
 				})
 			})
 		}),
 	)
 }
 
-func (p *collectionsPanel) controls(gtx layout.Context, e *env.Env, name string) layout.Dimensions {
-	th := e.Theme
+// the one gold verb is talking to the collection; renaming, a new collection and the way back fold under the menu
+func (p *collectionsPanel) layoutHeader(gtx layout.Context, e *env.Env, name string) layout.Dimensions {
+	content := look.PaneHeaderContent{
+		Title: name,
+		Facts: []look.HeaderFact{{Text: i18n.Tf("%d saved", p.total)}},
+		Actions: []look.HeaderAction{
+			{Icon: look.Icon.Attach, Description: i18n.T("Add files")},
+			{Icon: look.Icon.Ask, Label: i18n.T("Chat with this collection"), Gold: true, Busy: p.chatting, Disabled: len(p.items) == 0},
+		},
+		Menu: []kit.MenuItem{
+			{Icon: look.Icon.Add, Label: i18n.T("New collection")},
+			{Label: i18n.T("Rename")},
+			{Divider: true},
+			{Icon: look.Icon.Index, Label: i18n.T("Back to folders")},
+		},
+	}
+	dimensions := p.header.Layout(gtx, e.Theme, e.Overlays, content)
+	if action, clicked := p.header.ActionClicked(); clicked {
+		if action == 0 {
+			e.ChooseFiles(i18n.T("Add files to collection"), func(paths []string) {
+				for _, path := range paths {
+					p.addFile(e, path)
+				}
+			}, func() { p.edit(":file", ""); p.name.Editor.MaxLen = 4096 })
+		} else {
+			p.startChat(e)
+		}
+	}
+	if item, ok := p.header.MenuClicked(); ok {
+		switch item {
+		case 0:
+			p.edit("", "")
+		case 1:
+			p.edit(p.selected, name)
+		case 3:
+			p.selected = ""
+			e.Navigate(protocol.TabIndex, "")
+		}
+	}
+	return dimensions
+}
+
+func (p *collectionsPanel) startChat(e *env.Env) {
+	if len(p.items) == 0 || p.chatting {
+		return
+	}
+	p.chatting = true
+	var result protocol.AskResult
+	e.Call(protocol.MCollectionsChat, protocol.CollectionChatParams{Collection: p.selected}, &result, func(err error) {
+		p.chatting = false
+		if err != nil {
+			e.Notify(err.Error())
+			return
+		}
+		e.Attach(result.Session.ID, func(err error) {
+			if err != nil {
+				e.Notify(err.Error())
+				return
+			}
+			e.Navigate(protocol.TabAsk, result.Session.ID)
+		})
+	})
+}
+
+func (p *collectionsPanel) layoutPicker(gtx layout.Context, e *env.Env) layout.Dimensions {
 	labels, selected := make([]string, len(p.list)), 0
 	for i, item := range p.list {
 		labels[i] = item.Name
@@ -230,77 +287,14 @@ func (p *collectionsPanel) controls(gtx layout.Context, e *env.Env, name string)
 			selected = i
 		}
 	}
-	p.chat.Kind, p.chat.Label = kit.PlaqueGold, i18n.T("Chat with this collection")
-	if p.chat.Clicked(gtx) && len(p.items) > 0 && !p.chat.Busy {
-		p.chat.Busy = true
-		var result protocol.AskResult
-		e.Call(protocol.MCollectionsChat, protocol.CollectionChatParams{Collection: p.selected}, &result, func(err error) {
-			p.chat.Busy = false
-			if err != nil {
-				e.Notify(err.Error())
-				return
-			}
-			e.Attach(result.Session.ID, func(err error) {
-				if err != nil {
-					e.Notify(err.Error())
-					return
-				}
-				e.Navigate(protocol.TabAsk, result.Session.ID)
-			})
-		})
+	p.picker.Form, p.picker.Label = look.SelectQuiet, i18n.T("Collection")
+	dimensions := p.picker.Layout(gtx, e.Theme, e.Overlays, labels, selected)
+	if at, changed := p.picker.Changed(); changed && at >= 0 && at < len(p.list) {
+		p.selected = p.list[at].ID
+		p.load(e)
+		e.Navigate(protocol.TabIndex, "collections/"+p.selected)
 	}
-	selectRow := look.Setting{
-		Title: i18n.T("Collection"), Detail: i18n.T("Choose the items you want to find or ask about."),
-		Control: func(gtx layout.Context) layout.Dimensions {
-			return look.Named(gtx, i18n.T("Choose collection"), func(gtx layout.Context) layout.Dimensions {
-				return p.picker.Layout(gtx, th, e.Overlays, labels, selected)
-			})
-		},
-	}
-	chatRow := look.Setting{
-		Title: i18n.T("Ask about these items"), Detail: i18n.T("Start a conversation with this collection as context."),
-		Control: func(gtx layout.Context) layout.Dimensions {
-			if len(p.items) == 0 {
-				gtx = gtx.Disabled()
-			}
-			return p.chat.Layout(gtx, th.Theme)
-		},
-	}
-	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return layout.Inset{Top: th.Sp.S3, Bottom: th.Sp.S4}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				return look.SpecStrip(gtx, th, []look.Spec{
-					{Label: i18n.T("Collections"), Value: kit.Pad2(len(p.list))},
-					{Label: i18n.T("Items"), Value: kit.Pad2(p.total)},
-				})
-			})
-		}),
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return p.reveal.Group(gtx, th, 0, func(gtx layout.Context) layout.Dimensions {
-				return look.SettingsSection(gtx, th, look.Head{Title: i18n.T("Saved items"), Number: 1, Of: 2}, []look.Setting{selectRow, chatRow})
-			})
-		}),
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return p.reveal.Group(gtx, th, 1, func(gtx layout.Context) layout.Dimensions {
-				return look.SettingsSection(gtx, th, look.Head{Title: i18n.T("Organize"), Number: 2, Of: 2}, []look.Setting{
-					{Title: i18n.T("New collection"), Detail: i18n.T("Make a new place to keep related items."), Activate: func() { p.edit("", "") }},
-					{Title: i18n.T("Rename"), Detail: i18n.T("Change this collection's name."), Activate: func() { p.edit(p.selected, name) }},
-					{Title: i18n.T("Folders"), Detail: i18n.T("Return to indexed folders."), Activate: func() {
-						p.selected = ""
-						e.Navigate(protocol.TabIndex, "")
-					}},
-				})
-			})
-		}),
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			if at, changed := p.picker.Changed(); changed && at >= 0 && at < len(p.list) {
-				p.selected = p.list[at].ID
-				p.load(e)
-				e.Navigate(protocol.TabIndex, "collections/"+p.selected)
-			}
-			return layout.Dimensions{}
-		}),
-	)
+	return dimensions
 }
 
 func (p *collectionsPanel) item(gtx layout.Context, e *env.Env, item protocol.CollectionItem) layout.Dimensions {
@@ -310,11 +304,7 @@ func (p *collectionsPanel) item(gtx layout.Context, e *env.Env, item protocol.Co
 		row = &collectionRow{}
 		p.rows[item.ID] = row
 	}
-	row.check.Kind, row.check.Small, row.check.Label = kit.PlaqueTonal, true, i18n.T("Check again")
-	row.check.Busy = row.checking
-	row.remove.Kind, row.remove.Small, row.remove.Label = kit.PlaqueQuiet, true, i18n.T("Remove")
-	row.open.Kind, row.open.Small, row.open.Label = kit.PlaqueTonal, true, i18n.T("Open saved file")
-	row.expand.Kind, row.expand.Small, row.expand.Label, row.expand.Busy = kit.PlaqueTonal, true, i18n.T("Read full item"), row.fetching
+	row.expand.Kind, row.expand.Small, row.expand.Label, row.expand.Busy = kit.PlaqueQuiet, true, i18n.T("Read full item"), row.fetching
 	if row.expanded {
 		row.expand.Label = i18n.T("Show preview")
 	}
@@ -394,55 +384,80 @@ func (p *collectionsPanel) item(gtx layout.Context, e *env.Env, item protocol.Co
 	case "excerpt":
 		icon = look.Icon.Quote
 	}
-	return layout.Inset{Bottom: th.Sp.S4}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				return layout.Flex{Alignment: layout.Middle}.Layout(gtx, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-					gtx.Constraints = layout.Exact(image.Pt(gtx.Dp(20), gtx.Dp(20)))
-					return icon.Layout(gtx, th.R.Fg2)
-				}), layout.Rigid(layout.Spacer{Width: th.Sp.S2}.Layout), layout.Flexed(1, kit.Text(th.Theme, th.T.Title, th.R.Fg, item.Title)))
-			}),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S1}.Layout),
-			layout.Rigid(look.Paragraph(th, th.T.Detail, th.R.Fg2, i18n.Tf("%s · %s · %s", item.Kind, source, date))),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				if !item.Changed {
-					return layout.Dimensions{}
-				}
-				return kit.Claim(th.Theme, palette.Becoming, i18n.T("Changed since you saved it"))(gtx)
-			}),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				text := item.Text
-				if row.expanded {
-					text = row.full
-				}
-				return look.Paragraph(th, th.T.Detail, th.R.Fg, text)(gtx)
-			}),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				if !item.Truncated {
-					return layout.Dimensions{}
-				}
-				return row.expand.Layout(gtx, th.Theme)
-			}),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				return layout.Flex{}.Layout(gtx,
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						if item.URL == "" && !strings.HasPrefix(item.Source, "/") {
-							gtx = gtx.Disabled()
-						}
-						return row.check.Layout(gtx, th.Theme)
-					}),
-					layout.Rigid(layout.Spacer{Width: th.Sp.S2}.Layout),
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						if item.Path == "" && item.Image == "" {
-							return layout.Dimensions{}
-						}
-						return row.open.Layout(gtx, th.Theme)
-					}),
-					layout.Rigid(layout.Spacer{Width: th.Sp.S2}.Layout),
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions { return row.remove.Layout(gtx, th.Theme) }))
-			}),
-		)
-	})
+	detail := i18n.Tf("%s · %s", source, date)
+	tone := palette.Idle
+	if item.Changed {
+		detail, tone = i18n.Tf("Changed since you saved it · %s", date), palette.Becoming
+	}
+	if row.click.Clicked(gtx) {
+		row.shown = !row.shown
+	}
+	actions := make([]*kit.IconPlaque, 0, 3)
+	if item.URL != "" || strings.HasPrefix(item.Source, "/") {
+		row.check.Kind, row.check.Small, row.check.Icon, row.check.Description = kit.PlaqueQuiet, true, look.Icon.Retry, i18n.T("Check again")
+		actions = append(actions, &row.check)
+	}
+	if item.Path != "" || item.Image != "" {
+		row.open.Kind, row.open.Small, row.open.Icon, row.open.Description = kit.PlaqueQuiet, true, look.Icon.OpenInNew, i18n.T("Open saved file")
+		actions = append(actions, &row.open)
+	}
+	row.remove.Kind, row.remove.Small, row.remove.Icon, row.remove.Description = kit.PlaqueQuiet, true, look.Icon.Delete, i18n.T("Remove")
+	actions = append(actions, &row.remove)
+	head := func(gtx layout.Context) layout.Dimensions {
+		size := image.Pt(gtx.Constraints.Max.X, gtx.Dp(look.SideRowTall))
+		gtx.Constraints = layout.Exact(size)
+		_, hover := row.hover.Layout(gtx, th, func(gtx layout.Context) layout.Dimensions {
+			return row.click.Layout(gtx, func(gtx layout.Context) layout.Dimensions { return layout.Dimensions{Size: size} })
+		})
+		bounds := image.Rectangle{Max: size}
+		look.RowWash(gtx, th, bounds, hover, 0, row.shown)
+		kit.ToneMark(gtx, th.Theme, bounds, tone)
+		ink, quiet := look.RowInk(th, row.shown)
+		right := size.X - gtx.Dp(th.Sp.S1)
+		for index := len(actions) - 1; index >= 0; index-- {
+			free := gtx
+			free.Constraints = layout.Constraints{Max: size}
+			record := op.Record(gtx.Ops)
+			dimensions := actions[index].Layout(free, th.Theme)
+			call := record.Stop()
+			right -= dimensions.Size.X
+			offset := op.Offset(image.Pt(right, (size.Y-dimensions.Size.Y)/2)).Push(gtx.Ops)
+			call.Add(gtx.Ops)
+			offset.Pop()
+		}
+		left := gtx.Dp(th.Sp.S3)
+		look.PlaceIcon(gtx, icon, image.Pt(left, (size.Y-gtx.Dp(18))/2), 18, quiet)
+		left += gtx.Dp(18) + gtx.Dp(th.Sp.S2)
+		text := gtx
+		text.Constraints = layout.Constraints{Max: image.Pt(max(0, right-gtx.Dp(th.Sp.S2)-left), size.Y)}
+		look.MiddleLeft(text, left, size.Y, func(gtx layout.Context) layout.Dimensions {
+			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+				layout.Rigid(kit.RawText(th.Theme, th.T.Body, ink, item.Title)),
+				layout.Rigid(kit.RawText(th.Theme, th.T.Detail, quiet, detail)),
+			)
+		})
+		return layout.Dimensions{Size: size}
+	}
+	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+		layout.Rigid(head),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			row.unfold.Open = row.shown
+			return row.unfold.Layout(gtx, th.Theme, func(gtx layout.Context) layout.Dimensions {
+				return layout.Inset{Top: th.Sp.S2, Bottom: th.Sp.S3, Left: th.Sp.S3, Right: th.Sp.S3}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+					text := item.Text
+					if row.expanded {
+						text = row.full
+					}
+					children := []layout.FlexChild{layout.Rigid(look.Paragraph(th, th.T.Body, th.R.Fg2, text))}
+					if item.Truncated {
+						children = append(children,
+							layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout),
+							layout.Rigid(func(gtx layout.Context) layout.Dimensions { return row.expand.Layout(gtx, th.Theme) }),
+						)
+					}
+					return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
+				})
+			})
+		}),
+	)
 }

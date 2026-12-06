@@ -8,8 +8,10 @@ import (
 	"gioui.org/io/event"
 	"gioui.org/io/pointer"
 	"gioui.org/layout"
+	"gioui.org/op"
 	"gioui.org/op/clip"
 	"gioui.org/op/paint"
+	"gioui.org/unit"
 	"gioui.org/widget"
 
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/anim"
@@ -93,26 +95,46 @@ func (state *viewState) layoutTurnFoot(gtx layout.Context, th *look.Theme, block
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
 }
 
+// the turn's actions and what it cost, on one line when both fit and the cost under them when not
 func (state *viewState) layoutTurnFootBase(gtx layout.Context, th *look.Theme, block blockContext) layout.Dimensions {
 	turn := block.row.turn
 	visual := state.turnVisual(block.turn)
+	height := gtx.Dp(turnFoot)
 	show := look.Transition(gtx, &visual.show, visual.hovered || block.last || visual.rule.open, th.Motion.HoverIn, th.Motion.HoverOut)
 	if show <= 0 {
-		return layout.Dimensions{Size: image.Pt(gtx.Constraints.Max.X, gtx.Dp(th.Sp.S6))}
+		return layout.Dimensions{Size: image.Pt(gtx.Constraints.Max.X, height)}
 	}
 	defer paint.PushOpacity(gtx.Ops, show).Pop()
-	gtx.Constraints.Min.Y = gtx.Dp(th.Sp.S6)
 	key := "turn:" + strconv.Itoa(block.index)
-	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return state.layoutTurnActions(gtx, th, block, key)
-		}),
-		layout.Rigid(layout.Spacer{Height: th.Sp.S1}.Layout),
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return layoutTurnUsage(gtx, th, turn)
-		}),
-	)
+	free := gtx
+	free.Constraints.Min = image.Point{}
+	record := op.Record(gtx.Ops)
+	actions := state.layoutTurnActions(free, th, block, key)
+	actionsCall := record.Stop()
+	record = op.Record(gtx.Ops)
+	usage := layoutTurnUsage(free, th, turn)
+	usageCall := record.Stop()
+	gap := gtx.Dp(th.Sp.S3)
+	place := func(call op.CallOp, at image.Point) {
+		offset := op.Offset(at).Push(gtx.Ops)
+		call.Add(gtx.Ops)
+		offset.Pop()
+	}
+	row := max(height, actions.Size.Y)
+	place(actionsCall, image.Pt(0, (row-actions.Size.Y)/2))
+	if usage.Size.X == 0 {
+		return layout.Dimensions{Size: image.Pt(gtx.Constraints.Max.X, row)}
+	}
+	if actions.Size.X+gap+usage.Size.X <= gtx.Constraints.Max.X {
+		place(usageCall, image.Pt(actions.Size.X+gap, (row-usage.Size.Y)/2))
+		return layout.Dimensions{Size: image.Pt(gtx.Constraints.Max.X, row)}
+	}
+	place(usageCall, image.Pt(0, row+gtx.Dp(th.Sp.S1)))
+	return layout.Dimensions{Size: image.Pt(gtx.Constraints.Max.X, row+gtx.Dp(th.Sp.S1)+usage.Size.Y)}
 }
+
+// a small icon plaque
+const turnFoot unit.Dp = 32
 
 type turnAction struct {
 	icon        *widget.Icon

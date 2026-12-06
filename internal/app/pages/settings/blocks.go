@@ -25,29 +25,24 @@ func (p *Page) sectionBlocks(gtx layout.Context, e *env.Env, section int) []layo
 	case sectionAsk:
 		blocks = append(blocks, func(gtx layout.Context) layout.Dimensions { return p.layoutAsk(gtx, e) })
 		if e.Feature("history") {
-			p.markFeature("history", len(blocks))
 			blocks = p.resumeBlocks(gtx, e, blocks)
 		}
 		if e.Feature("prompts") {
-			p.markFeature("prompts", len(blocks))
 			blocks = p.promptsBlocks(gtx, e, blocks)
 		}
 	case sectionAgents:
 		blocks = append(blocks, func(gtx layout.Context) layout.Dimensions { return p.layoutAgents(gtx, e) })
 		if e.Feature("mcp") {
-			p.markFeature("mcp", len(blocks))
 			blocks = p.mcpBlocks(gtx, e, blocks)
 		}
 	case sectionTeams:
 		blocks = p.teamsBlocks(gtx, e, blocks)
 		if e.Feature("diskcare") {
-			p.markFeature("diskcare", len(blocks))
 			blocks = p.diskBlocks(gtx, e, blocks)
 		}
 	case sectionMemory:
 		blocks = p.memoryBlocks(gtx, e, blocks)
 		if e.Feature("profile") {
-			p.markFeature("profile", len(blocks))
 			blocks = p.profileBlocks(gtx, e, blocks)
 		}
 	case sectionSkills:
@@ -59,12 +54,6 @@ func (p *Page) sectionBlocks(gtx layout.Context, e *env.Env, section int) []layo
 	return blocks
 }
 
-func (p *Page) markFeature(id string, block int) {
-	if p.jumpFeature == id {
-		p.jumpBlock = block
-	}
-}
-
 // the gap between the groups of a section
 func spacedBlocks(th *look.Theme, blocks []layout.Widget, groups ...layout.Widget) []layout.Widget {
 	for _, group := range groups {
@@ -73,16 +62,6 @@ func spacedBlocks(th *look.Theme, blocks []layout.Widget, groups ...layout.Widge
 		})
 	}
 	return blocks
-}
-
-// one of the settings sections by its display name
-func ordinal(section int) look.Head {
-	return look.Head{Title: sections()[section].label}
-}
-
-// One shared left edge ties settings headings to the copy under them.
-func sectionHead(gtx layout.Context, th *look.Theme, section int) layout.Dimensions {
-	return groupHead(th, ordinal(section).Title, "")(gtx)
 }
 
 // the small head of a group inside a section, and what the group is about when that needs saying
@@ -155,12 +134,11 @@ func (p *Page) layoutWhole(gtx layout.Context, e *env.Env, section int) layout.D
 func (p *Page) layoutCategory(gtx layout.Context, e *env.Env, inset, width int) layout.Dimensions {
 	gtx = look.SettingsPageContext(gtx)
 	th := e.Theme
-	p.jumpBlock = 0
 	blocks := p.sectionBlocks(gtx, e, p.current)
 	if p.jumped {
 		p.scroll.UpdateInput(gtx)
-		p.scroll.ScrollTo(p.jumpBlock)
-		p.jumped, p.jumpFeature = false, ""
+		p.scroll.ScrollTo(0)
+		p.jumped = false
 		gtx.Execute(op.InvalidateCmd{})
 	}
 	dimensions := p.scroll.Layout(gtx, th, len(blocks), func(gtx layout.Context, index int) layout.Dimensions {

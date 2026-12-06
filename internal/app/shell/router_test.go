@@ -141,7 +141,10 @@ func TestShortcutsReachTheirActions(t *testing.T) {
 	if newCount != 1 || foldCount != 1 || panelCount != 1 {
 		t.Fatalf("shortcut callbacks = new %d, fold %d, panel %d", newCount, foldCount, panelCount)
 	}
-	for index, tab := range []string{protocol.TabAsk, protocol.TabAgent, protocol.TabProjects, protocol.TabIndex} {
+	for index, tab := range []string{
+		protocol.TabAsk, protocol.TabAgent, protocol.TabProjects, protocol.TabIndex,
+		protocol.TabInbox, protocol.TabTeams, protocol.TabWork, protocol.TabRoutines, protocol.TabDreams,
+	} {
 		board.press(key.Name('1'+rune(index)), key.ModShortcut)
 		if router.Tab != tab {
 			t.Fatalf("Ctrl %d tab = %q, want %q", index+1, router.Tab, tab)
@@ -150,31 +153,6 @@ func TestShortcutsReachTheirActions(t *testing.T) {
 	board.press(",", key.ModShortcut)
 	if router.Tab != protocol.TabSettings {
 		t.Fatalf("Ctrl comma tab = %q", router.Tab)
-	}
-	board.press("T", key.ModShortcut)
-	if router.Tab != protocol.TabInbox || !router.TeamsMode() {
-		t.Fatalf("Ctrl T went to %q, want the Inbox in Teams mode", router.Tab)
-	}
-	for index, tab := range []string{
-		protocol.TabInbox, protocol.TabTeams, protocol.TabDreams, protocol.TabWork, protocol.TabRoutines, protocol.TabVault, protocol.TabActivity,
-	} {
-		board.press(key.Name('1'+rune(index)), key.ModShortcut)
-		if router.Tab != tab {
-			t.Fatalf("Ctrl %d in Teams tab = %q, want %q", index+1, router.Tab, tab)
-		}
-	}
-	board.press("T", key.ModShortcut)
-	if router.Tab != protocol.TabIndex || router.TeamsMode() {
-		t.Fatalf("Ctrl T back went to %q, want Index where Rashin was left", router.Tab)
-	}
-	board.press("5", key.ModShortcut)
-	if router.Tab != protocol.TabIndex {
-		t.Fatalf("Ctrl 5 in Rashin went to %q, Rashin has four destinations", router.Tab)
-	}
-	router.Navigate(protocol.TabLearning, "")
-	board.press("5", key.ModShortcut)
-	if router.Tab != protocol.TabLearning {
-		t.Fatalf("Ctrl 5 moved Learning from the tree foot to %q", router.Tab)
 	}
 	board.press("+", key.ModShortcut)
 	if zoom != 10 {
@@ -264,31 +242,5 @@ func TestOpenDialogKeepsTheFramesShortcutsOut(t *testing.T) {
 	}
 	if *heard != 1 {
 		t.Fatalf("the dialog heard %d Escapes, want 1", *heard)
-	}
-}
-
-func TestEachModeGoesBackToWhereItWasLeft(t *testing.T) {
-	router := NewRouter(protocol.TabAgent, "agent-one", nil)
-	router.SwitchMode()
-	if router.Tab != protocol.TabInbox {
-		t.Fatalf("Teams opened first at %q, want the Inbox", router.Tab)
-	}
-	task := Place{Tab: protocol.TabWork, TeamTask: "task-6f1c2a9e"}
-	router.Push(task)
-	router.Navigate(protocol.TabSettings, "")
-	if !router.TeamsMode() {
-		t.Fatal("Settings opened from Teams left Teams mode")
-	}
-	router.Navigate(protocol.TabLearning, "")
-	if !router.TeamsMode() {
-		t.Fatal("Learning opened from Teams left Teams mode")
-	}
-	router.SwitchMode()
-	if current := router.Current(); current.Tab != protocol.TabAgent || current.Session != "agent-one" {
-		t.Fatalf("back to Rashin went to %#v, want the agent session", current)
-	}
-	router.SwitchMode()
-	if current := router.Current(); current != task {
-		t.Fatalf("back to Teams went to %#v, want the task", current)
 	}
 }

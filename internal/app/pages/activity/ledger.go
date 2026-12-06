@@ -2,6 +2,7 @@ package activity
 
 import (
 	"fmt"
+	"sort"
 	"time"
 
 	"github.com/Ryoku-dev/rashin/internal/app/env"
@@ -61,6 +62,8 @@ func (l *ledger) load(e *env.Env, filter, team, pulse, before string) {
 		default:
 			l.entries, l.more = page, full
 		}
+		// the feed reads newest first within each day, whatever order the entries came in
+		sort.SliceStable(l.entries, func(i, j int) bool { return l.entries[i].Time.After(l.entries[j].Time) })
 		l.key, l.pulse = key, pulse
 	})
 }

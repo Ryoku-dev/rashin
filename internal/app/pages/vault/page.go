@@ -15,7 +15,6 @@ import (
 )
 
 type Page struct {
-	list       look.SideList
 	credential string
 
 	board  board
@@ -32,7 +31,6 @@ func New() *Page { return &Page{} }
 func (p *Page) Select(e *env.Env, place env.TeamsPlace) {
 	p.credential = place.Credential
 	// opening the page again reads the record again, the record has no event of its own
-	p.board.recent.stale()
 	p.detail.recent.stale()
 }
 
@@ -44,19 +42,8 @@ func (p *Page) Content(gtx layout.Context, e *env.Env) layout.Dimensions {
 	return p.board.layout(gtx, e, p)
 }
 
-func (p *Page) Sheet(e *env.Env) look.SheetPage {
-	if credential, ok := credentialByID(e.Snapshot().Vault, p.credential); ok {
-		return look.PartPage(protocol.TabVault, 1, credential.Name, "")
-	}
-	return look.PageFor(protocol.TabVault)
-}
-
-func (p *Page) SheetProgress() float32 {
-	if p.credential != "" {
-		return p.detail.scroll.Progress(4)
-	}
-	return p.board.scroll.Progress(p.board.rows)
-}
+// the Vault is its own list, so the sidebar keeps none for it
+func (p *Page) List(gtx layout.Context, e *env.Env) look.ListDimensions { return look.ListDimensions{} }
 
 func (p *Page) New(e *env.Env) { p.openAdd(e, protocol.CredentialHeader, nil) }
 

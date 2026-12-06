@@ -176,14 +176,13 @@ func (s *uiShell) filteredPaletteActions(e *env.Env) []paletteAction {
 	if len(filtered) == 0 {
 		nearby := s.recentPlaces(e)
 		if len(nearby) == 0 {
-			items, count := destinations(s.router.TeamsMode())
-			for _, item := range items[:count] {
+			for _, item := range destinations() {
 				if item.tab == s.router.Tab {
 					continue
 				}
 				tab := item.tab
 				nearby = append(nearby, paletteAction{icon: item.icon, label: item.label, kind: i18n.T("Page"),
-					crumb: look.Crumb(i18n.T("Rashin"), item.label), run: func() { s.openDestination(tab) }})
+					crumb: item.crumb(), run: func() { s.openDestination(tab) }})
 				if len(nearby) == 4 {
 					break
 				}
@@ -215,9 +214,9 @@ func (s *uiShell) commands(e *env.Env) []paletteAction {
 	action := func(icon *widget.Icon, label, kind string, run func()) paletteAction {
 		return paletteAction{icon: icon, label: label, kind: kind, group: i18n.T("Commands"), crumb: look.Crumb(i18n.T("Commands"), label), run: run}
 	}
-	// in Teams mode Ctrl N starts what the Teams page makes, never an ask
+	// Ctrl N starts what the current list makes, so it names an ask only beside the questions
 	newAsk := "Ctrl N"
-	if s.router.TeamsMode() {
+	if s.listTab != protocol.TabAsk {
 		newAsk = command
 	}
 	rashin := []paletteAction{
@@ -247,8 +246,8 @@ func (s *uiShell) commands(e *env.Env) []paletteAction {
 			s.settings.AskTurnOff()
 		}),
 	}
-	// the first four are what an empty search offers, so the mode shown leads
-	if s.router.TeamsMode() {
+	// the first four are what an empty search offers, so the commands of where the reader is lead
+	if teamsTab(s.listTab) {
 		return slices.Concat(s.teamsCommands(e), rashin, shared)
 	}
 	return slices.Concat(rashin, s.teamsCommands(e), shared)
@@ -290,7 +289,7 @@ func (s *uiShell) placeAction(e *env.Env, place Place) (paletteAction, bool) {
 		return paletteAction{}, false
 	}
 	if standaloneTab(place.Tab) {
-		section, _ := look.PlaceFor(place.Tab)
+		title := look.Title(place.Tab)
 		icon := look.Icon.Settings
 		switch place.Tab {
 		case protocol.TabMemory:
@@ -298,17 +297,16 @@ func (s *uiShell) placeAction(e *env.Env, place Place) (paletteAction, bool) {
 		case protocol.TabLearning:
 			icon = look.Icon.Skills
 		}
-		return paletteAction{icon: icon, label: section.Title(), kind: i18n.T("Page"),
-			group: section.Title(), crumb: look.Crumb(i18n.T("Rashin"), section.Title()), run: func() { s.router.Push(place) }}, true
+		return paletteAction{icon: icon, label: title, kind: i18n.T("Page"),
+			group: title, crumb: look.Crumb(i18n.T("Rashin"), title), run: func() { s.router.Push(place) }}, true
 	}
 	if teamsTab(place.Tab) {
 		return s.teamsPlaceAction(snapshot, place)
 	}
-	items, count := destinations(false)
-	for _, item := range items[:count] {
+	for _, item := range destinations() {
 		if item.tab == place.Tab {
 			return paletteAction{icon: item.icon, label: item.label, group: item.label,
-				crumb: look.Crumb(i18n.T("Rashin"), item.label), run: func() { s.openDestination(place.Tab) }}, true
+				crumb: item.crumb(), run: func() { s.openDestination(place.Tab) }}, true
 		}
 	}
 	return paletteAction{}, false
@@ -330,17 +328,10 @@ func (s *uiShell) sessionAction(info protocol.SessionInfo) paletteAction {
 func (s *uiShell) places(e *env.Env) []paletteAction {
 	snapshot := e.Snapshot()
 	actions := make([]paletteAction, 0, len(snapshot.Order)+len(snapshot.Projects)*4+14)
-	for _, mode := range []bool{false, true} {
-		category := i18n.T("Rashin")
-		if mode {
-			category = i18n.T("Teams")
-		}
-		items, count := destinations(mode)
-		for _, item := range items[:count] {
-			tab := item.tab
-			actions = append(actions, paletteAction{icon: item.icon, label: item.label, kind: i18n.T("Page"),
-				group: item.label, crumb: look.Crumb(category, item.label), run: func() { s.openDestination(tab) }})
-		}
+	for _, item := range destinations() {
+		tab := item.tab
+		actions = append(actions, paletteAction{icon: item.icon, label: item.label, kind: i18n.T("Page"),
+			group: item.label, crumb: item.crumb(), run: func() { s.openDestination(tab) }})
 	}
 	for _, tab := range standaloneTabs {
 		if action, ok := s.placeAction(e, Place{Tab: tab}); ok {

@@ -47,7 +47,7 @@ func (p *Page) layoutAPI(gtx layout.Context, e *env.Env) layout.Dimensions {
 	a.update(gtx, e, settings)
 	rows := []look.Setting{{
 		Title:   i18n.T("Serve the local API"),
-		Detail:  i18n.T("Rashin keeps running in the background while this is on, so the address always answers."),
+		Detail:  i18n.T("Rashin keeps running in the background so the address always answers"),
 		Changed: p.changed.apiEnabled,
 		Reset:   func() { set(e, "api", map[string]any{"enabled": p.defaults.API.Enabled}) },
 		Control: func(gtx layout.Context) layout.Dimensions {
@@ -70,7 +70,7 @@ func (p *Page) layoutAPI(gtx layout.Context, e *env.Env) layout.Dimensions {
 	if settings.Enabled {
 		rows = append(rows, a.rows(e, settings, info, p.defaults.API.Port, p.changed.port)...)
 	}
-	return group(th, i18n.T("Access"), i18n.T("Other programs on this machine can use your providers through Rashin: one address and one key, in the shape of OpenAI's API."), rows, nil)(gtx)
+	return group(th, i18n.T("Access"), i18n.T("Other programs here can use your providers through one OpenAI-shaped address and key."), rows, nil)(gtx)
 }
 
 func apiState(info protocol.APIInfo) (string, palette.Tone) {
@@ -87,7 +87,7 @@ func (a *apiPanel) rows(e *env.Env, settings protocol.APISettings, info protocol
 	th := e.Theme
 	address := apiAddress(settings.Port)
 	// where it is not answering, the reason stands where the address is read
-	detail := i18n.T("Give a program this as its base URL.")
+	detail := i18n.T("Give a program this as its base URL")
 	if info.Error != "" {
 		detail = info.Error
 	}
@@ -113,7 +113,7 @@ func (a *apiPanel) rows(e *env.Env, settings protocol.APISettings, info protocol
 		},
 		{
 			Title:  i18n.T("Key"),
-			Detail: i18n.T("A program sends it with every request. Whoever has it can use your providers from this machine."),
+			Detail: i18n.T("Whoever has it can use your providers from this machine"),
 			Below:  true,
 			Control: func(gtx layout.Context) layout.Dimensions {
 				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
@@ -129,7 +129,7 @@ func (a *apiPanel) rows(e *env.Env, settings protocol.APISettings, info protocol
 		},
 		{
 			Title:  i18n.T("Model name"),
-			Detail: i18n.T("auto lets Rashin pick a model that is up. The other two lean towards speed or depth, and a full name from the Ask list gets that model alone."),
+			Detail: i18n.T("auto picks a model that is up, the others lean to speed or depth; a full name gets that model"),
 			Control: func(gtx layout.Context) layout.Dimensions {
 				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 					layout.Rigid(look.TokenChip(th, protocol.RouteAuto)),
@@ -142,7 +142,7 @@ func (a *apiPanel) rows(e *env.Env, settings protocol.APISettings, info protocol
 		},
 		{
 			Title:   i18n.T("Port"),
-			Detail:  i18n.T("Change it when another program already uses this one. Enter applies it."),
+			Detail:  i18n.T("Change it when another program uses this one; Enter applies it"),
 			Changed: changedPort,
 			Reset:   func() { set(e, "api", map[string]any{"port": stockPort}) },
 			Control: func(gtx layout.Context) layout.Dimensions {
@@ -154,7 +154,7 @@ func (a *apiPanel) rows(e *env.Env, settings protocol.APISettings, info protocol
 		},
 		{
 			Title:  i18n.T("Set up a terminal"),
-			Detail: i18n.T("Copies two export lines, OPENAI_BASE_URL and OPENAI_API_KEY, that most tools read."),
+			Detail: i18n.T("Copies OPENAI_BASE_URL and OPENAI_API_KEY export lines that most tools read"),
 			Control: func(gtx layout.Context) layout.Dimensions {
 				return a.exports.Layout(gtx, th.Theme)
 			},

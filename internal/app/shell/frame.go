@@ -2,6 +2,7 @@ package shell
 
 import (
 	"image"
+	"time"
 
 	"gioui.org/io/key"
 	"gioui.org/layout"
@@ -47,7 +48,7 @@ func (s *uiShell) layoutFrame(gtx layout.Context, e *env.Env) {
 	fold, sidebar := float32(1), 0
 	switch s.class {
 	case look.Expanded:
-		fold = look.Transition(gtx, &s.fold, s.preferences.SidebarFolded, th.Motion.Unfold, th.Motion.Unfold)
+		fold = frameMotion(gtx, &s.fold, s.preferences.SidebarFolded, th.Motion.Move)
 		sidebar = gtx.Dp(look.SidebarExpanded) + int(float32(gtx.Dp(look.SidebarRail)-gtx.Dp(look.SidebarExpanded))*fold+.5)
 		s.sheet.open = false
 	case look.Medium:
@@ -55,7 +56,7 @@ func (s *uiShell) layoutFrame(gtx layout.Context, e *env.Env) {
 	}
 
 	wantPanel, docks := s.panelState(e, page)
-	panel := look.Transition(gtx, &s.panel, wantPanel && docks, th.Motion.Unfold, th.Motion.Unfold)
+	panel := frameMotion(gtx, &s.panel, wantPanel && docks, th.Motion.Move)
 	panelWidth := int(float32(gtx.Dp(look.Panel)+gap)*panel + .5)
 
 	rects := frameRects{sidebar: image.Rect(margin, top, margin+sidebar, bottom)}
@@ -73,7 +74,7 @@ func (s *uiShell) layoutFrame(gtx layout.Context, e *env.Env) {
 			return s.sidebar.Layout(gtx, s, e, listPage, fold)
 		})
 	} else {
-		s.sidebar.updatePeek(gtx, s, e, "", "")
+		s.sidebar.updatePeek(gtx, s, e, "", "", "")
 	}
 	layoutPane(gtx, th, rects.content, kit.PanePage, func(gtx layout.Context) layout.Dimensions {
 		return s.layoutContent(gtx, e, page, place)
@@ -87,7 +88,7 @@ func (s *uiShell) layoutFrame(gtx layout.Context, e *env.Env) {
 	if s.class != look.Expanded {
 		s.layoutSidebarSheet(gtx, e, listPage, image.Rect(margin, top, size.X-margin, bottom))
 	} else {
-		s.sheetBar.updatePeek(gtx, s, e, "", "")
+		s.sheetBar.updatePeek(gtx, s, e, "", "", "")
 	}
 	if s.class == look.Compact {
 		bar := image.Rect(margin, bottom+gap, size.X-margin, size.Y-margin)
@@ -98,9 +99,20 @@ func (s *uiShell) layoutFrame(gtx layout.Context, e *env.Env) {
 	look.Place(gtx, image.Rect(0, 0, size.X, top), func(gtx layout.Context) layout.Dimensions {
 		return s.topBar.Layout(gtx, s, e, barState{
 			class: s.class, ready: true, content: rects.content.Min.X,
-			folded: s.class == look.Expanded && s.preferences.SidebarFolded, teams: s.router.TeamsMode(),
+			folded: s.class == look.Expanded && s.preferences.SidebarFolded,
 		})
 	})
+}
+
+// the frame's own motion: its planes travel on OutCubic, as the Hub's do
+func frameMotion(gtx layout.Context, tween *anim.Tween, on bool, duration time.Duration) float32 {
+	tween.Ease, tween.Duration = anim.EaseOutCubic, duration
+	target := float32(0)
+	if on {
+		target = 1
+	}
+	tween.Set(gtx, target)
+	return tween.Value(gtx)
 }
 
 func (s *uiShell) layoutDialogs(gtx layout.Context, e *env.Env) {
@@ -134,38 +146,10 @@ func layoutPane(gtx layout.Context, th *look.Theme, rectangle image.Rectangle, k
 	})
 }
 
-type sheetPage interface {
-	Sheet(*env.Env) look.SheetPage
-}
-
 func (s *uiShell) layoutContent(gtx layout.Context, e *env.Env, page env.Page, place Place) layout.Dimensions {
-	head := look.PageFor(place.Tab)
-	if sheet, ok := page.(sheetPage); ok {
-		head = sheet.Sheet(e)
-	} else if place.Tab == protocol.TabProjects && place.Project != "" {
-		view, name, gloss := look.ProjectView(normalizeProjectView(place.ProjectView))
-		head = look.PartPage(place.Tab, view, name, gloss)
-		for _, project := range e.Snapshot().Projects {
-			if project.ID == place.Project {
-				head.Where = look.Where(head.Where, project.Name)
-				break
-			}
-		}
-	}
-	progress := float32(-1)
-	if reader, ok := page.(interface{ SheetProgress() float32 }); ok {
-		progress = reader.SheetProgress()
-	}
-	dimensions := layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return s.masthead.Masthead(gtx, e.Theme, head, progress)
-		}),
-		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-			return s.rise.Layout(gtx, e.Theme, place.arrival(), 14, func(gtx layout.Context) layout.Dimensions {
-				return page.Content(gtx, e)
-			})
-		}),
-	)
+	dimensions := s.rise.Layout(gtx, e.Theme, place.arrival(), 14, func(gtx layout.Context) layout.Dimensions {
+		return page.Content(gtx, e)
+	})
 	s.placards.Layout(gtx, e.Theme)
 	s.runPlacardAction(gtx)
 	return dimensions
@@ -211,9 +195,9 @@ func (sheet *sideSheet) layoutScrim(gtx layout.Context, th *look.Theme, region i
 
 func (s *uiShell) layoutSidebarSheet(gtx layout.Context, e *env.Env, listPage env.Page, region image.Rectangle) {
 	th := e.Theme
-	progress := look.Transition(gtx, &s.sheet.motion, s.sheet.open, th.Motion.DialogIn, th.Motion.DialogOut)
+	progress := frameMotion(gtx, &s.sheet.motion, s.sheet.open, th.Motion.Move)
 	if progress <= 0 {
-		s.sheetBar.updatePeek(gtx, s, e, "", "")
+		s.sheetBar.updatePeek(gtx, s, e, "", "", "")
 		return
 	}
 	if s.sheet.layoutScrim(gtx, th, region, progress) {
@@ -227,7 +211,6 @@ func (s *uiShell) layoutSidebarSheet(gtx layout.Context, e *env.Env, listPage en
 		if !s.sheet.open {
 			gtx = gtx.Disabled()
 		}
-		s.sheetBar.bare = s.class == look.Compact
 		return s.sheetBar.Layout(gtx, s, e, listPage, 0)
 	})
 	opacity.Pop()
@@ -287,15 +270,21 @@ func (s *uiShell) layoutNotReady(gtx layout.Context, e *env.Env) {
 }
 
 type bottomBar struct {
-	tiles [5]navRow
+	tiles [len(bottomTabs)]navRow
 	slab  look.Selection
 }
+
+// the destinations the compact window keeps at hand, by their place in navTabs
+var bottomTabs = [...]int{0, 1, 2, 4, 5}
 
 func (bar *bottomBar) Layout(gtx layout.Context, s *uiShell, e *env.Env) layout.Dimensions {
 	th := e.Theme
 	size := gtx.Constraints.Max
-	items, count := destinations(s.router.TeamsMode())
-	tabs := items[:min(count, 5)]
+	items := destinations()
+	var tabs [len(bottomTabs)]destination
+	for index, at := range bottomTabs {
+		tabs[index] = items[at]
+	}
 	active := s.workspacePlace().Tab
 	inset, gap := gtx.Dp(4), gtx.Dp(4)
 	width := (size.X - 2*inset - (len(tabs)-1)*gap) / len(tabs)

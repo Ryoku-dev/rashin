@@ -65,7 +65,7 @@ func (p *Page) mcpBlocks(gtx layout.Context, e *env.Env, blocks []layout.Widget)
 	if m.rows == nil {
 		m.rows = make(map[string]*mcpActions)
 	}
-	rows := []look.Setting{{Title: i18n.T("Connect a tool server"), Detail: i18n.T("Ready servers join new agent sessions. Header values and sign-in tokens stay in the vault."), Control: func(gtx layout.Context) layout.Dimensions {
+	rows := []look.Setting{{Title: i18n.T("Connect a tool server"), Detail: i18n.T("Ready servers join new agent sessions; their secrets stay in the vault"), Control: func(gtx layout.Context) layout.Dimensions {
 		if m.add.Clicked(gtx) {
 			m.edit(protocol.MCPServerInfo{Type: "stdio", Enabled: true})
 		}

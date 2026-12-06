@@ -1,6 +1,7 @@
 package shell
 
 import (
+	"gioui.org/io/key"
 	"gioui.org/io/semantic"
 	"image"
 	"strings"
@@ -14,18 +15,18 @@ func TestLearningSectionsShowSavedWorkAndOffExplanation(t *testing.T) {
 	stage.open("learning")
 	stage.await("learned skills", func() bool { _, ok := stage.named("release-notes-from-git-log"); return ok })
 	stage.reveal("Project decisions")
-	stage.await("decisions from the project", func() bool { _, ok := stage.named("- A branch switch or an update never loses local work"); return ok })
+	stage.await("decisions from the project", func() bool { _, ok := stage.named("A branch switch or an update never loses local work"); return ok })
 	stage.reveal("Rules")
 	stage.await("the rules it kept", func() bool { _, ok := stage.named("no-em-dash"); return ok })
 	stage.reveal("Tool reports")
 	stage.await("reports kept while collection is off", func() bool {
-		_, notice := stage.named("This feature is off")
+		_, off := stage.named("Turn on in Features")
 		_, report := stage.named("edit #4")
-		return notice && report
+		return off && report
 	})
-	stage.click("Open Features")
+	stage.click("Turn on in Features")
 	if stage.shell.router.Tab != protocol.TabSettings {
-		t.Fatal("Open Features did not open Settings")
+		t.Fatal("Turn on in Features did not open Settings")
 	}
 }
 
@@ -33,10 +34,12 @@ func TestLearningCanOpenAndDeleteManagedSkills(t *testing.T) {
 	stage := newStage(t, image.Pt(1440, 900), Options{Route: protocol.TabLearning})
 	stage.open("learning/skills")
 	stage.await("managed skills", func() bool { _, ok := stage.named("release-notes-from-git-log"); return ok })
-	stage.click("Open skill")
+	// a press on the row opens it, its menu deletes it
+	stage.click("release-notes-from-git-log")
 	stage.await("skill contents", func() bool {
 		return containsLearningText(stage.names(), "Write release notes from the Git log")
 	})
+	stage.click("More for release-notes-from-git-log")
 	stage.click("Delete skill")
 	stage.await("managed skill removal", func() bool { _, ok := stage.named("release-notes-from-git-log"); return !ok })
 }
@@ -44,8 +47,9 @@ func TestLearningCanOpenAndDeleteManagedSkills(t *testing.T) {
 func TestLearningCanRemoveOneDecisionWithoutLosingItsBank(t *testing.T) {
 	stage := newStage(t, image.Pt(1440, 900), Options{Route: protocol.TabLearning})
 	stage.open("learning/decisions")
-	const decision = "- Everything works on systemd and runit, and on Hyprland and niri"
+	const decision = "Everything works on systemd and runit, and on Hyprland and niri"
 	stage.await("stored decision", func() bool { _, ok := stage.named(decision); return ok })
+	stage.click("More for " + decision)
 	stage.click("Remove decision")
 	stage.await("removed decision", func() bool { _, ok := stage.named(decision); return !ok })
 	if _, ok := stage.named("hyperion"); !ok {
@@ -76,7 +80,9 @@ func TestLearningClearsOnePrivateToolReport(t *testing.T) {
 	stage := newStage(t, image.Pt(1440, 900), Options{Route: protocol.TabLearning})
 	stage.open("learning/reports")
 	stage.await("private report", func() bool { _, ok := stage.named("edit #4"); return ok })
-	stage.click("Clear report")
+	// the keyboard reaches the same act: a pressed row takes Delete
+	stage.click("edit #4")
+	stage.press(key.NameDeleteForward, 0)
 	stage.await("removed private report", func() bool { _, ok := stage.named("edit #4"); return !ok })
 	if _, ok := stage.named("grep #3"); !ok {
 		t.Fatal("clearing one report cleared another")

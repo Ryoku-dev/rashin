@@ -15,7 +15,8 @@ import (
 
 type reportsSection struct {
 	reports  protocol.LearningGrievancesResult
-	clear    map[int64]*kit.Plaque
+	rows     map[int64]*itemRow
+	opened   int64
 	clearAll kit.Plaque
 	pending  uint64
 	err      string
@@ -37,56 +38,95 @@ func (s *reportsSection) load(e *env.Env) {
 	})
 }
 
+// Clear all stands on the head while there is anything to clear
+func (s *reportsSection) acts(gtx layout.Context, e *env.Env) []layout.Widget {
+	if s.reports.Total == 0 {
+		return nil
+	}
+	if s.clearAll.Clicked(gtx) {
+		s.remove(e, nil)
+	}
+	s.clearAll.Kind, s.clearAll.Small, s.clearAll.Label = kit.PlaqueQuiet, true, i18n.T("Clear all")
+	return []layout.Widget{func(gtx layout.Context) layout.Dimensions { return s.clearAll.Layout(gtx, e.Theme.Theme) }}
+}
+
 func (s *reportsSection) layout(gtx layout.Context, e *env.Env) layout.Dimensions {
 	th := e.Theme
-	if s.clear == nil {
-		s.clear = make(map[int64]*kit.Plaque)
+	if s.rows == nil {
+		s.rows = make(map[int64]*itemRow)
 	}
-	rows := []look.Setting{}
+	var rows []layout.Widget
 	if s.err != "" {
-		rows = append(rows, look.Setting{Title: i18n.T("Could not read tool reports"), Detail: s.err})
-	}
-	if s.reports.Total > 0 {
-		rows = append(rows, look.Setting{Title: i18n.Tf("%d tool reports", s.reports.Total), Detail: i18n.T("These reports stay on this computer. Nothing is uploaded."), Control: func(gtx layout.Context) layout.Dimensions {
-			if s.clearAll.Clicked(gtx) {
-				s.remove(e, nil)
-			}
-			s.clearAll.Kind, s.clearAll.Small, s.clearAll.Label = kit.PlaqueDangerLine, true, i18n.T("Clear all reports")
-			return s.clearAll.Layout(gtx, th.Theme)
-		}})
+		rows = append(rows, look.Paragraph(th, th.T.Detail, th.R.Jasper, i18n.Tf("Could not read tool reports: %s", s.err)))
 	}
 	for _, report := range s.reports.Grievances {
 		report := report
-		button := s.clear[report.ID]
-		if button == nil {
-			button = &kit.Plaque{}
-			s.clear[report.ID] = button
+		row := s.rows[report.ID]
+		if row == nil {
+			row = &itemRow{}
+			s.rows[report.ID] = row
 		}
-		detail := report.Report
-		if report.Source != "" {
-			detail += " · " + report.Source
+		show := i18n.T("Show report")
+		if s.opened == report.ID {
+			show = i18n.T("Hide report")
 		}
-		if report.Model != "" {
-			detail += " · " + report.Model
+		spec := rowSpec{
+			Title: report.Tool + " #" + strconv.FormatInt(report.ID, 10), Detail: report.Report,
+			Trail: look.Ago(gtx.Now, report.At), Open: s.opened == report.ID,
+			Menu: []kit.MenuItem{
+				{Icon: look.Icon.Show, Label: show, Shortcut: i18n.T("Enter")},
+				{Icon: look.Icon.Delete, Label: i18n.T("Clear report"), Shortcut: i18n.T("Delete"), Danger: true},
+			},
 		}
-		if report.Session != "" {
-			detail += " · " + report.Session
-		}
-		if !report.At.IsZero() {
-			detail += " · " + report.At.Local().Format("2 Jan 2006 15:04")
-		}
-		rows = append(rows, look.Setting{Title: report.Tool + " #" + strconv.FormatInt(report.ID, 10), Detail: detail, Below: true, Control: func(gtx layout.Context) layout.Dimensions {
-			if button.Clicked(gtx) {
+		rows = append(rows, func(gtx layout.Context) layout.Dimensions {
+			dimensions, event := row.layout(gtx, e, spec)
+			switch {
+			case event.activated || event.picked == 0:
+				if s.opened == report.ID {
+					s.opened = 0
+				} else {
+					s.opened = report.ID
+				}
+			case event.deleted || event.picked == 1:
 				s.remove(e, []int64{report.ID})
 			}
-			button.Kind, button.Small, button.Label = kit.PlaqueDangerLine, true, i18n.T("Clear report")
-			return button.Layout(gtx, th.Theme)
-		}})
+			if s.opened != report.ID {
+				return dimensions
+			}
+			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+				layout.Rigid(func(layout.Context) layout.Dimensions { return dimensions }),
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+					return layout.Inset{Top: th.Sp.S1, Bottom: th.Sp.S2}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+						return kit.SlabContent(gtx, th.Theme, func(gtx layout.Context) layout.Dimensions {
+							return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+								layout.Rigid(look.Paragraph(th, th.T.Detail, th.R.Fg2, report.Report)),
+								layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout),
+								layout.Rigid(func(gtx layout.Context) layout.Dimensions { return look.Facts(gtx, th, reportFacts(report)) }),
+							)
+						})
+					})
+				}),
+			)
+		})
 	}
-	if s.reports.Total == 0 && s.err == "" {
-		rows = append(rows, look.Setting{Title: i18n.T("No tool reports yet"), Detail: i18n.T("If a tool misbehaves, Rashin can keep a private report for you to review.")})
+	return rowList(gtx, th, i18n.T("If a tool misbehaves, Rashin keeps a private report here."), rows)
+}
+
+// where a report came from, each fact only when the report has it
+func reportFacts(report protocol.Grievance) []look.FactRow {
+	var rows []look.FactRow
+	add := func(label, value string) {
+		if value != "" {
+			rows = append(rows, look.FactRow{Label: label, Value: value})
+		}
 	}
-	return look.SettingsSlab(gtx, th, rows)
+	add(i18n.T("Source"), report.Source)
+	add(i18n.T("Model"), report.Model)
+	add(i18n.T("Session"), report.Session)
+	if !report.At.IsZero() {
+		add(i18n.T("When"), report.At.Local().Format("2 Jan 2006 15:04"))
+	}
+	return rows
 }
 
 func (s *reportsSection) remove(e *env.Env, ids []int64) {
@@ -94,6 +134,9 @@ func (s *reportsSection) remove(e *env.Env, ids []int64) {
 		if err != nil {
 			e.Report(err)
 			return
+		}
+		if len(ids) == 0 || (len(ids) == 1 && ids[0] == s.opened) {
+			s.opened = 0
 		}
 		s.load(e)
 		e.Notify(i18n.T("Tool reports cleared."))

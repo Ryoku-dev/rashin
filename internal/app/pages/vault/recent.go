@@ -63,8 +63,8 @@ func pulse(vault protocol.VaultInfo) string {
 	return b.String()
 }
 
-// one use: when, which credential, for which team and where, and what came of it
-func layoutEvent(gtx layout.Context, th *look.Theme, teams []protocol.Team, event protocol.VaultEvent, named bool) layout.Dimensions {
+// one use: when, for which team and where, and what came of it
+func layoutEvent(gtx layout.Context, th *look.Theme, teams []protocol.Team, event protocol.VaultEvent) layout.Dimensions {
 	word, tone := outcomeWord(event.Outcome)
 	where := ""
 	switch team := teamsui.TeamName(teams, event.Team); {
@@ -75,11 +75,8 @@ func layoutEvent(gtx layout.Context, th *look.Theme, teams []protocol.Team, even
 	default:
 		where = event.Host
 	}
-	children := []layout.FlexChild{look.Cell(gtx.Dp(96), kit.Text(th.Theme, th.T.Caption, th.R.Fg3, look.Ago(gtx.Now, event.Time)))}
-	if named {
-		children = append(children, look.Cell(gtx.Dp(168), kit.Text(th.Theme, th.T.Mono, th.R.Fg, event.Name)))
-	}
-	children = append(children,
+	children := []layout.FlexChild{
+		look.Cell(gtx.Dp(96), kit.Text(th.Theme, th.T.Caption, th.R.Fg3, look.Ago(gtx.Now, event.Time))),
 		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
 			gtx.Constraints.Min.X = gtx.Constraints.Max.X
 			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
@@ -92,7 +89,7 @@ func layoutEvent(gtx layout.Context, th *look.Theme, teams []protocol.Team, even
 				}),
 			)
 		}),
-	)
+	}
 	if event.Unwatched {
 		children = append(children,
 			layout.Rigid(layout.Spacer{Width: th.Sp.S3}.Layout),

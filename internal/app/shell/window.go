@@ -99,7 +99,6 @@ type uiShell struct {
 	fold           anim.Tween
 	panel          anim.Tween
 	rise           look.Rise
-	masthead       look.Sheet
 	placards       look.Placards
 	// what each placard's action does, by the placard's id
 	placardActs map[int]func()
@@ -174,12 +173,9 @@ func newShell(r *runtime, options Options) *uiShell {
 	case route == protocol.TabSettings || route == protocol.TabLearning:
 		s.router.Replace(Place{Tab: route, SettingsSection: options.SettingsSection})
 	}
-	// the mode the window did not open in still goes back to where it stood
-	if s.router.lastRashin.Tab == "" {
-		s.router.lastRashin = restoredPlace(preferences.Last)
-	}
-	if s.router.lastTeams.Tab == "" {
-		s.router.lastTeams = restoredPlace(preferences.Teams)
+	// a window opened on a full page still reopens where it stood before
+	if s.router.last.Tab == "" {
+		s.router.last = restoredPlace(preferences.Last)
 	}
 	return s
 }
@@ -269,9 +265,7 @@ func (s *uiShell) persistedPreferences(preferences state.AppPreferences) state.A
 	preferences.SidePanelOpen = s.preferences.SidePanelOpen
 	preferences.MuteNotices = s.preferences.MuteNotices
 	preferences.HiddenSteps = s.preferences.HiddenSteps
-	preferences.Last = lastPlace(s.router.lastRashin)
-	preferences.Teams = lastPlace(s.router.lastTeams)
-	preferences.InTeams = s.router.TeamsMode()
+	preferences.Last = lastPlace(s.router.last)
 	return preferences
 }
 
@@ -374,7 +368,7 @@ func (s *uiShell) applyPlace(place Place) {
 	s.sheet.open = false
 	if place.Tab == protocol.TabSettings {
 		section := place.SettingsSection
-		if section == "" && s.router.TeamsMode() {
+		if section == "" && teamsTab(s.listTab) {
 			section = "teams"
 		}
 		s.settings.OpenSection(section)
@@ -555,10 +549,7 @@ func (s *uiShell) Frame(gtx layout.Context) layout.Dimensions {
 	e := s.environment()
 	env.Models(e)
 	s.router.NeedsYou = s.agent.NeedsYou(e)
-	s.router.Inbox = 0
-	if s.router.TeamsMode() {
-		s.router.Inbox = s.inbox.Count(e)
-	}
+	s.router.Inbox = s.inbox.Count(e)
 	// the project list can arrive after projects was opened without one
 	if current := s.router.Current(); current.Tab == protocol.TabProjects && current.Project == "" {
 		if _, _, _, ok := s.projects.Home(e); ok {
@@ -580,8 +571,8 @@ func (s *uiShell) Frame(gtx layout.Context) layout.Dimensions {
 		s.layoutFrame(workspace, e)
 		s.layoutDialogs(gtx, e)
 	} else {
-		s.sidebar.updatePeek(gtx, s, e, "", "")
-		s.sheetBar.updatePeek(gtx, s, e, "", "")
+		s.sidebar.updatePeek(gtx, s, e, "", "", "")
+		s.sheetBar.updatePeek(gtx, s, e, "", "", "")
 		s.layoutNotReady(gtx, e)
 	}
 	s.overlay.Layout(gtx, e.Theme)

@@ -98,7 +98,106 @@ func (state *viewState) memoryVisual(key string) *memoryVisual {
 	return visual
 }
 
+// memoryRuns finds the memory lines that stand one after another and marks
+// the first of each run of two or more with its length
+func memoryRuns(model *modelState) map[int]int {
+	runs := map[int]int{}
+	anchor := -1
+	for index := range model.rows {
+		if model.rows[index].kind != rowMemory {
+			anchor = -1
+			continue
+		}
+		if anchor < 0 {
+			anchor = index
+		}
+		runs[anchor]++
+	}
+	for anchor, count := range runs {
+		if count < 2 {
+			delete(runs, anchor)
+		}
+	}
+	return runs
+}
+
+func (state *viewState) memoryRunKey(row *transcriptRow) string {
+	return "memories:" + state.session + ":" + row.key
+}
+
+// a run of memory lines folds behind one: what memory did in this turn, counted, opening to each line
 func (state *viewState) layoutMemory(gtx layout.Context, th *look.Theme, block blockContext) layout.Dimensions {
+	count, anchor := state.memoryRuns[block.index]
+	if !anchor {
+		return state.layoutMemoryLine(gtx, th, block)
+	}
+	visual := state.workVisual(state.memoryRunKey(block.row))
+	rows := block.model.rows[block.index : block.index+count]
+	line := workLine{icon: look.Icon.Memory, label: i18n.T("Memory"), prose: state.memoryRunWords(rows), expandable: true}
+	head := func(gtx layout.Context) layout.Dimensions {
+		return look.Named(gtx, i18n.Tf("What memory did: %s", line.prose), func(gtx layout.Context) layout.Dimensions {
+			return state.layoutLine(gtx, th, visual, line)
+		})
+	}
+	if !visual.open {
+		return head(gtx)
+	}
+	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+		layout.Rigid(head),
+		layout.Rigid(layout.Spacer{Height: 2}.Layout),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return state.layoutMemoryLine(gtx, th, block) }),
+	)
+}
+
+// "used 3, looked at 2 conversations, remembered 1, left 1 out"
+func (state *viewState) memoryRunWords(rows []transcriptRow) string {
+	var parts []string
+	left := 0
+	for _, row := range rows {
+		data := row.memory
+		if data == nil {
+			continue
+		}
+		switch data.Kind {
+		case protocol.MemoryUsed:
+			switch {
+			case len(data.Used) > 0:
+				parts = append(parts, i18n.Tf("used %d", len(data.Used)))
+			case data.Card:
+				parts = append(parts, i18n.T("used the card about you"))
+			}
+		case protocol.MemoryLooked:
+			if len(data.Sessions) == 1 {
+				parts = append(parts, i18n.T("looked at 1 conversation"))
+			} else if len(data.Sessions) > 1 {
+				parts = append(parts, i18n.Tf("looked at %d conversations", len(data.Sessions)))
+			}
+		case protocol.MemoryUpdated:
+			if data.Change == nil {
+				continue
+			}
+			change := *data.Change
+			if latest, ok := state.changes[change.ID]; ok {
+				change = latest
+			}
+			if change.Undone {
+				parts = append(parts, i18n.T("undone"))
+			} else if words := changeWords(change); words != "" {
+				parts = append(parts, words)
+			}
+		case protocol.MemoryRefused:
+			left++
+		case protocol.MemoryNarrowed:
+			parts = append(parts, i18n.T("won't learn from this"))
+		}
+	}
+	if left > 0 {
+		parts = append(parts, i18n.Tf("left %d out", left))
+	}
+	return strings.Join(parts, ", ")
+}
+
+func (state *viewState) layoutMemoryLine(gtx layout.Context, th *look.Theme, block blockContext) layout.Dimensions {
 	// one view shows every conversation of a page, so a line is known by its conversation and its place in it
 	key := "memory:" + block.info.ID + ":" + block.row.key
 	visual, memory := state.workVisual(key), state.memoryVisual(key)

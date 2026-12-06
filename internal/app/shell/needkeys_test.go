@@ -75,12 +75,12 @@ func TestAFocusedNoteKeepsTheLetters(t *testing.T) {
 
 // on the Inbox the keys go to the card that holds them, so a letter alone answers nothing
 func TestTheInboxAnswersOnlyTheFocusedCard(t *testing.T) {
-	// tall enough that the choice card stands in the board without scrolling
-	stage := newStage(t, image.Pt(1440, 4400))
+	stage := newStage(t, image.Pt(1440, 1000))
 	stage.open("inbox")
+	stage.click(choiceQuestion)
 	var title image.Rectangle
 	for _, node := range stage.nodes() {
-		// the sidebar names the task's question too; the card is the one in the board
+		// the list names the question too; the card is the one in the detail beside it
 		if nodeName(node) == choiceQuestion && node.Desc.Bounds.Min.X > title.Min.X {
 			title = node.Desc.Bounds
 		}

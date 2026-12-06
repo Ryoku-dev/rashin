@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"gioui.org/layout"
+	"gioui.org/unit"
 
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
@@ -26,13 +27,6 @@ func (t *tasksState) layoutDetail(
 	th := e.Theme
 	sections := []layout.Widget{
 		func(gtx layout.Context) layout.Dimensions { return t.layoutIdentity(gtx, e, page, task) },
-		func(gtx layout.Context) layout.Dimensions {
-			return look.SpecStrip(gtx, th, []look.Spec{
-				{Label: i18n.T("Sessions"), Value: kit.Pad2(len(task.Sessions))},
-				{Label: i18n.T("Depends on"), Value: kit.Pad2(len(task.Deps))},
-				{Label: i18n.T("Questions"), Value: kit.Pad2(len(task.Gates))},
-			})
-		},
 	}
 	for index := range task.Gates {
 		if gate := task.Gates[index]; gate.Resolution == "" {
@@ -43,15 +37,14 @@ func (t *tasksState) layoutDetail(
 		return look.Facts(gtx, th, taskFactRows(e, task, tasks))
 	})
 	if len(task.Sessions) > 0 {
-		sections = append(sections, func(gtx layout.Context) layout.Dimensions { return t.layoutSessions(gtx, e, task) })
+		sections = append(sections, func(gtx layout.Context) layout.Dimensions {
+			return layoutSessionRows(gtx, e, task.Sessions, t.sessions)
+		})
 	}
-	sections = append(sections, func(gtx layout.Context) layout.Dimensions {
-		return page.sheet.Colophon(gtx, th, page.sheetPage(e))
-	})
 	return t.detail.Layout(gtx, th, len(sections), func(gtx layout.Context, index int) layout.Dimensions {
-		top, bottom := th.Sp.S4, th.Sp.S1
+		top, bottom := detailGap(th, index), unit.Dp(0)
 		if index == len(sections)-1 {
-			top, bottom = th.Sp.S5, th.Sp.S3
+			bottom = th.Sp.S5
 		}
 		return detailColumn(gtx, th, top, bottom, sections[index])
 	})
@@ -65,10 +58,11 @@ func (t *tasksState) layoutIdentity(gtx layout.Context, e *env.Env, page *pageSt
 		layout.Rigid(layout.Spacer{Height: th.Sp.S1}.Layout),
 		layout.Rigid(kit.Claim(th.Theme, tone, word)),
 	}
-	if goal := strings.TrimSpace(task.Goal); goal != "" {
+	// a goal that only repeats the title says nothing more
+	if goal := strings.TrimSpace(task.Goal); goal != "" && goal != task.Title {
 		children = append(children,
 			layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout),
-			layout.Rigid(look.Paragraph(th, th.T.Proof, th.R.Fg2, goal)),
+			layout.Rigid(look.Paragraph(th, th.T.Body, th.R.Fg2, goal)),
 		)
 	}
 	children = append(children,
@@ -85,8 +79,8 @@ func (t *tasksState) layoutActs(gtx layout.Context, e *env.Env, page *pageState,
 	if started {
 		t.start.Icon, t.start.Label = look.Icon.Agents, i18n.T("Open session")
 	}
-	t.done.Kind, t.done.Icon, t.done.Label = kit.PlaqueTonal, look.Icon.Check, i18n.T("Mark done")
-	t.worktree.Kind, t.worktree.Icon, t.worktree.Label = kit.PlaqueTonal, look.Icon.Branch, i18n.T("Open worktree")
+	t.done.Kind, t.done.Icon, t.done.Label = kit.PlaqueQuiet, look.Icon.Check, i18n.T("Mark done")
+	t.worktree.Kind, t.worktree.Icon, t.worktree.Label = kit.PlaqueQuiet, look.Icon.Branch, i18n.T("Open worktree")
 	t.more.Kind, t.more.Icon, t.more.Description = kit.PlaqueQuiet, look.Icon.More, i18n.T("Move, ask or delete")
 	if t.start.Clicked(gtx) {
 		t.act(e, page, task)
@@ -154,11 +148,9 @@ func (t *tasksState) openMenu(gtx layout.Context, e *env.Env, page *pageState, t
 // none of the options is gold, none is the consequential one before the reader has chosen
 func (t *tasksState) layoutGate(gtx layout.Context, e *env.Env, page *pageState, task protocol.TaskInfo, gate protocol.Gate) layout.Dimensions {
 	th := e.Theme
-	return kit.SlabContent(gtx, th.Theme, func(gtx layout.Context) layout.Dimensions {
+	return kit.TonedSlabContent(gtx, th.Theme, palette.Attention, func(gtx layout.Context) layout.Dimensions {
 		gtx.Constraints.Min.X = gtx.Constraints.Max.X
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-			layout.Rigid(kit.Claim(th.Theme, palette.Attention, i18n.T("Needs you"))),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout),
 			layout.Rigid(look.Paragraph(th, th.T.Title, th.R.Fg, gate.Question)),
 			layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout),
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
@@ -225,36 +217,4 @@ func taskFactRows(e *env.Env, task protocol.TaskInfo, tasks []protocol.TaskInfo)
 		}
 	}
 	return rows
-}
-
-func (t *tasksState) layoutSessions(gtx layout.Context, e *env.Env, task protocol.TaskInfo) layout.Dimensions {
-	th := e.Theme
-	snapshot := e.Snapshot()
-	children := []layout.FlexChild{layout.Rigid(sectionTitle(th, i18n.T("Sessions"), 1, 1))}
-	for _, id := range task.Sessions {
-		info, ok := snapshot.Sessions[id]
-		if !ok {
-			continue
-		}
-		tablet := t.sessions[id]
-		if tablet == nil {
-			tablet = new(resourceRow)
-			t.sessions[id] = tablet
-		}
-		if tablet.Clicked(gtx) {
-			e.Navigate(protocol.TabAgent, id)
-		}
-		facts := info.Activity
-		if facts == "" {
-			facts = info.Preview
-		}
-		claim, tone := sessionClaim(info)
-		content := resourceContent{Title: info.Title, Facts: facts, Claim: claim, Tone: tone, Mark: look.Icon.Agents}
-		children = append(children, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return layout.Inset{Bottom: th.Sp.S1}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				return tablet.Layout(gtx, th, content, false)
-			})
-		}))
-	}
-	return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
 }

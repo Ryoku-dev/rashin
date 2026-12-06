@@ -3,11 +3,13 @@ package shell
 import (
 	"image"
 
+	"gioui.org/io/semantic"
 	"gioui.org/io/system"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/op/clip"
 
+	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/anim"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"ryoku-i18n"
 
@@ -20,8 +22,8 @@ type topBar struct {
 	move                  kit.Click
 	toggle, back, forward kit.IconPlaque
 	search, settings      kit.IconPlaque
-	mode                  kit.Segmented
 	maximize, close       kit.IconPlaque
+	example               exampleChip
 	searchAnchor          image.Rectangle
 	searchShown           bool
 	searchFocused         bool
@@ -34,8 +36,6 @@ type barState struct {
 	// left edge of the content pane, where the frame controls start
 	content int
 	folded  bool
-	// Teams mode, the mode switch then stands on Teams
-	teams bool
 }
 
 func (bar *topBar) Layout(gtx layout.Context, s *uiShell, e *env.Env, state barState) layout.Dimensions {
@@ -72,20 +72,27 @@ func (bar *topBar) Layout(gtx layout.Context, s *uiShell, e *env.Env, state barS
 		place(controls, &bar.maximize, true)
 		place(controls+plaque+gtx.Dp(4), &bar.close, true)
 	}
-
-	leading, searchEnd := mark, mark
-	if state.ready {
+	// the compact window's sidebar is put away, so its foot's Settings stands in the bar
+	if state.ready && state.class == look.Compact {
 		set(&bar.settings, i18n.T("Settings"))
 		bar.settings.Icon = look.Icon.Settings
 		controls -= plaque + gtx.Dp(8)
 		place(controls, &bar.settings, true)
-		leading, searchEnd = bar.layoutControls(gtx, s, e, state, place, set, mark, controls)
+	}
+	if s.runtime.sample {
+		controls = bar.example.layout(gtx, s, e, controls-gtx.Dp(13))
+	}
+
+	leading, searchEnd := mark, mark
+	if state.ready {
+		leading, searchEnd = bar.layoutControls(gtx, s, e, state, place, set, controls)
 	}
 	bar.moveRegion(gtx, image.Rect(0, 0, leading, size.Y))
 	bar.moveRegion(gtx, image.Rect(searchEnd, 0, controls-gtx.Dp(8), size.Y))
 	return layout.Dimensions{Size: size}
 }
 
+// the seal, and Rashin's name beside it while the open sidebar is under them
 func (bar *topBar) layoutMark(gtx layout.Context, th *look.Theme, state barState) int {
 	size := gtx.Constraints.Max
 	glyph := gtx.Dp(24)
@@ -97,12 +104,12 @@ func (bar *topBar) layoutMark(gtx layout.Context, th *look.Theme, state barState
 	}
 	look.Place(gtx, image.Rect(x, (size.Y-glyph)/2, x+glyph, (size.Y+glyph)/2), look.RashinSeal(th, 24))
 	end := x + glyph
-	// once Rashin answers the mode switch names it, beside the mark or at the end of the bar
-	if !state.ready {
-		look.Place(gtx, image.Rect(end+gtx.Dp(8), 0, end+gtx.Dp(8)+gtx.Dp(200), size.Y), func(gtx layout.Context) layout.Dimensions {
-			return layout.W.Layout(gtx, kit.RawText(th.Theme, th.T.Title, th.R.Fg, i18n.T("Rashin")))
-		})
+	if state.ready && (state.class != look.Expanded || state.folded) {
+		return end
 	}
+	look.Place(gtx, image.Rect(end+gtx.Dp(13), 0, end+gtx.Dp(13)+gtx.Dp(160), size.Y), func(gtx layout.Context) layout.Dimensions {
+		return layout.W.Layout(gtx, kit.RawText(th.Theme, th.T.Title, th.R.Fg, i18n.T("Rashin")))
+	})
 	return end
 }
 
@@ -113,48 +120,31 @@ func (bar *topBar) layoutControls(
 	state barState,
 	place func(int, *kit.IconPlaque, bool),
 	set func(*kit.IconPlaque, string),
-	mark, controls int,
+	controls int,
 ) (int, int) {
 	size := gtx.Constraints.Max
 	plaque, step := gtx.Dp(32), gtx.Dp(36)
-	x := state.content
-	leading := x
 	if state.class == look.Compact {
 		// the list has no pane here, its toggle next to the mark raises it as a sheet
-		set(&bar.toggle, i18n.T("Open the list")+"  Ctrl B")
+		set(&bar.toggle, i18n.T("Open the sidebar")+"  Ctrl B")
 		bar.toggle.Icon = look.Icon.SidebarToggle
 		toggle := gtx.Dp(13) + gtx.Dp(24) + gtx.Dp(13)
 		place(toggle, &bar.toggle, true)
 		set(&bar.search, i18n.T("Search"))
 		bar.search.Icon = look.Icon.Search
-		x = controls - gtx.Dp(8) - plaque
 		if !bar.searchShown {
 			bar.searchFocused = false
+			x := controls - gtx.Dp(8) - plaque
 			place(x, &bar.search, true)
-			// beside search, and gone while the open field takes the bar
-			low := toggle + plaque + gtx.Dp(8)
-			call, mode := bar.recordMode(gtx, s, e, state.teams, x-gtx.Dp(8)-low)
-			left := x - gtx.Dp(8) - mode.X
-			placeCall(gtx, call, image.Pt(left, (size.Y-mode.Y)/2))
 			bar.searchAnchor = image.Rect(gtx.Dp(look.Margin), size.Y, size.X-gtx.Dp(look.Margin), size.Y)
-			bar.moveRegion(gtx, image.Rect(toggle+plaque, 0, left, size.Y))
+			bar.moveRegion(gtx, image.Rect(toggle+plaque, 0, x, size.Y))
 			return toggle, x + plaque
 		}
 		field := image.Rect(toggle+plaque+gtx.Dp(8), (size.Y-gtx.Dp(36))/2, controls-gtx.Dp(8), (size.Y+gtx.Dp(36))/2)
 		bar.layoutSearch(gtx, s, e, field)
 		return toggle, field.Max.X
 	}
-	// over an open sidebar the switch stands where the name stood, its room is the sidebar's even while it unfolds
-	beside := state.class == look.Expanded && !state.folded
-	if beside {
-		left := mark + gtx.Dp(13)
-		call, mode := bar.recordMode(gtx, s, e, state.teams, gtx.Dp(look.Margin)+gtx.Dp(look.SidebarExpanded)-gtx.Dp(13)-left)
-		placeCall(gtx, call, image.Pt(left, (size.Y-mode.Y)/2))
-		if left+mode.X < x {
-			bar.moveRegion(gtx, image.Rect(left+mode.X, 0, x, size.Y))
-		}
-		leading = left
-	}
+	x := state.content
 	set(&bar.toggle, i18n.T("Fold the sidebar")+"  Ctrl B")
 	bar.toggle.Icon = look.Icon.SidebarToggle
 	if state.folded || state.class == look.Medium {
@@ -167,50 +157,13 @@ func (bar *topBar) layoutControls(
 	place(x, &bar.toggle, true)
 	place(x+step, &bar.back, s.router.CanBack())
 	place(x+2*step, &bar.forward, s.router.CanForward())
-	x += 2*step + plaque + gtx.Dp(13)
-	if beside {
-		field := image.Rect(x, (size.Y-gtx.Dp(36))/2, min(x+gtx.Dp(520), controls-gtx.Dp(21)), (size.Y+gtx.Dp(36))/2)
-		if field.Dx() >= gtx.Dp(160) {
-			bar.layoutSearch(gtx, s, e, field)
-			x = field.Max.X
-		}
-		return leading, x
-	}
-	// the field gives up room for the mode switch 13 dp to its right
-	call, mode := bar.recordMode(gtx, s, e, state.teams, controls-gtx.Dp(21)-x)
-	room := controls - gtx.Dp(21) - gtx.Dp(13) - mode.X
-	field := image.Rect(x, (size.Y-gtx.Dp(36))/2, min(x+gtx.Dp(520), room), (size.Y+gtx.Dp(36))/2)
+	end := x + 2*step + plaque
+	field := image.Rect(end+gtx.Dp(13), (size.Y-gtx.Dp(36))/2, min(end+gtx.Dp(13)+gtx.Dp(520), controls-gtx.Dp(21)), (size.Y+gtx.Dp(36))/2)
 	if field.Dx() >= gtx.Dp(160) {
 		bar.layoutSearch(gtx, s, e, field)
-		x = field.Max.X + gtx.Dp(13)
+		end = field.Max.X
 	}
-	placeCall(gtx, call, image.Pt(x, (size.Y-mode.Y)/2))
-	return leading, x + mode.X
-}
-
-// laid out before it is placed, the bar needs its width to share the row
-func (bar *topBar) recordMode(gtx layout.Context, s *uiShell, e *env.Env, teams bool, room int) (op.CallOp, image.Point) {
-	th := e.Theme
-	bar.mode.Labels = append(bar.mode.Labels[:0], i18n.T("Rashin"), i18n.T("Teams"))
-	bar.mode.Selected = 0
-	if teams {
-		bar.mode.Selected = 1
-	}
-	record := op.Record(gtx.Ops)
-	child := gtx
-	child.Constraints = layout.Constraints{Max: image.Pt(max(0, room), gtx.Constraints.Max.Y)}
-	dimensions := bar.mode.Layout(child, th.Theme)
-	call := record.Stop()
-	if _, ok := bar.mode.Changed(); ok {
-		s.router.SwitchMode()
-	}
-	return call, dimensions.Size
-}
-
-func placeCall(gtx layout.Context, call op.CallOp, at image.Point) {
-	offset := op.Offset(at).Push(gtx.Ops)
-	call.Add(gtx.Ops)
-	offset.Pop()
+	return state.content, end
 }
 
 func (bar *topBar) layoutSearch(gtx layout.Context, s *uiShell, e *env.Env, field image.Rectangle) {
@@ -281,4 +234,61 @@ func (bar *topBar) handle(gtx layout.Context, s *uiShell) {
 	if bar.close.Clicked(gtx) && s.windowAction != nil {
 		s.windowAction(system.ActionClose)
 	}
+}
+
+// the Example chip says the window shows sample data; pressing it says what that means
+type exampleChip struct {
+	click kit.Click
+	hover anim.Tween
+	focus anim.Tween
+}
+
+const exampleTrack = 1.2
+
+// lays the chip out ending at right, returning its left edge
+func (chip *exampleChip) layout(gtx layout.Context, s *uiShell, e *env.Env, right int) int {
+	th := e.Theme
+	size := gtx.Constraints.Max
+	tag := &chip.click.Clickable
+	label := i18n.T("Example data")
+	record := op.Record(gtx.Ops)
+	free := gtx
+	free.Constraints = layout.Constraints{Max: image.Pt(size.X/3, size.Y)}
+	words := kit.LayoutSpacedCaps(free, th.Theme, th.T.Group, th.R.Fg2, exampleTrack, label)
+	call := record.Stop()
+	pad, height := gtx.Dp(8), gtx.Dp(24)
+	bounds := image.Rect(right-words.Size.X-2*pad, (size.Y-height)/2, right, (size.Y+height)/2)
+	if chip.click.Clicked(gtx) {
+		if s.overlay.IsOpen(tag) {
+			s.overlay.Close(tag)
+		} else {
+			// the bar stands at the window's origin, so its coordinates are the window's
+			s.overlay.Open(tag, bounds, look.Placement{Frame: true, Width: 360, Align: look.End, Return: tag},
+				func(gtx layout.Context) layout.Dimensions {
+					return layout.UniformInset(13).Layout(gtx, look.Paragraph(th, th.T.Detail, th.R.Fg,
+						i18n.T("Rashin is showing sample data. No model is called and no tokens are used.")))
+				})
+		}
+	}
+	look.Place(gtx, bounds, func(gtx layout.Context) layout.Dimensions {
+		original := gtx
+		chipSize := gtx.Constraints.Max
+		dimensions := chip.click.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+			semantic.Button.Add(gtx.Ops)
+			semantic.LabelOp(label).Add(gtx.Ops)
+			hover := look.Transition(gtx, &chip.hover, chip.click.Hovered() || s.overlay.IsOpen(tag), th.Motion.HoverIn, th.Motion.HoverOut)
+			box := image.Rectangle{Max: chipSize}
+			cut := gtx.Dp(th.Cut.Token)
+			look.RowWash(gtx, th, box, hover, 0, false)
+			kit.Stroke(gtx, th.Theme, box, cut, max(1, gtx.Dp(1)), th.R.Edge)
+			offset := op.Offset(image.Pt(pad, (chipSize.Y-words.Size.Y)/2)).Push(gtx.Ops)
+			call.Add(gtx.Ops)
+			offset.Pop()
+			return layout.Dimensions{Size: chipSize}
+		})
+		focus := look.Transition(original, &chip.focus, original.Focused(tag), th.Motion.FocusIn, th.Motion.FocusOut)
+		kit.FocusRingAlpha(original, th.Theme, image.Rectangle{Max: dimensions.Size}, gtx.Dp(th.Cut.Token), focus)
+		return dimensions
+	})
+	return bounds.Min.X
 }

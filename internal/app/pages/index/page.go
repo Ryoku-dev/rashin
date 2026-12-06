@@ -10,12 +10,7 @@ import (
 	"time"
 
 	"gioui.org/layout"
-	"gioui.org/op"
-	"gioui.org/op/clip"
-	"gioui.org/op/paint"
 	"gioui.org/widget"
-
-	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/anim"
 
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
@@ -29,7 +24,6 @@ import (
 
 type Page struct {
 	selected string
-	sheet    look.Sheet
 
 	list    look.SideList
 	rowMenu kit.Menu
@@ -38,7 +32,6 @@ type Page struct {
 
 	search  kit.Search
 	modes   kit.Filters
-	lift    anim.Tween
 	scroll  look.Scroller
 	query   string
 	asked   string
@@ -51,7 +44,7 @@ type Page struct {
 	add         addDialog
 	remove      removeDialog
 	start       kit.Plaque
-	near        [2]kit.Plaque
+	folders     map[string]*folderRow
 	collections collectionsPanel
 }
 
@@ -64,25 +57,7 @@ type hitRow struct {
 
 var searchModes = [...]string{protocol.SearchHybrid, protocol.SearchLexical, protocol.SearchSemantic}
 
-func New() *Page { return &Page{open: -1} }
-func (p *Page) Sheet(e *env.Env) look.SheetPage {
-	head := look.PageFor(protocol.TabIndex)
-	if p.collections.selected != "" {
-		head.Where = look.Where(head.Where, i18n.T("Collections"))
-	} else if info, ok := p.selectedIndex(e); ok {
-		head.Where = look.Where(head.Where, info.Name)
-		head.Facts = []string{i18n.Tf("%s files", grouped(info.Files))}
-	}
-	return head
-}
-
-func (p *Page) SheetProgress() float32 {
-	if p.asked == "" || p.collections.selected != "" {
-		return -1
-	}
-	return p.scroll.Progress(len(p.hits) + 1)
-}
-
+func New() *Page               { return &Page{open: -1} }
 func (p *Page) New(e *env.Env) { p.add.ask(e, p) }
 
 func (p *Page) Open(e *env.Env, route string) {
@@ -180,11 +155,7 @@ func (p *Page) List(gtx layout.Context, e *env.Env) look.ListDimensions {
 				continue
 			}
 			p.collections.selected = ""
-			if p.selected != event.ID {
-				p.selected, p.hits, p.asked, p.open = event.ID, nil, "", -1
-				p.runSearch(e)
-			}
-			p.focus = true
+			p.choose(e, event.ID)
 			e.Navigate(protocol.TabIndex, "")
 		case look.SideMenu:
 			p.openRowMenu(e, event.ID, event.Anchor)
@@ -237,207 +208,168 @@ func (p *Page) Content(gtx layout.Context, e *env.Env) layout.Dimensions {
 	if e.Feature("collections") {
 		p.collections.ensure(e)
 		if p.collections.selected != "" {
-			return p.sheet.Layout(gtx, e.Theme, p.Sheet(e), func(gtx layout.Context) layout.Dimensions {
-				return p.collections.layout(gtx, e)
-			})
+			return p.collections.layout(gtx, e)
 		}
 	}
 	info, ok := p.selectedIndex(e)
-	if !ok {
-		return p.sheet.Layout(gtx, e.Theme, p.Sheet(e), func(gtx layout.Context) layout.Dimensions {
-			return p.layoutEmpty(gtx, e)
-		})
-	}
-	body := func(gtx layout.Context) layout.Dimensions {
-		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return p.layoutHeader(gtx, e, info) }),
-			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-				return p.rise.Layout(gtx, e.Theme, info.ID, 8, func(gtx layout.Context) layout.Dimensions {
-					return p.layoutBody(gtx, e, info)
-				})
-			}),
-		)
-	}
-	if p.asked == "" {
-		return p.sheet.Layout(gtx, e.Theme, p.Sheet(e), body)
-	}
-	return body(gtx)
-}
-
-func (p *Page) layoutEmpty(gtx layout.Context, e *env.Env) layout.Dimensions {
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			content := look.PaneHeaderContent{Title: i18n.T("Index")}
-			if e.Feature("collections") {
-				content.Actions = []look.HeaderAction{{Icon: look.Icon.Quote, Description: i18n.T("Collections")}}
-			}
-			d := p.header.Layout(gtx, e.Theme, e.Overlays, content)
-			if _, clicked := p.header.ActionClicked(); clicked && e.Feature("collections") {
-				p.collections.selected = "saved"
-				p.collections.load(e)
-				e.Navigate(protocol.TabIndex, "collections/saved")
-			}
-			return d
-		}),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return p.layoutHeader(gtx, e) }),
 		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-			p.start.Kind, p.start.Label = kit.PlaqueGold, i18n.T("Add folder")
-			if p.start.Clicked(gtx) {
-				p.add.ask(e, p)
+			if !ok {
+				return p.layoutEmpty(gtx, e)
 			}
-			return kit.Empty{
-				Icon: look.Icon.Index, Title: i18n.T("Nothing is indexed yet"),
-				Body:    i18n.T("Add a folder and Rashin reads its files, so you and the agents can search it by words or by meaning."),
-				Actions: []*kit.Plaque{&p.start},
-			}.Layout(gtx, e.Theme.Theme)
-		}),
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return p.sheet.Colophon(gtx, e.Theme, p.Sheet(e))
+			return p.layoutBody(gtx, e, info)
 		}),
 	)
 }
 
-func (p *Page) layoutHeader(gtx layout.Context, e *env.Env, info protocol.IndexInfo) layout.Dimensions {
-	content := look.PaneHeaderContent{
-		Title: info.Name, Scrolled: p.scroll.Position.First > 0 || p.scroll.Position.Offset > 0,
-		Facts:   indexFacts(gtx.Now, info),
-		Actions: []look.HeaderAction{{Icon: look.Icon.Retry, Description: i18n.T("Read it again"), Disabled: info.State == protocol.IndexIndexing}},
-		Menu: []kit.MenuItem{
-			{Icon: look.Icon.Folder, Label: i18n.T("Open folder")},
-			{Divider: true},
-			{Icon: look.Icon.Delete, Label: i18n.T("Remove"), Danger: true},
-		},
+func (p *Page) layoutEmpty(gtx layout.Context, e *env.Env) layout.Dimensions {
+	p.start.Kind, p.start.Label = kit.PlaqueGold, i18n.T("Add folder")
+	if p.start.Clicked(gtx) {
+		p.add.ask(e, p)
 	}
-	switch info.State {
-	case protocol.IndexIndexing:
-		content.Claim, content.ClaimTone = i18n.T("Reading"), palette.Becoming
-	case protocol.IndexError:
-		content.Claim, content.ClaimTone = i18n.T("Failed"), palette.Failed
+	return kit.Empty{
+		Icon: look.Icon.Index, Title: i18n.T("Nothing is indexed yet"),
+		Body:    i18n.T("Add a folder to search it by its words or by what the code does."),
+		Actions: []*kit.Plaque{&p.start},
+	}.Layout(gtx, e.Theme.Theme)
+}
+
+// the folders carry their own facts and actions, so the header names the place and opens collections
+func (p *Page) layoutHeader(gtx layout.Context, e *env.Env) layout.Dimensions {
+	content := look.PaneHeaderContent{
+		Title:    i18n.T("Index"),
+		Scrolled: p.scroll.Position.First > 0 || p.scroll.Position.Offset > 0,
 	}
 	if e.Feature("collections") {
-		content.Actions = append(content.Actions, look.HeaderAction{Icon: look.Icon.Quote, Description: i18n.T("Collections")})
+		content.Actions = []look.HeaderAction{{Icon: look.Icon.Quote, Description: i18n.T("Collections")}}
 	}
 	dimensions := p.header.Layout(gtx, e.Theme, e.Overlays, content)
-	if action, ok := p.header.ActionClicked(); ok {
-		if action == 1 && e.Feature("collections") {
-			p.collections.selected = "saved"
-			p.collections.load(e)
-			e.Navigate(protocol.TabIndex, "collections/saved")
-		} else {
-			refresh(e, info.ID)
-		}
-	}
-	if item, ok := p.header.MenuClicked(); ok {
-		if item == 0 {
-			e.OpenFolder(info.Root)
-		} else {
-			p.remove.open(info)
-		}
+	if _, clicked := p.header.ActionClicked(); clicked && e.Feature("collections") {
+		p.collections.selected = "saved"
+		p.collections.load(e)
+		e.Navigate(protocol.TabIndex, "collections/saved")
 	}
 	return dimensions
 }
 
-func indexFacts(now time.Time, info protocol.IndexInfo) []look.HeaderFact {
-	facts := make([]look.HeaderFact, 0, 4)
-	if info.Root != "" {
-		facts = append(facts, look.HeaderFact{Text: paths.Short(info.Root), Kind: look.FactToken})
+// what a folder's row says under its name: how far reading has come, or what it holds and when it was read
+func folderFacts(now time.Time, info protocol.IndexInfo, progress protocol.IndexProgress, reading bool) string {
+	switch {
+	case info.State == protocol.IndexError && info.Error != "":
+		return info.Error
+	case info.State == protocol.IndexError:
+		return i18n.T("Could not be read")
+	case reading && progress.Total > 0:
+		return i18n.Tf("Reading %s of %s files", grouped(progress.Done), grouped(progress.Total))
+	case info.State == protocol.IndexIndexing:
+		return i18n.T("Reading")
+	case info.Updated != nil:
+		return i18n.Tf("%s files · read %s", grouped(info.Files), look.Ago(now, *info.Updated))
 	}
-	facts = append(facts, look.HeaderFact{Text: i18n.Tf("%s files", grouped(info.Files))})
-	if info.Symbols > 0 {
-		facts = append(facts, look.HeaderFact{Text: i18n.Tf("%s symbols", grouped(info.Symbols))})
-	}
-	if info.Updated != nil {
-		facts = append(facts, look.HeaderFact{Text: i18n.Tf("read %s", look.Ago(now, *info.Updated))})
-	}
-	return facts
+	return i18n.Tf("%s files", grouped(info.Files))
 }
 
-// matches a new ask so the two homes line up, results use the reading column
-const homeColumn = 680
-
+// the field stands at the head of the column; under it the folders it can search, or what it found
 func (p *Page) layoutBody(gtx layout.Context, e *env.Env, info protocol.IndexInfo) layout.Dimensions {
 	th := e.Theme
-	size := gtx.Constraints.Max
-	// the sentence leaves under the header's edge, not over the header
-	defer clip.Rect(image.Rectangle{Max: size}).Push(gtx.Ops).Pop()
-	inset := gtx.Dp(look.ContentInset(e.Class))
-	column := min(size.X-2*inset, gtx.Dp(look.ReadingColumnWidth))
-	home := min(size.X-2*inset, gtx.Dp(homeColumn))
-	lift := look.Transition(gtx, &p.lift, p.asked != "", th.Motion.Select, th.Motion.Select)
-
-	width := home + int(float32(column-home)*lift+.5)
-	record := op.Record(gtx.Ops)
-	block := gtx
-	block.Constraints = layout.Constraints{Min: image.Pt(width, 0), Max: image.Pt(width, size.Y)}
-	search := p.layoutSearch(block, e, info)
-	searchCall := record.Stop()
-
-	top := gtx.Dp(th.Sp.S4)
-	lead := gtx.Sp(th.T.Sentence.Line) + gtx.Dp(th.Sp.S2) + gtx.Sp(th.T.Proof.Line) + gtx.Dp(th.Sp.S4) + gtx.Sp(th.T.MonoSm.Line) + gtx.Dp(th.Sp.S4)
-	centre := min(max(size.Y*42/100, lead+top), max(lead, size.Y-search.Size.Y-top))
-	y := centre + int(float32(top-centre)*lift+.5)
-	x := (size.X - width) / 2
-
-	if lift > 0 {
-		p.layoutResults(gtx, e, info, image.Rect(0, y+search.Size.Y, size.X, size.Y), lift)
-	}
-	if lift < 1 {
-		p.layoutHome(gtx, e, info, image.Rect(x, y, x+width, y+search.Size.Y), 1-lift)
-	}
-	offset := op.Offset(image.Pt(x, y)).Push(gtx.Ops)
-	searchCall.Add(gtx.Ops)
-	offset.Pop()
-	if p.asked == "" && size.Y > gtx.Dp(600) {
-		look.Place(gtx, image.Rect(0, size.Y-gtx.Dp(look.ColophonHeight), size.X, size.Y), func(gtx layout.Context) layout.Dimensions {
-			return p.sheet.Colophon(gtx, th, p.Sheet(e))
-		})
-	}
-	return layout.Dimensions{Size: size}
-}
-
-func (p *Page) layoutHome(gtx layout.Context, e *env.Env, info protocol.IndexInfo, field image.Rectangle, alpha float32) {
-	th := e.Theme
-	opacity := paint.PushOpacity(gtx.Ops, alpha)
-	defer opacity.Pop()
-	proof, sentence := gtx.Sp(th.T.Proof.Line), gtx.Sp(th.T.Sentence.Line)
-	proofTop := field.Min.Y - gtx.Dp(th.Sp.S4) - gtx.Sp(th.T.MonoSm.Line) - gtx.Dp(th.Sp.S4) - proof
-	sentenceTop := proofTop - gtx.Dp(th.Sp.S2) - sentence
-	look.Place(gtx, image.Rect(field.Min.X, sentenceTop, field.Max.X, sentenceTop+sentence),
-		kit.Text(th.Theme, th.T.Sentence, th.R.Fg, i18n.T("Search what Rashin has read")))
-	look.Place(gtx, image.Rect(field.Min.X, proofTop, field.Max.X, proofTop+proof),
-		kit.Text(th.Theme, th.T.Proof, th.R.Fg2, i18n.T("By a name, by the words in a file, or by what the code does.")))
-	look.Place(gtx, image.Rect(field.Min.X, proofTop+proof+gtx.Dp(th.Sp.S4), field.Max.X, field.Min.Y-gtx.Dp(th.Sp.S4)), func(gtx layout.Context) layout.Dimensions {
-		return look.SpecStrip(gtx, th, []look.Spec{
-			{Label: i18n.T("Folders"), Value: kit.Pad2(len(e.Snapshot().Indexes))},
-			{Label: i18n.T("Files"), Value: grouped(info.Files)},
-			{Label: i18n.T("Symbols"), Value: grouped(info.Symbols)},
-		})
-	})
-}
-
-func (p *Page) layoutResults(gtx layout.Context, e *env.Env, info protocol.IndexInfo, area image.Rectangle, alpha float32) {
-	th := e.Theme
-	opacity := paint.PushOpacity(gtx.Ops, alpha)
-	defer opacity.Pop()
-	look.Place(gtx, area, func(gtx layout.Context) layout.Dimensions {
-		if len(p.hits) == 0 {
-			return look.ReadingColumn(gtx, e.Class, func(gtx layout.Context) layout.Dimensions {
-				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-					layout.Flexed(1, func(gtx layout.Context) layout.Dimensions { return p.layoutNoHits(gtx, e, info) }),
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions { return p.sheet.Colophon(gtx, th, p.Sheet(e)) }),
-				)
-			})
-		}
-		return p.scroll.Layout(gtx, th, len(p.hits)+1, func(gtx layout.Context, index int) layout.Dimensions {
-			return look.ReadingColumn(gtx, e.Class, func(gtx layout.Context) layout.Dimensions {
-				if index == len(p.hits) {
-					return p.sheet.Colophon(gtx, th, p.Sheet(e))
-				}
-				return layout.Inset{Bottom: th.Sp.S1}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-					return p.layoutHit(gtx, e, info, index)
+	items := p.bodyItems(e, info)
+	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			return layout.Inset{Top: th.Sp.S5}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				return look.ReadingColumn(gtx, e.Class, func(gtx layout.Context) layout.Dimensions {
+					return p.layoutSearch(gtx, e, info)
 				})
 			})
+		}),
+		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+			return p.scroll.Layout(gtx, th, len(items), func(gtx layout.Context, index int) layout.Dimensions {
+				return look.ReadingColumn(gtx, e.Class, items[index])
+			})
+		}),
+	)
+}
+
+func (p *Page) bodyItems(e *env.Env, info protocol.IndexInfo) []layout.Widget {
+	th := e.Theme
+	if p.asked != "" && len(p.hits) > 0 {
+		items := make([]layout.Widget, len(p.hits))
+		for index := range p.hits {
+			items[index] = func(gtx layout.Context) layout.Dimensions {
+				return layout.Inset{Bottom: look.SideRowGap}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+					return p.layoutHit(gtx, e, info, index)
+				})
+			}
+		}
+		return items
+	}
+	if p.asked != "" && p.loading {
+		return []layout.Widget{func(gtx layout.Context) layout.Dimensions { return look.SkeletonRows(gtx, th, 4, true) }}
+	}
+	items := make([]layout.Widget, 0, 2)
+	if p.asked != "" {
+		note := i18n.Tf("Nothing in %s matches “%s”.", info.Name, p.asked)
+		if p.modes.Selected != 0 {
+			note += " " + i18n.T("Try words and meaning for a wider search.")
+		}
+		items = append(items, func(gtx layout.Context) layout.Dimensions {
+			return layout.Inset{Bottom: th.Sp.S4}.Layout(gtx, look.Paragraph(th, th.T.Body, th.R.Fg2, note))
+		})
+	}
+	items = append(items, func(gtx layout.Context) layout.Dimensions {
+		return look.Section(gtx, th, look.Head{Title: i18n.T("Folders")}, func(gtx layout.Context) layout.Dimensions {
+			return p.layoutFolders(gtx, e)
 		})
 	})
+	return items
+}
+
+func (p *Page) layoutFolders(gtx layout.Context, e *env.Env) layout.Dimensions {
+	th := e.Theme
+	snapshot := e.Snapshot()
+	if p.folders == nil {
+		p.folders = make(map[string]*folderRow)
+	}
+	children := make([]layout.FlexChild, 0, len(snapshot.Indexes))
+	for _, info := range snapshot.Indexes {
+		row := p.folders[info.ID]
+		if row == nil {
+			row = new(folderRow)
+			p.folders[info.ID] = row
+		}
+		if row.click.Clicked(gtx) {
+			p.choose(e, info.ID)
+		}
+		if row.more.Clicked(gtx) {
+			size := gtx.Dp(32)
+			p.openRowMenu(e, info.ID, e.Overlays.AnchorOf(&row.more.Clickable, image.Pt(size, size)))
+		}
+		progress, reading := snapshot.Progress[info.ID]
+		tone := palette.Idle
+		switch info.State {
+		case protocol.IndexIndexing:
+			tone = palette.Becoming
+		case protocol.IndexError:
+			tone = palette.Failed
+		}
+		facts := folderFacts(gtx.Now, info, progress, reading)
+		selected := info.ID == p.selected
+		children = append(children, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			return layout.Inset{Bottom: look.SideRowGap}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				return row.layout(gtx, th, info.Name, facts, tone, selected)
+			})
+		}))
+	}
+	return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
+}
+
+// choose makes a folder the one searched, and asks it again what was asked of the last
+func (p *Page) choose(e *env.Env, id string) {
+	if p.selected != id {
+		p.selected, p.hits, p.asked, p.open = id, nil, "", -1
+		p.runSearch(e)
+	}
+	p.focus = true
 }
 
 func (p *Page) layoutSearch(gtx layout.Context, e *env.Env, info protocol.IndexInfo) layout.Dimensions {
@@ -464,8 +396,9 @@ func (p *Page) layoutSearch(gtx layout.Context, e *env.Env, info protocol.IndexI
 			gtx.Constraints.Min.X = gtx.Constraints.Max.X
 			return p.search.Layout(gtx, th.Theme)
 		}),
-		layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout),
+		layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			gtx.Constraints.Min.X = gtx.Constraints.Max.X
 			return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 					dimensions := p.modes.Layout(gtx, th.Theme)
@@ -479,7 +412,7 @@ func (p *Page) layoutSearch(gtx layout.Context, e *env.Env, info protocol.IndexI
 				}),
 			)
 		}),
-		layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout),
+		layout.Rigid(layout.Spacer{Height: th.Sp.S4}.Layout),
 	)
 }
 
@@ -498,50 +431,6 @@ func (p *Page) resultNote(th *look.Theme) layout.Widget {
 	}
 }
 
-func (p *Page) layoutNoHits(gtx layout.Context, e *env.Env, info protocol.IndexInfo) layout.Dimensions {
-	th := e.Theme
-	if p.loading {
-		return look.SkeletonRows(gtx, th, 4, true)
-	}
-	body := i18n.Tf("Nothing in %s matches “%s”.", info.Name, p.asked)
-	if p.modes.Selected != 0 {
-		body += " " + i18n.T("Try words and meaning for a wider search.")
-	}
-	var nearby []protocol.IndexInfo
-	for _, index := range e.Snapshot().Indexes {
-		if index.ID != info.ID {
-			nearby = append(nearby, index)
-			if len(nearby) == len(p.near) {
-				break
-			}
-		}
-	}
-	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			gtx.Constraints.Max.Y = min(gtx.Constraints.Max.Y, gtx.Dp(260))
-			gtx.Constraints.Min.Y = gtx.Constraints.Max.Y
-			return kit.Empty{Icon: look.Icon.Search, Title: i18n.T("No results"), Body: body}.Layout(gtx, th.Theme)
-		}),
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			if len(nearby) == 0 {
-				return layout.Dimensions{}
-			}
-			return look.Section(gtx, th, look.Head{Title: i18n.T("Search another folder"), Number: 1, Of: 1}, func(gtx layout.Context) layout.Dimensions {
-				return look.Flow{Gap: th.Sp.S2, LineGap: th.Sp.S2}.Layout(gtx, len(nearby), func(gtx layout.Context, i int) layout.Dimensions {
-					plaque := &p.near[i]
-					plaque.Kind, plaque.Small, plaque.Label = kit.PlaqueTonal, true, nearby[i].Name
-					if plaque.Clicked(gtx) {
-						p.selected, p.hits, p.asked, p.open = nearby[i].ID, nil, "", -1
-						p.runSearch(e)
-						e.Navigate(protocol.TabIndex, "")
-					}
-					return plaque.Layout(gtx, th.Theme)
-				})
-			})
-		}),
-	)
-}
-
 func (p *Page) layoutHit(gtx layout.Context, e *env.Env, info protocol.IndexInfo, index int) layout.Dimensions {
 	th := e.Theme
 	hit := p.hits[index]
@@ -557,7 +446,7 @@ func (p *Page) layoutHit(gtx layout.Context, e *env.Env, info protocol.IndexInfo
 			p.open = index
 		}
 	}
-	row.file.Kind, row.file.Small, row.file.Icon, row.file.Label = kit.PlaqueTonal, true, look.Icon.OpenInNew, i18n.T("Open file")
+	row.file.Kind, row.file.Small, row.file.Icon, row.file.Label = kit.PlaqueQuiet, true, look.Icon.OpenInNew, i18n.T("Open file")
 	if row.file.Clicked(gtx) {
 		e.Open(filepath.Join(info.Root, hit.Path))
 	}

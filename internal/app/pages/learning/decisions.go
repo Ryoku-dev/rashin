@@ -16,9 +16,15 @@ import (
 
 type decisionsSection struct {
 	banks   []protocol.DecisionBank
-	remove  map[string]*kit.Plaque
+	rows    map[string]*itemRow
 	pending uint64
 	err     string
+}
+
+// one decision as its bank keeps it: the line the daemon removes, and where it stands
+type decision struct {
+	area, line, heading string
+	index               int
 }
 
 func (s *decisionsSection) load(e *env.Env) {
@@ -37,82 +43,90 @@ func (s *decisionsSection) load(e *env.Env) {
 	})
 }
 
+// a bank's decisions in its areas' order; headings name the topic a decision sits under
+func bankDecisions(bank protocol.DecisionBank) []decision {
+	var decisions []decision
+	for _, area := range protocol.DecisionAreas {
+		text := bank.Architecture
+		switch area {
+		case protocol.DecisionProduct:
+			text = bank.Product
+		case protocol.DecisionStyle:
+			text = bank.Style
+		}
+		heading := ""
+		for index, line := range decisionLines(text) {
+			if strings.HasPrefix(line, "## ") || strings.HasPrefix(line, "### ") {
+				heading = strings.TrimLeft(strings.TrimSpace(line), "# ")
+				continue
+			}
+			if strings.HasPrefix(line, "- ") {
+				decisions = append(decisions, decision{area: area, line: line, heading: heading, index: index})
+			}
+		}
+	}
+	return decisions
+}
+
 func (s *decisionsSection) layout(gtx layout.Context, e *env.Env) layout.Dimensions {
 	th := e.Theme
-	if s.remove == nil {
-		s.remove = make(map[string]*kit.Plaque)
+	if s.rows == nil {
+		s.rows = make(map[string]*itemRow)
 	}
-	rows := []look.Setting{}
+	var rows []layout.Widget
 	if s.err != "" {
-		rows = append(rows, look.Setting{Title: i18n.T("Could not read project decisions"), Detail: s.err})
+		rows = append(rows, look.Paragraph(th, th.T.Detail, th.R.Jasper, i18n.Tf("Could not read project decisions: %s", s.err)))
 	}
 	for _, bank := range s.banks {
 		bank := bank
-		label := projectName(bank.Project)
-		detail := bank.Project
-		if bank.Queued > 0 {
-			detail += " · " + i18n.Tf("%d waiting to be consolidated", bank.Queued)
+		decisions := bankDecisions(bank)
+		project := projectName(bank.Project)
+		// a bank that failed or waits says so once, as its project's own line
+		if bank.Error != "" || bank.Queued > 0 {
+			note, ink := i18n.Tf("%s: %d waiting to be added", project, bank.Queued), th.R.Fg3
+			if bank.Error != "" {
+				note, ink = i18n.Tf("%s: %s", project, bank.Error), th.R.Jasper
+			}
+			rows = append(rows, func(gtx layout.Context) layout.Dimensions {
+				return layout.Inset{Left: th.Sp.S3, Top: th.Sp.S1, Bottom: th.Sp.S1}.Layout(gtx, oneLine(th, th.T.Caption, ink, note))
+			})
 		}
-		if bank.Error != "" {
-			detail += " · " + bank.Error
-		}
-		rows = append(rows, look.Setting{Title: label, Detail: detail})
-		for _, area := range protocol.DecisionAreas {
-			area := area
-			text := bank.Architecture
-			switch area {
-			case protocol.DecisionProduct:
-				text = bank.Product
-			case protocol.DecisionStyle:
-				text = bank.Style
+		for _, item := range decisions {
+			item := item
+			key := bank.Project + "\x00" + item.area + "\x00" + strconv.Itoa(item.index)
+			row := s.rows[key]
+			if row == nil {
+				row = &itemRow{}
+				s.rows[key] = row
 			}
-			name := decisionAreaName(area)
-			lines := decisionLines(text)
-			count := 0
-			for _, line := range lines {
-				if strings.HasPrefix(line, "- ") {
-					count++
-				}
+			text := strings.TrimSpace(strings.TrimPrefix(item.line, "- "))
+			detail := look.Clauses(decisionAreaName(item.area), item.heading)
+			spec := rowSpec{
+				Title: text, Detail: detail, Trail: project,
+				Menu: []kit.MenuItem{{Icon: look.Icon.Delete, Label: i18n.T("Remove decision"), Shortcut: i18n.T("Delete"), Danger: true}},
 			}
-			rows = append(rows, look.Setting{Title: name, Detail: i18n.Tf("%d decisions", count)})
-			heading := ""
-			for index, line := range lines {
-				if strings.HasPrefix(line, "## ") || strings.HasPrefix(line, "### ") {
-					heading = strings.TrimLeft(strings.TrimSpace(line), "# ")
-					continue
+			rows = append(rows, func(gtx layout.Context) layout.Dimensions {
+				dimensions, event := row.layout(gtx, e, spec)
+				if event.deleted || event.picked == 0 {
+					s.remove(e, bank.Project, item)
 				}
-				if !strings.HasPrefix(line, "- ") {
-					continue
-				}
-				line, heading, index := line, heading, index
-				key := bank.Project + "\x00" + area + "\x00" + strconv.Itoa(index)
-				button := s.remove[key]
-				if button == nil {
-					button = &kit.Plaque{}
-					s.remove[key] = button
-				}
-				rows = append(rows, look.Setting{Title: line, Detail: heading, Control: func(gtx layout.Context) layout.Dimensions {
-					if button.Clicked(gtx) {
-						var updated protocol.DecisionBank
-						e.Call(protocol.MLearningDecisionDelete, protocol.DecisionDeleteParams{Project: bank.Project, Area: area, Line: line}, &updated, func(err error) {
-							if err != nil {
-								e.Report(err)
-								return
-							}
-							s.load(e)
-							e.Notify(i18n.T("Decision removed."))
-						})
-					}
-					button.Kind, button.Small, button.Label = kit.PlaqueDangerLine, true, i18n.T("Remove decision")
-					return button.Layout(gtx, th.Theme)
-				}})
-			}
+				return dimensions
+			})
 		}
 	}
-	if len(s.banks) == 0 && s.err == "" {
-		rows = append(rows, look.Setting{Title: i18n.T("No project decisions yet"), Detail: i18n.T("Decisions Rashin learns from project work will appear here.")})
-	}
-	return look.SettingsSlab(gtx, th, rows)
+	return rowList(gtx, th, i18n.T("Decisions Rashin learns from project work are listed here."), rows)
+}
+
+func (s *decisionsSection) remove(e *env.Env, project string, item decision) {
+	var updated protocol.DecisionBank
+	e.Call(protocol.MLearningDecisionDelete, protocol.DecisionDeleteParams{Project: project, Area: item.area, Line: item.line}, &updated, func(err error) {
+		if err != nil {
+			e.Report(err)
+			return
+		}
+		s.load(e)
+		e.Notify(i18n.T("Decision removed."))
+	})
 }
 
 func decisionLines(text string) []string {

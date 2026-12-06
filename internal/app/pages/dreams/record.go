@@ -47,13 +47,13 @@ func progress(snapshot state.Snapshot, dream protocol.Team) (share float64, capt
 	}
 	share = phaseShare[phase]
 	position := slices.Index(protocol.DreamPhases, phase) + 1
-	caption = i18n.Tf("Phase %d of %d: %s", position, len(protocol.DreamPhases), phaseWord(phase))
+	caption = i18n.Tf("%s, %d of %d", phaseWord(phase), position, len(protocol.DreamPhases))
 	if phase != protocol.DreamBuilding {
 		return share, caption
 	}
 	pieces := roundPieces(snapshot, dream)
 	if len(pieces) == 0 {
-		return share, i18n.Tf("Phase %d of %d: %s, no piece handed out yet", position, len(protocol.DreamPhases), phaseWord(phase))
+		return share, i18n.Tf("%s, no piece handed out yet", phaseWord(phase))
 	}
 	done := 0
 	for _, piece := range pieces {
@@ -62,26 +62,7 @@ func progress(snapshot state.Snapshot, dream protocol.Team) (share float64, capt
 		}
 	}
 	share += (phaseShare[protocol.DreamTesting] - share) * float64(done) / float64(len(pieces))
-	return share, i18n.Tf("Phase %d of %d: %s, %d of %d pieces done", position, len(protocol.DreamPhases), phaseWord(phase), done, len(pieces))
-}
-
-// a dream's month counts only tasks that actually ended done, not attempts retried on the same task
-func doneSpend(snapshot state.Snapshot, dream protocol.Team, spend protocol.TeamSpend) protocol.TeamSpend {
-	days := slices.Clone(spend.Days)
-	for index := range days {
-		days[index].Tasks, days[index].Routines = 0, 0
-	}
-	for _, task := range snapshot.TeamTasks {
-		if task.Team != dream.ID || task.Status != protocol.TaskDone || task.Ended == nil {
-			continue
-		}
-		day := task.Ended.In(time.Local).Format("2006-01-02")
-		if index := slices.IndexFunc(days, func(each protocol.DaySpend) bool { return each.Day == day }); index >= 0 {
-			days[index].Tasks++
-		}
-	}
-	spend.Days = days
-	return spend
+	return share, i18n.Tf("%s, %d of %d pieces done", phaseWord(phase), done, len(pieces))
 }
 
 // one member's work this round as the daemon recorded it: the model each of its tasks really ran on

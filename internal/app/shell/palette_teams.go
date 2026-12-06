@@ -15,13 +15,9 @@ import (
 // how many finished tasks search offers beside the open ones
 const paletteFinishedTasks = 20
 
-// the first four lead an empty search in Teams mode
+// the first four lead an empty search from a Teams destination
 func (s *uiShell) teamsCommands(e *env.Env) []paletteAction {
 	command := i18n.T("Command")
-	switchMode := paletteAction{icon: look.Icon.Teams, label: i18n.T("Open Teams"), kind: "Ctrl T", run: s.router.SwitchMode}
-	if s.router.TeamsMode() {
-		switchMode.label = i18n.T("Back to Rashin")
-	}
 	actions := []paletteAction{
 		{icon: look.Icon.Add, label: i18n.T("Give a team a task"), kind: command, run: func() { e.NewTeamTask("") }},
 		{icon: look.Icon.Teams, label: i18n.T("New team"), kind: command, run: func() {
@@ -30,7 +26,6 @@ func (s *uiShell) teamsCommands(e *env.Env) []paletteAction {
 		{icon: look.Icon.Routine, label: i18n.T("New routine"), kind: command, run: func() {
 			s.navigateTeams(env.TeamsPlace{Tab: protocol.TabRoutines, Draft: env.DraftRoutine})
 		}},
-		switchMode,
 		{icon: look.Icon.Vault, label: i18n.T("Add credential"), kind: command, run: func() {
 			s.openDestination(protocol.TabVault)
 			s.vault.New(e)
@@ -39,7 +34,7 @@ func (s *uiShell) teamsCommands(e *env.Env) []paletteAction {
 			s.openDestination(protocol.TabDreams)
 			s.dreams.New(e)
 		}},
-		{icon: look.Icon.Dreams, label: i18n.T("Dreams"), kind: "Ctrl 3", run: func() { s.openDestination(protocol.TabDreams) }},
+		{icon: look.Icon.Dreams, label: i18n.T("Dreams"), kind: "Ctrl 9", run: func() { s.openDestination(protocol.TabDreams) }},
 	}
 	for index := range actions {
 		actions[index].group = i18n.T("Commands")
@@ -137,11 +132,10 @@ func (s *uiShell) teamsPlaceAction(snapshot state.Snapshot, place Place) (palett
 		return paletteAction{icon: look.Icon.Teams, label: team.Name, kind: i18n.T("Team"), group: i18n.T("Teams"),
 			crumb: look.Crumb(i18n.T("Teams"), team.Name), run: run}, ok
 	}
-	items, count := destinations(true)
-	for _, item := range items[:count] {
+	for _, item := range destinations() {
 		if item.tab == place.Tab {
 			return paletteAction{icon: item.icon, label: item.label, group: item.label,
-				crumb: look.Crumb(i18n.T("Teams"), item.label), run: func() { s.openDestination(place.Tab) }}, true
+				crumb: item.crumb(), run: func() { s.openDestination(place.Tab) }}, true
 		}
 	}
 	return paletteAction{}, false

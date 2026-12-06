@@ -2,9 +2,6 @@ package work
 
 import "github.com/Ryoku-dev/rashin/internal/protocol"
 
-// the sidebar keeps the newest finished tasks, the board loads older ones
-const sideDone = 30
-
 // the session that works the task now, else the last one that did
 func taskSession(task protocol.TeamTask) string {
 	if task.Session != "" {

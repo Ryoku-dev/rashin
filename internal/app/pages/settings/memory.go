@@ -60,21 +60,21 @@ var engineName = memoryui.EngineName
 func engineDetail(engine string) string {
 	switch engine {
 	case protocol.MemoryHindsight:
-		return i18n.Tf("Runs %s on this computer, starting and stopping with Rashin. It uses about 1.2 GB while it runs.", engineName(engine))
+		return i18n.Tf("Runs %s on this computer with Rashin, using about 1.2 GB", engineName(engine))
 	case protocol.MemoryHoncho:
-		return i18n.Tf("Talks to a %s server you run. What you remember is sent to that server.", engineName(engine))
+		return i18n.Tf("What you remember is sent to a %s server you run", engineName(engine))
 	}
-	return i18n.T("Plain files Rashin keeps and indexes. Nothing else runs.")
+	return i18n.T("Plain files Rashin keeps and indexes; nothing else runs")
 }
 
 func memoryProof(settings protocol.MemorySettings, status *protocol.MemoryStatus) string {
 	switch {
 	case !settings.Asked:
-		return i18n.T("Memory has not been turned on.")
+		return i18n.T("Memory has not been turned on")
 	case !settings.Use:
-		return i18n.T("Memory is off. Rashin keeps nothing between conversations.")
+		return i18n.T("Memory is off, Rashin keeps nothing between conversations")
 	case status == nil:
-		return i18n.T("Memory is on.")
+		return i18n.T("Memory is on")
 	}
 	projects, teams := 0, 0
 	for _, scope := range status.Scopes {
@@ -85,12 +85,9 @@ func memoryProof(settings protocol.MemorySettings, status *protocol.MemoryStatus
 			teams++
 		}
 	}
-	proof := i18n.Tf("Rashin remembers %s things about you, %s projects and %s teams.", look.Count(status.Counts.All), look.Count(projects), look.Count(teams))
-	switch waiting := status.Counts.Suggested; {
-	case waiting == 1:
-		proof += " " + i18n.T("One is waiting for you.")
-	case waiting > 1:
-		proof += " " + i18n.Tf("%s are waiting for you.", look.CountStart(waiting))
+	proof := i18n.Tf("%s memories about you, %s projects and %s teams", look.Count(status.Counts.All), look.Count(projects), look.Count(teams))
+	if waiting := status.Counts.Suggested; waiting > 0 {
+		proof = look.Clauses(proof, i18n.Tf("%s waiting for you", look.Count(waiting)))
 	}
 	return proof
 }
@@ -101,44 +98,33 @@ func (p *Page) memoryBlocks(gtx layout.Context, e *env.Env, blocks []layout.Widg
 	snapshot := e.Snapshot()
 	settings := snapshot.Settings.Memory
 	m.handle(gtx, e, snapshot)
-	title := func(gtx layout.Context) layout.Dimensions {
-		return m.layoutTitle(gtx, th, memoryProof(settings, snapshot.Memory))
-	}
-	return spacedBlocks(th, append(blocks, title),
+	return spacedBlocks(th, append(blocks, m.storedGroup(th, memoryProof(settings, snapshot.Memory))),
 		m.usingGroup(e, settings, p.defaults.Memory, p.changed),
 		m.modelGroup(e, gtx.Now, settings, snapshot.Memory, p.defaults.Memory.Model, p.changed.learner),
 		m.fadingGroup(e, settings, p.defaults.Memory.FadeMonths, p.changed.fade),
 		m.engineGroup(e, snapshot),
-		m.importGroup(th),
 	)
 }
 
-// the section's title and proof, with Open memory and Forget everything beside them and no gold: these toggles save themselves
-func (m *memoryPanel) layoutTitle(gtx layout.Context, th *look.Theme, proof string) layout.Dimensions {
-	m.open.Kind, m.open.Small, m.open.Label = kit.PlaqueTonal, true, i18n.T("Open memory")
-	m.forget.Kind, m.forget.Small, m.forget.Label = kit.PlaqueDangerLine, true, i18n.T("Forget everything")
-	words := func(gtx layout.Context) layout.Dimensions {
-		return groupHead(th, i18n.T("Stored memories"), proof)(gtx)
+// what is kept, and the three acts on all of it: open it, bring more in, forget it
+func (m *memoryPanel) storedGroup(th *look.Theme, proof string) layout.Widget {
+	m.open.Kind, m.open.Small, m.open.Label = kit.PlaqueQuiet, true, i18n.T("Open")
+	m.importing.Kind, m.importing.Small, m.importing.Label = kit.PlaqueQuiet, true, i18n.T("Import")
+	m.forget.Kind, m.forget.Small, m.forget.Label = kit.PlaqueDangerLine, true, i18n.T("Forget")
+	plaque := func(button *kit.Plaque, name string) layout.Widget {
+		return func(gtx layout.Context) layout.Dimensions {
+			return look.Named(gtx, name, func(gtx layout.Context) layout.Dimensions { return button.Layout(gtx, th.Theme) })
+		}
 	}
-	acts := func(gtx layout.Context) layout.Dimensions {
-		return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return m.open.Layout(gtx, th.Theme) }),
-			layout.Rigid(layout.Spacer{Width: th.Sp.S2}.Layout),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return m.forget.Layout(gtx, th.Theme) }),
-		)
-	}
-	if gtx.Constraints.Max.X < gtx.Dp(560) {
-		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-			layout.Rigid(words),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout),
-			layout.Rigid(acts),
-		)
-	}
-	return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Start}.Layout(gtx,
-		layout.Flexed(1, words),
-		layout.Rigid(layout.Spacer{Width: th.Sp.S4}.Layout),
-		layout.Rigid(acts),
-	)
+	return teamsGroup(th, i18n.T("Stored memories"), "", []look.Setting{
+		{Title: i18n.T("What Rashin remembers"), Detail: proof, Control: plaque(&m.open, i18n.T("Open memory"))},
+		{
+			Title:   i18n.T("Import from another assistant"),
+			Detail:  i18n.T("Each thing it remembers waits under Suggested until you keep it"),
+			Control: plaque(&m.importing, i18n.T("Import from another assistant")),
+		},
+		{Title: i18n.T("Forget everything"), Detail: i18n.T("Every memory and suggestion, once you type a word to confirm"), Control: plaque(&m.forget, i18n.T("Forget everything"))},
+	}, nil)
 }
 
 func (m *memoryPanel) handle(gtx layout.Context, e *env.Env, snapshot state.Snapshot) {
@@ -295,13 +281,13 @@ func (m *memoryPanel) usingGroup(e *env.Env, settings, stock protocol.MemorySett
 			return namedSwitch(gtx, th, name, control, func(on bool) { set(e, "memory", map[string]any{key: on}) })
 		}
 	}
-	learnDetail := i18n.T("When a conversation goes quiet, Rashin reads what you wrote and its final answers, and remembers what will help later. It never learns from command output, files or web pages.")
+	learnDetail := i18n.T("When a conversation goes quiet, Rashin keeps what will help later from what you wrote and its answers")
 	if !using {
-		learnDetail = i18n.T("Turn on Use memory first.")
+		learnDetail = i18n.T("Turn on Use memory first")
 	}
 	suggestions := []look.SelectOption{
-		{Label: i18n.T("Ask me first"), Detail: i18n.T("They wait under Suggested and in the Inbox.")},
-		{Label: i18n.T("Never"), Detail: i18n.T("Teams keep their own memory only.")},
+		{Label: i18n.T("Ask me first"), Detail: i18n.T("They wait under Suggested and in the Inbox")},
+		{Label: i18n.T("Never"), Detail: i18n.T("Teams keep their own memory only")},
 	}
 	suggestAt := 0
 	if settings.TeamSuggestions == protocol.TeamSuggestNever {
@@ -310,7 +296,7 @@ func (m *memoryPanel) usingGroup(e *env.Env, settings, stock protocol.MemorySett
 	rows := []look.Setting{
 		{
 			Title:   i18n.T("Use memory"),
-			Detail:  i18n.T("Answers can draw on what Rashin remembers about you, your projects and your teams. Off keeps what it remembers and uses none of it."),
+			Detail:  i18n.T("Answers draw on what Rashin remembers; off keeps it all and uses none"),
 			Changed: diff.memoryUse,
 			Reset:   func() { set(e, "memory", map[string]any{"asked": stock.Asked, "use": stock.Use}) },
 			Control: func(gtx layout.Context) layout.Dimensions {
@@ -331,14 +317,14 @@ func (m *memoryPanel) usingGroup(e *env.Env, settings, stock protocol.MemorySett
 		},
 		{
 			Title:   i18n.T("Search past conversations"),
-			Detail:  i18n.T("When you ask about an earlier conversation, Rashin may look through your past asks and sessions, and shows which ones it opened."),
+			Detail:  i18n.T("Rashin may look through past asks and sessions, and shows which it opened"),
 			Changed: diff.sessions,
 			Reset:   func() { set(e, "memory", map[string]any{"sessions": stock.Sessions}) },
 			Control: dependent(using, toggle(i18n.T("Search past conversations"), &m.sessions, "sessions")),
 		},
 		{
 			Title:   i18n.T("Memory in agent sessions"),
-			Detail:  i18n.T("Rashin's native agents can read and remember through its memory tools. Each remembered thing appears in the session."),
+			Detail:  i18n.T("Rashin's own agents read and remember through its memory tools"),
 			Changed: diff.agents,
 			Reset:   func() { set(e, "memory", map[string]any{"agents": stock.Agents}) },
 			Control: dependent(using, toggle(i18n.T("Memory in agent sessions"), &m.agents, "agents")),
@@ -364,7 +350,7 @@ func (m *memoryPanel) usingGroup(e *env.Env, settings, stock protocol.MemorySett
 		},
 		{
 			Title:   i18n.T("Keep sensitive topics"),
-			Detail:  i18n.T("Health, beliefs, money, relationships and similar topics are left out unless you turn this on. Passwords, keys and tokens are never kept."),
+			Detail:  i18n.T("Health, beliefs, money and relationships are left out unless this is on; secrets never kept"),
 			Changed: diff.sensitive,
 			Reset:   func() { set(e, "memory", map[string]any{"sensitive": stock.Sensitive}) },
 			Control: toggle(i18n.T("Keep sensitive topics"), &m.sensitive, "sensitive"),
@@ -378,9 +364,9 @@ var learners = []string{protocol.LearnLocal, protocol.LearnLocalFirst, protocol.
 func (m *memoryPanel) modelGroup(e *env.Env, now time.Time, settings protocol.MemorySettings, status *protocol.MemoryStatus, stock string, changed bool) layout.Widget {
 	th := e.Theme
 	options := []look.SelectOption{
-		{Label: i18n.T("Local models only"), Detail: i18n.T("Nothing leaves this computer. Learning waits until a local model answers.")},
-		{Label: i18n.T("Local first"), Detail: i18n.T("A local model when one answers, otherwise the provider that already answered that conversation.")},
-		{Label: i18n.T("Any provider"), Detail: i18n.T("The model Ask uses. Free providers may keep what they are sent.")},
+		{Label: i18n.T("Local models only"), Detail: i18n.T("Nothing leaves this computer; learning waits for a local model")},
+		{Label: i18n.T("Local first"), Detail: i18n.T("A local model when one answers, else the provider that answered the conversation")},
+		{Label: i18n.T("Any provider"), Detail: i18n.T("The model Ask uses; free providers may keep what they are sent")},
 	}
 	at := 1
 	for index, learner := range learners {
@@ -464,7 +450,7 @@ func (m *memoryPanel) fadingGroup(e *env.Env, settings protocol.MemorySettings, 
 	}
 	rows := []look.Setting{{
 		Title:   i18n.T("Forget unused memories"),
-		Detail:  i18n.T("A memory no answer has used in that time is forgotten. Pinned memories never fade."),
+		Detail:  i18n.T("A memory no answer used in that time is forgotten; pinned ones never fade"),
 		Changed: changed,
 		Reset:   func() { set(e, "memory", map[string]any{"fadeMonths": stock}) },
 		Control: func(gtx layout.Context) layout.Dimensions {
@@ -689,17 +675,6 @@ func (m *memoryPanel) layoutEngineActs(gtx layout.Context, th *look.Theme, setti
 		)
 	}
 	return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx, children...)
-}
-
-func (m *memoryPanel) importGroup(th *look.Theme) layout.Widget {
-	m.importing.Kind, m.importing.Small, m.importing.Label = kit.PlaqueTonal, true, i18n.T("Import")
-	return teamsGroup(th, i18n.T("Bring in"), "", []look.Setting{{
-		Title:  i18n.T("Import from another assistant"),
-		Detail: i18n.T("Paste what another assistant says it remembers about you. Each thing waits under Suggested until you keep it."),
-		Control: func(gtx layout.Context) layout.Dimensions {
-			return look.Named(gtx, i18n.T("Import from another assistant"), func(gtx layout.Context) layout.Dimensions { return m.importing.Layout(gtx, th.Theme) })
-		},
-	}}, nil)
 }
 
 // the section's dialogs: forgetting everything, importing, and moving to another engine

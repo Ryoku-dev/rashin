@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/Ryoku-dev/rashin/internal/app/env"
-	"github.com/Ryoku-dev/rashin/internal/app/look"
 	"github.com/Ryoku-dev/rashin/internal/app/state"
 	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
@@ -51,16 +50,6 @@ func (m *MonthSpend) Want(e *env.Env, now time.Time) {
 func (m *MonthSpend) Loaded() bool { return m.loaded && m.of == m.Team }
 
 func (m *MonthSpend) Spend() protocol.TeamSpend { return m.spend }
-
-// one point per day from the first to today, zero on a day the daemon has none of
-func spendDays(now time.Time, spend protocol.TeamSpend, pick func(protocol.DaySpend) int) ([]string, []float64) {
-	days := look.MonthDays(now, spend.Month)
-	byDay := make(map[string]float64, len(spend.Days))
-	for _, day := range spend.Days {
-		byDay[day.Day] = float64(pick(day))
-	}
-	return days, look.DayValues(days, byDay)
-}
 
 // a task ending moves some team's counts, and a new day starts a new point
 func monthSpendKey(snapshot state.Snapshot, now time.Time, only string) string {

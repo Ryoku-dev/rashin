@@ -3,10 +3,10 @@ package dreams
 import (
 	"image"
 	"slices"
+	"strings"
 	"time"
 
 	"gioui.org/layout"
-	"gioui.org/op"
 	"gioui.org/unit"
 
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
@@ -18,82 +18,46 @@ import (
 	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
-const (
-	// a step narrower than this cannot hold its phase's word, so the steps wrap instead
-	stepMin unit.Dp = 88
-	// the tick ruler's marker, which the strip stands under the phase the dream is in
-	rulerMarker unit.Dp = 24
-)
+// a phase row lies 32 high
+const phaseRow unit.Dp = 32
 
-// the phases as numbered steps over a tick ruler: its marker stands under the phase the
-// dream is in and moves on with the pieces finished, and one line says what that rests on
-type phaseStrip struct {
-	ruler kit.TickRuler
-}
-
-func (s *phaseStrip) layout(gtx layout.Context, th *look.Theme, snapshot state.Snapshot, dream protocol.Team) layout.Dimensions {
+// the phases as a quiet ordered list: the ones passed in fg2, the one the dream is in in full ink with
+// its numeral in the accent and how far through it is, the ones ahead faint
+func phaseList(th *look.Theme, snapshot state.Snapshot, dream protocol.Team) layout.Widget {
 	phases := protocol.DreamPhases
-	current, within := phasePlace(snapshot, dream)
-	share, caption := progress(snapshot, dream)
-	width := gtx.Constraints.Max.X
-	column := width / max(1, len(phases))
-	step := func(gtx layout.Context, index int, stacked bool) layout.Dimensions {
-		numeral, word := th.R.Fg3, th.R.Fg3
-		switch {
-		case index == current:
-			// the accent marks the place, the word reads in full ink
-			numeral, word = th.R.Sel, th.R.Fg
-		case index < current:
-			word = th.R.Fg2
-		}
-		ordinal := kit.Text(th.Theme, th.T.MonoSm, numeral, kit.Pad2(index+1))
-		name := func(gtx layout.Context) layout.Dimensions {
-			return kit.Label{Style: th.T.Label, Color: word, MaxLines: 1}.Layout(gtx, th.Theme, phaseWord(phases[index]))
-		}
-		if stacked {
-			return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-				layout.Rigid(ordinal),
-				layout.Rigid(layout.Spacer{Height: th.Sp.S1}.Layout),
-				layout.Rigid(name),
-			)
-		}
-		return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Baseline}.Layout(gtx,
-			layout.Rigid(ordinal),
-			layout.Rigid(layout.Spacer{Width: th.Sp.S1}.Layout),
-			layout.Rigid(name),
-		)
-	}
-	// the marker reads how far the whole dream is, unless every step has a column to stand under
-	read := float32(share)
-	steps := func(gtx layout.Context) layout.Dimensions {
-		return look.Flow{Gap: th.Sp.S4, LineGap: th.Sp.S2}.Layout(gtx, len(phases), func(gtx layout.Context, index int) layout.Dimensions {
-			return step(gtx, index, false)
-		})
-	}
-	if column >= gtx.Dp(stepMin) {
-		marker := gtx.Dp(rulerMarker)
-		// inside its phase the marker moves no further than its own column
-		at := float64(current*column) + within*float64(max(0, column-marker))
-		read = float32(at) / float32(max(1, width-marker))
-		steps = func(gtx layout.Context) layout.Dimensions {
-			height := 0
-			for index := range phases {
-				cell := gtx
-				cell.Constraints = layout.Constraints{Max: image.Pt(max(0, column-gtx.Dp(th.Sp.S2)), gtx.Constraints.Max.Y)}
-				offset := op.Offset(image.Pt(index*column, 0)).Push(gtx.Ops)
-				height = max(height, step(cell, index, true).Size.Y)
-				offset.Pop()
+	current, _ := phasePlace(snapshot, dream)
+	_, caption := progress(snapshot, dream)
+	return func(gtx layout.Context) layout.Dimensions {
+		children := make([]layout.FlexChild, len(phases))
+		for index, phase := range phases {
+			numeral, word, fact := th.R.Fg3, th.R.Fg3, ""
+			switch {
+			case index == current && !finished(dream):
+				numeral, word = th.R.Sel, th.R.Fg
+				// the place is the row itself, so the caption keeps only what follows the phase's name
+				if _, rest, ok := strings.Cut(caption, ", "); ok && phase == protocol.DreamBuilding {
+					fact = rest
+				}
+			case index < current || finished(dream):
+				word, fact = th.R.Fg2, i18n.T("Done")
 			}
-			return layout.Dimensions{Size: image.Pt(width, height)}
+			children[index] = layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				gtx.Constraints = layout.Exact(image.Pt(gtx.Constraints.Max.X, gtx.Dp(phaseRow)))
+				return layout.Inset{Left: th.Sp.S3, Right: th.Sp.S3}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+					return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Baseline}.Layout(gtx,
+						layout.Rigid(kit.Text(th.Theme, th.T.MonoSm, numeral, kit.Pad2(index+1))),
+						layout.Rigid(layout.Spacer{Width: th.Sp.S3}.Layout),
+						layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+							return kit.Label{Style: th.T.Body, Color: word, MaxLines: 1}.Layout(gtx, th.Theme, phaseWord(phase))
+						}),
+						layout.Rigid(teamsui.Fact(th, fact)),
+					)
+				})
+			})
 		}
+		gtx.Constraints.Min.X = gtx.Constraints.Max.X
+		return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
 	}
-	return stack(gtx,
-		steps,
-		gap(th.Sp.S2),
-		func(gtx layout.Context) layout.Dimensions { return s.ruler.Layout(gtx, th.Theme, min(max(read, 0), 1)) },
-		gap(th.Sp.S2),
-		look.Paragraph(th, th.T.Caption, th.R.Fg2, caption),
-	)
 }
 
 // the step the dream stands on and how far through it, which only building measures: by its pieces finished
@@ -119,30 +83,28 @@ func phasePlace(snapshot state.Snapshot, dream protocol.Team) (index int, within
 	return index, float64(done) / float64(len(pieces))
 }
 
-// what the manager is doing or held on, in a sentence
+// what the manager is doing or held on, as the header's one line of state
 func heldSentence(now time.Time, snapshot state.Snapshot, dream protocol.Team) string {
 	task, _ := standingTask(snapshot, dream)
 	switch {
 	case dream.Dream.Done != nil:
-		return i18n.Tf("You accepted it %s.", look.Ago(now, *dream.Dream.Done))
-	case finished(dream):
-		return i18n.T("You accepted it.")
-	case dream.Paused:
-		return i18n.T("Paused. Resume lets the team go on.")
+		return i18n.Tf("You accepted it %s", look.Ago(now, *dream.Dream.Done))
+	case finished(dream), dream.Paused:
+		return ""
 	case stalled(snapshot, dream) && managerMissing(snapshot, dream):
-		return i18n.T("The manager's model cannot run now.")
+		return i18n.T("The manager's model cannot run now")
 	case stalled(snapshot, dream):
-		return i18n.T("The manager is not running. Resume starts it again.")
+		return i18n.T("The manager is not running")
 	case dream.Dream.Phase == protocol.DreamPresenting:
-		return i18n.T("The manager presented the dream and waits for your answer.")
+		return i18n.T("The manager waits for your answer to its presentation")
 	case task.Waiting == protocol.WaitingOnYou || task.Status == protocol.TaskNeedsYou:
-		return i18n.T("The manager waits for your answer to its question.")
+		return i18n.T("The manager waits for your answer")
 	case task.Waiting == protocol.WaitingOnMembers:
-		return i18n.Tf("The manager waits on its team: %s.", working(snapshot, dream))
+		return i18n.Tf("The manager waits on its team, %s", working(snapshot, dream))
 	case task.Status == protocol.TaskWorking:
-		return i18n.T("The manager is at work.")
+		return i18n.T("The manager is at work")
 	}
-	return i18n.T("The manager starts when there is room.")
+	return i18n.T("The manager starts when there is room")
 }
 
 // nothing can run the model the manager is on: its provider is off, has no key, or its server is down

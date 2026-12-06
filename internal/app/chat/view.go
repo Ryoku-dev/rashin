@@ -39,10 +39,12 @@ type viewState struct {
 	visible []int
 	turnOf  []int
 	// a finished turn's work folds into its first work row
-	folds    map[int]*foldInfo
-	overlays *look.Overlays
-	features func(string) bool
-	session  string
+	folds map[int]*foldInfo
+	// memory lines that stand together fold into their first, by how many there are
+	memoryRuns map[int]int
+	overlays   *look.Overlays
+	features   func(string) bool
+	session    string
 	// calls the view makes to the daemon itself, the place it opens what they return in, and where it says how they went
 	artifactCall   func(string, any, any, func(error))
 	artifactOpen   func(string)
@@ -143,11 +145,11 @@ func (state *viewState) layout(
 	}
 	state.releaseMarked(gtx)
 	state.watchPresses(gtx)
+	state.session = info.ID
 	state.buildVisible(model)
 	state.updateTurnHover(gtx)
 	busy := model.activeTurn != nil
 	state.busy, state.working, state.runsHere = busy, busy && info.State == protocol.StateWorking, info.Kind == protocol.KindAsk
-	state.session = info.ID
 	class := look.ClassFor(float32(gtx.Constraints.Max.X) / max(gtx.Metric.PxPerDp, .001))
 	lastTurn := state.lastTurn(model)
 	state.waiting = oldestOpen(model)
@@ -216,8 +218,10 @@ func (state *viewState) buildVisible(model *modelState) {
 	state.visible = state.visible[:0]
 	state.turnOf = state.turnOf[:0]
 	state.folds = state.foldTurns(model)
+	state.memoryRuns = memoryRuns(model)
 	turn := 0
 	folded := false
+	memoryFolded := false
 	for index := range model.rows {
 		row := &model.rows[index]
 		if row.kind == rowUser {
@@ -226,6 +230,15 @@ func (state *viewState) buildVisible(model *modelState) {
 		state.turnOf = append(state.turnOf, turn)
 		if row.kind == rowTerminal && model.terminalOwners[row.key] != "" || row.kind == rowTool && len(row.tools) == 0 {
 			continue
+		}
+		if row.kind == rowMemory {
+			if _, anchor := state.memoryRuns[index]; anchor {
+				memoryFolded = !state.workVisual(state.memoryRunKey(row)).open
+			} else if memoryFolded {
+				continue
+			}
+		} else {
+			memoryFolded = false
 		}
 		if fold := state.folds[index]; fold != nil {
 			folded = !state.workVisual(foldKey(index)).open

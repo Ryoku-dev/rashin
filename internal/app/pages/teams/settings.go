@@ -20,22 +20,20 @@ import (
 	"github.com/Ryoku-dev/rashin/internal/protocol"
 )
 
+// the items of the tab's list, in order: the common groups, the fold of the rest, the danger zone
 const (
 	sectionIdentity = iota
-	sectionCrew
-	sectionAccess
 	sectionPermissions
 	sectionBudget
-	sectionNotifications
-	sectionMemory
-	sectionSkills
+	sectionMore
+	sectionDanger
 	sectionCount
 )
 
 // how many of its tasks a team may run at once: 0 follows Settings, Teams
 var runningValues = [...]int{0, 1, 2, 3, protocol.TeamsPerTeamMax}
 
-// eight settings groups; export and removal stay at the foot, outside the index
+// the common groups open, the rest under More options, the danger zone at the foot
 type settingsTab struct {
 	scroll look.Scroller
 	// the team and its last change the fields were filled from
@@ -45,10 +43,6 @@ type settingsTab struct {
 	folder                 env.PathField
 	identityBase           identity
 	identityBar            saveBar
-
-	members map[string]*memberRow
-	add     kit.Plaque
-	every   kit.Plaque
 
 	screen, mail kit.Toggle
 	tools        teamsui.Held[protocol.TeamTools]
@@ -78,11 +72,10 @@ type settingsTab struct {
 	memory teamsui.TeamMemoryForm
 	skills skillsSection
 
-	export, pause, clear, remove kit.Plaque
-}
+	more      kit.Plaque
+	disclosed kit.Disclosure
 
-type memberRow struct {
-	edit, drop kit.IconPlaque
+	clear, remove kit.Plaque
 }
 
 type credentialRow struct {
@@ -173,17 +166,47 @@ func (s *settingsTab) layoutGroups(gtx layout.Context, e *env.Env, groups []layo
 func (s *settingsTab) groups(gtx layout.Context, e *env.Env, p *Page, team protocol.Team) []layout.Widget {
 	snapshot := e.Snapshot()
 	return []layout.Widget{
-		s.identitySection(gtx, e, p, team),
-		s.crewSection(gtx, e, p, snapshot, team),
-		s.accessSection(gtx, e, snapshot, team),
+		s.identitySection(gtx, e, team),
 		s.permissionsSection(e, snapshot, team),
 		s.budgetSection(gtx, e, snapshot, team),
-		s.notifySection(e, snapshot, team),
-		s.memorySection(e, team),
-		s.skills.layout(e, snapshot, team),
-		s.exportSection(gtx, e, team),
+		s.moreSection(gtx, e, snapshot, team),
 		s.dangerSection(gtx, e, p, snapshot, team),
-		func(gtx layout.Context) layout.Dimensions { return p.colophon(gtx, e) },
+	}
+}
+
+// tools, notifications, memory and skills fold under More options, which stays in place to close them again
+func (s *settingsTab) moreSection(gtx layout.Context, e *env.Env, snapshot appstate.Snapshot, team protocol.Team) layout.Widget {
+	th := e.Theme
+	s.more.Kind, s.more.Small = kit.PlaqueQuiet, true
+	s.more.Label, s.more.Icon = i18n.T("More options"), look.Icon.ExpandMore
+	if s.disclosed.Open {
+		s.more.Icon = look.Icon.ExpandLess
+	}
+	if s.more.Clicked(gtx) {
+		s.disclosed.Open = !s.disclosed.Open
+	}
+	var groups []layout.Widget
+	if s.disclosed.Open {
+		groups = []layout.Widget{
+			s.accessSection(gtx, e, snapshot, team),
+			s.notifySection(e, snapshot, team),
+			s.memorySection(e, team),
+			s.skills.layout(e, snapshot, team),
+		}
+	}
+	return func(gtx layout.Context) layout.Dimensions {
+		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return s.more.Layout(gtx, th.Theme) }),
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				return s.disclosed.Layout(gtx, th.Theme, func(gtx layout.Context) layout.Dimensions {
+					children := make([]layout.FlexChild, 0, 2*len(groups))
+					for _, group := range groups {
+						children = append(children, layout.Rigid(layout.Spacer{Height: th.Sp.S5}.Layout), layout.Rigid(group))
+					}
+					return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
+				})
+			}),
+		)
 	}
 }
 
@@ -216,7 +239,7 @@ func (b *saveBar) setting(gtx layout.Context, th *look.Theme, ready, gold bool, 
 	}}
 }
 
-func (s *settingsTab) identitySection(gtx layout.Context, e *env.Env, p *Page, team protocol.Team) layout.Widget {
+func (s *settingsTab) identitySection(gtx layout.Context, e *env.Env, team protocol.Team) layout.Widget {
 	th := e.Theme
 	now := s.identity()
 	if now.folder == team.Folder {
@@ -229,13 +252,13 @@ func (s *settingsTab) identitySection(gtx layout.Context, e *env.Env, p *Page, t
 		{Title: i18n.T("Name"), Below: true, Changed: now.name != saved.name,
 			Reset:   func() { s.name.SetText(team.Name) },
 			Control: func(gtx layout.Context) layout.Dimensions { return s.name.Layout(gtx, th.Theme) }},
-		{Title: i18n.T("Purpose"), Detail: i18n.T("Every member reads it with every task, so say what the team is for."),
+		{Title: i18n.T("Purpose"), Detail: i18n.T("Every member reads it with every task"),
 			Below: true, Changed: now.purpose != saved.purpose, Reset: func() { s.purpose.SetText(team.Purpose) },
 			Control: func(gtx layout.Context) layout.Dimensions { return s.purpose.Layout(gtx, th) }},
 		// the field's own plaque chooses a folder; the header's folder link opens it
 		{Title: i18n.T("Folder"), Below: true, Changed: now.folder != saved.folder,
 			Reset:   func() { s.folder.SetText(saved.folder) },
-			Detail:  i18n.T("Where the team works and keeps what it makes. Choosing another folder does not move the files."),
+			Detail:  i18n.T("Where the team works and keeps what it makes. Choosing another does not move the files"),
 			Control: func(gtx layout.Context) layout.Dimensions { return s.folder.Layout(gtx, e) }},
 	}
 	s.identityBar.shown = now != saved
@@ -256,114 +279,8 @@ func (s *settingsTab) identitySection(gtx layout.Context, e *env.Env, p *Page, t
 				updateTeam(e, team.ID, patch, done)
 			}))
 	}
-	made := i18n.Tf("Made %s", team.Created.Local().Format("2 Jan 2006"))
-	if template, ok := templateByID(p.templates.List(e), team.Template); ok {
-		rows = append(rows, look.Setting{Title: i18n.Tf("Made from %s", template.Name), Detail: made})
-	} else {
-		rows = append(rows, look.Setting{Title: made})
-	}
-	changed := 0
-	if s.identityBar.shown {
-		changed++
-	}
-	if s.budget() != team.Budget {
-		changed++
-	}
 	return func(gtx layout.Context) layout.Dimensions {
-		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				return look.SpecStrip(gtx, th, []look.Spec{
-					{Label: i18n.T("Members"), Value: kit.Pad2(len(team.Members))},
-					{Label: i18n.T("Settings"), Value: kit.Pad2(sectionCount)},
-					{Label: i18n.T("Changed"), Value: kit.Pad2(changed), Lit: changed > 0},
-				})
-			}),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S5}.Layout),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				return look.SettingsSection(gtx, th, look.Head{Title: i18n.T("Identity"), Number: 1, Of: sectionCount}, rows)
-			}),
-		)
-	}
-}
-
-func (s *settingsTab) memberRow(id string) *memberRow {
-	if s.members == nil {
-		s.members = make(map[string]*memberRow)
-	}
-	row := s.members[id]
-	if row == nil {
-		row = new(memberRow)
-		s.members[id] = row
-	}
-	return row
-}
-
-func (s *settingsTab) crewSection(gtx layout.Context, e *env.Env, p *Page, snapshot appstate.Snapshot, team protocol.Team) layout.Widget {
-	th := e.Theme
-	rows := make([]look.Setting, 0, len(team.Members)+2)
-	for _, member := range team.Members {
-		row := s.memberRow(member.ID)
-		row.edit.Kind, row.edit.Small, row.edit.Icon = kit.PlaqueQuiet, true, look.Icon.Rename
-		row.edit.Description = i18n.Tf("Edit %s", member.Name)
-		row.drop.Kind, row.drop.Small, row.drop.Icon = kit.PlaqueQuiet, true, look.Icon.Delete
-		row.drop.Description = i18n.Tf("Remove %s", member.Name)
-		if row.edit.Clicked(gtx) {
-			p.editMember(team, member)
-		}
-		if row.drop.Clicked(gtx) && len(team.Members) > 1 {
-			p.removeMember(team, member)
-		}
-		engine := teamsui.MemberEngine(snapshot, member)
-		detail := engine.Line()
-		if engine.Missing {
-			detail = i18n.Tf("%s cannot run now", engine.Short())
-		}
-		rows = append(rows, look.Setting{
-			Title: member.Name, Detail: detail,
-			Control: s.memberActions(e, team, member, row),
-		})
-	}
-	s.add.Kind, s.add.Small, s.add.Icon, s.add.Label = kit.PlaqueTonal, true, look.Icon.Add, i18n.T("Add member")
-	full := len(team.Members) >= membersMax
-	if s.add.Clicked(gtx) && !full {
-		p.addMember(team)
-	}
-	s.every.Kind, s.every.Small, s.every.Icon, s.every.Label = kit.PlaqueTonal, true, look.Icon.Agents, i18n.T("Set every member's model")
-	if s.every.Clicked(gtx) && len(team.Members) > 0 {
-		p.setEveryEngine(team)
-	}
-	rows = append(rows,
-		look.Setting{Title: i18n.T("Add member"), Detail: i18n.Tf("A team has one to %d members, its lead included.", membersMax),
-			Control: func(gtx layout.Context) layout.Dimensions {
-				if full {
-					gtx = gtx.Disabled()
-				}
-				return s.add.Layout(gtx, th.Theme)
-			}},
-		look.Setting{Title: i18n.T("Member models"), Detail: i18n.Tf("Members on the teams default run %s.", teamsui.DefaultEngine(snapshot).Place()),
-			Control: func(gtx layout.Context) layout.Dimensions { return s.every.Layout(gtx, th.Theme) }},
-	)
-	return func(gtx layout.Context) layout.Dimensions {
-		return look.SettingsSection(gtx, th, look.Head{Title: i18n.T("Crew and models"), Number: 2, Of: sectionCount}, rows)
-	}
-}
-
-func (s *settingsTab) memberActions(e *env.Env, team protocol.Team, member protocol.Member, row *memberRow) layout.Widget {
-	th := e.Theme
-	return func(gtx layout.Context) layout.Dimensions {
-		return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-			layout.Rigid(teamsui.Mark(th, member.Name, 32, member.Lead)),
-			layout.Rigid(layout.Spacer{Width: th.Sp.S2}.Layout),
-			layout.Flexed(1, kit.Text(th.Theme, th.T.Detail, th.R.Fg2, member.Title)),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return row.edit.Layout(gtx, th.Theme) }),
-			layout.Rigid(layout.Spacer{Width: th.Sp.S1}.Layout),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				if len(team.Members) <= 1 {
-					gtx = gtx.Disabled()
-				}
-				return row.drop.Layout(gtx, th.Theme)
-			}),
-		)
+		return look.SettingsSection(gtx, th, look.Head{Title: i18n.T("Identity")}, rows)
 	}
 }
 
@@ -374,7 +291,7 @@ func (s *settingsTab) accessSection(gtx layout.Context, e *env.Env, snapshot app
 	rows = append(rows, s.mailTrustRows(gtx, e, snapshot, team)...)
 	rows = append(rows, s.accessRows(gtx, e, team)...)
 	return func(gtx layout.Context) layout.Dimensions {
-		return look.SettingsSection(gtx, th, look.Head{Title: i18n.T("Tools and access"), Number: 3, Of: sectionCount}, rows)
+		return look.SettingsSection(gtx, th, look.Head{Title: i18n.T("Tools and access")}, rows)
 	}
 }
 
@@ -395,8 +312,8 @@ func (s *settingsTab) toolRows(e *env.Env, team protocol.Team) []look.Setting {
 		}
 	}
 	return []look.Setting{
-		{Title: i18n.T("Its own screen"), Detail: i18n.T("Opens apps on a hidden screen you can watch. It does not ask each time."), Control: toggle(i18n.T("Its own screen"), &s.screen)},
-		{Title: i18n.T("Mail"), Detail: i18n.T("Writes mail; every mail asks you first unless you trust its recipient."), Control: toggle(i18n.T("Mail"), &s.mail)},
+		{Title: i18n.T("Its own screen"), Detail: i18n.T("Opens apps on a hidden screen you can watch"), Control: toggle(i18n.T("Its own screen"), &s.screen)},
+		{Title: i18n.T("Mail"), Detail: i18n.T("Writes mail and asks you first, unless you trust the recipient"), Control: toggle(i18n.T("Mail"), &s.mail)},
 	}
 }
 
@@ -586,12 +503,11 @@ func (s *settingsTab) permissionsSection(e *env.Env, snapshot appstate.Snapshot,
 			}
 			return dimensions
 		}},
-		{Title: i18n.T("Sandbox"), Detail: i18n.T("It runs in a sandbox: it can change only its folder and the folders above.")},
 	}
 	warning := warningSlab(th, snapshot, team)
 	return func(gtx layout.Context) layout.Dimensions {
 		children := []layout.FlexChild{layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return look.SettingsSection(gtx, th, look.Head{Title: i18n.T("Permissions"), Number: 4, Of: sectionCount}, rows)
+			return look.SettingsSection(gtx, th, look.Head{Title: i18n.T("Permissions")}, rows)
 		})}
 		if warning != nil {
 			children = append(children, layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout), layout.Rigid(warning))
@@ -651,7 +567,7 @@ func (s *settingsTab) budgetSection(gtx layout.Context, e *env.Env, snapshot app
 			func(done func(error)) { updateTeam(e, team.ID, map[string]any{"budget": budget}, done) }))
 	}
 	return func(gtx layout.Context) layout.Dimensions {
-		return look.SettingsSection(gtx, th, look.Head{Title: i18n.T("Budget and limits"), Number: 5, Of: sectionCount}, rows)
+		return look.SettingsSection(gtx, th, look.Head{Title: i18n.T("Budget and limits")}, rows)
 	}
 }
 
@@ -711,7 +627,7 @@ func (s *settingsTab) notifySection(e *env.Env, snapshot appstate.Snapshot, team
 		})
 	}
 	return func(gtx layout.Context) layout.Dimensions {
-		return look.SettingsSection(gtx, th, look.Head{Title: i18n.T("Notifications"), Number: 6, Of: sectionCount}, rows)
+		return look.SettingsSection(gtx, th, look.Head{Title: i18n.T("Notifications")}, rows)
 	}
 }
 
@@ -721,22 +637,7 @@ func (s *settingsTab) memorySection(e *env.Env, team protocol.Team) layout.Widge
 		updateTeam(e, team.ID, map[string]any{"memory": memory}, done)
 	})
 	return func(gtx layout.Context) layout.Dimensions {
-		return look.SettingsSection(gtx, th, look.Head{Title: i18n.T("Memory"), Number: 7, Of: sectionCount}, rows)
-	}
-}
-
-func (s *settingsTab) exportSection(gtx layout.Context, e *env.Env, team protocol.Team) layout.Widget {
-	th := e.Theme
-	s.export.Kind, s.export.Small, s.export.Icon, s.export.Label = kit.PlaqueTonal, true, look.Icon.Export, i18n.T("Export team")
-	if s.export.Clicked(gtx) {
-		exportTeam(e, team)
-	}
-	rows := []look.Setting{{
-		Title: i18n.T("Export team"), Detail: i18n.T("Writes the team into its folder as a file you can import elsewhere, without its history or any credential value."),
-		Control: func(gtx layout.Context) layout.Dimensions { return s.export.Layout(gtx, th.Theme) },
-	}}
-	return func(gtx layout.Context) layout.Dimensions {
-		return look.SettingsSection(gtx, th, look.Head{Title: i18n.T("Export")}, rows)
+		return look.SettingsSection(gtx, th, look.Head{Title: i18n.T("Memory")}, rows)
 	}
 }
 
@@ -754,40 +655,26 @@ func finishedTasks(snapshot appstate.Snapshot, team string) int {
 func (s *settingsTab) dangerSection(gtx layout.Context, e *env.Env, p *Page, snapshot appstate.Snapshot, team protocol.Team) layout.Widget {
 	th := e.Theme
 	finished := finishedTasks(snapshot, team.ID)
-	s.pause.Kind, s.pause.Small, s.pause.Icon, s.pause.Label = kit.PlaqueTonal, true, look.Icon.Pause, i18n.T("Pause")
-	pause := i18n.T("Nothing new starts and its working tasks stop until you resume it.")
-	switch {
-	case team.Paused && team.PauseReason == protocol.PausedByBudget:
-		s.pause.Icon, s.pause.Label = look.Icon.Play, i18n.T("Resume")
-		pause = i18n.Tf("It stopped at its limit. Resuming raises the limit to %s tokens a month.", teamsui.Tokens(raisedLimit(team)))
-	case team.Paused:
-		s.pause.Icon, s.pause.Label = look.Icon.Play, i18n.T("Resume")
-		pause = i18n.T("It is paused. Resuming lets it start tasks and routines again.")
-	}
 	s.clear.Kind, s.clear.Small, s.clear.Icon, s.clear.Label = kit.PlaqueDangerLine, true, look.Icon.Delete, i18n.T("Clear")
 	s.remove.Kind, s.remove.Small, s.remove.Icon, s.remove.Label = kit.PlaqueDangerLine, true, look.Icon.Delete, i18n.T("Delete team")
-	if s.pause.Clicked(gtx) {
-		togglePause(e, team)
-	}
 	if s.clear.Clicked(gtx) && finished > 0 {
 		p.remove.openClear(team, finished)
 	}
 	if s.remove.Clicked(gtx) {
 		p.remove.open(team)
 	}
-	clearing := i18n.T("No finished task to clear.")
+	clearing := i18n.T("No finished task to clear")
 	if finished > 0 {
-		clearing = i18n.Tf("%s finished. They go with their conversations; what they made stays in the folder.", tasksWord(finished))
+		clearing = i18n.Tf("%s finished. What they made stays in the folder", tasksWord(finished))
 	}
 	rows := []look.Setting{
-		{Title: s.pause.Label, Detail: pause, Control: func(gtx layout.Context) layout.Dimensions { return s.pause.Layout(gtx, th.Theme) }},
 		{Title: i18n.T("Clear finished tasks"), Detail: clearing, Control: func(gtx layout.Context) layout.Dimensions {
 			if finished == 0 {
 				gtx = gtx.Disabled()
 			}
 			return s.clear.Layout(gtx, th.Theme)
 		}},
-		{Title: i18n.T("Delete team"), Detail: i18n.T("Its tasks, routines and grants go. Its folder and what is in it stay."),
+		{Title: i18n.T("Delete team"), Detail: i18n.T("Its tasks, routines and grants go. Its folder stays"),
 			Control: func(gtx layout.Context) layout.Dimensions { return s.remove.Layout(gtx, th.Theme) }},
 	}
 	return func(gtx layout.Context) layout.Dimensions {

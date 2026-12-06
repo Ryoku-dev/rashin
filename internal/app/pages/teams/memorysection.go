@@ -3,7 +3,6 @@ package teams
 import (
 	"fmt"
 	"slices"
-	"strconv"
 	"strings"
 
 	"gioui.org/layout"
@@ -23,16 +22,12 @@ import (
 // a team keeps far fewer, and the brief has to see them all
 const teamMemoryRead = 500
 
-// managing them belongs to the Memory page, so the Overview only shows the newest
-const teamMemoryRows = 3
-
 // one place changes memories, so the Overview reads and links rather than edits
 type memorySection struct {
 	facts teamMemories
 	card  memoryCard
 
 	preview, open, close kit.Plaque
-	report               kit.Click
 	sheet                memoryui.Sheet
 	sheetScroll          look.Scroller
 }
@@ -87,6 +82,7 @@ func (c *memoryCard) want(e *env.Env) {
 
 func teamScope(team string) string { return protocol.MemoryTeamPrefix + team }
 
+// one line of what the team keeps, with the brief it hands a run and the page that changes what it keeps
 func (m *memorySection) layout(gtx layout.Context, e *env.Env, team protocol.Team) layout.Dimensions {
 	th := e.Theme
 	m.facts.want(e, team.ID)
@@ -94,53 +90,41 @@ func (m *memorySection) layout(gtx layout.Context, e *env.Env, team protocol.Tea
 		m.card.want(e)
 	}
 	all, total, loaded := m.facts.of(team.ID)
-	m.open.Kind, m.open.Small, m.open.Icon, m.open.Label = kit.PlaqueTonal, true, look.Icon.Memory, i18n.T("Open memory")
+	m.preview.Kind, m.preview.Small, m.preview.Label = kit.PlaqueQuiet, true, i18n.T("Preview the brief")
+	m.open.Kind, m.open.Small, m.open.Label = kit.PlaqueQuiet, true, i18n.T("Open memory")
+	if m.preview.Clicked(gtx) {
+		m.sheet.Open(e)
+	}
 	if m.open.Clicked(gtx) {
 		e.OpenMemory(env.MemoryPlace{Filter: env.MemoryTeams, Scope: teamScope(team.ID)})
 	}
 	return look.Section(gtx, th, look.Head{Title: i18n.T("Memory")}, func(gtx layout.Context) layout.Dimensions {
 		return look.HoldUntil(gtx, loaded, func(gtx layout.Context) layout.Dimensions {
-			claim, proof := memoryLead(team, all, total)
-			children := []layout.FlexChild{
-				layout.Rigid(look.Paragraph(th, th.T.Proof, th.R.Fg, strings.TrimSpace(claim+" "+proof))),
-				layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout),
-				layout.Rigid(func(gtx layout.Context) layout.Dimensions { return m.layoutCarried(gtx, e, team, all) }),
-			}
-			for _, memory := range all[:min(len(all), teamMemoryRows)] {
-				children = append(children, layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout), layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-					return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-						layout.Rigid(func(gtx layout.Context) layout.Dimensions { return memoryui.FactText(gtx, th, th.R.Fg, memory.Text) }),
-						layout.Rigid(look.Paragraph(th, th.T.Caption, th.R.Fg3, memoryui.Proof(gtx.Now, memory))),
-					)
-				}))
-			}
-			children = append(children,
-				layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout),
-				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-					return look.Flow{Gap: th.Sp.S2, LineGap: th.Sp.S2}.Layout(gtx, 2, func(gtx layout.Context, index int) layout.Dimensions {
-						if index == 0 {
-							return m.preview.Layout(gtx, th.Theme)
-						}
-						return m.open.Layout(gtx, th.Theme)
-					})
+			gtx.Constraints.Min.X = gtx.Constraints.Max.X
+			return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
+				layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+					return kit.Label{Style: th.T.Body, Color: th.R.Fg2, MaxLines: 1}.Layout(gtx, th.Theme, memoryLine(team, all, total))
 				}),
+				layout.Rigid(layout.Spacer{Width: th.Sp.S3}.Layout),
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions { return m.preview.Layout(gtx, th.Theme) }),
+				layout.Rigid(layout.Spacer{Width: th.Sp.S2}.Layout),
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions { return m.open.Layout(gtx, th.Theme) }),
 			)
-			return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
 		})
 	})
 }
 
 // a team with memory off says so instead of a count that means nothing
-func memoryLead(team protocol.Team, all []protocol.Memory, total int) (string, string) {
-	if !team.TeamMemory().Remember {
-		return i18n.Tf("%s remembers nothing between runs.", team.Name), ""
+func memoryLine(team protocol.Team, all []protocol.Memory, total int) string {
+	switch {
+	case !team.TeamMemory().Remember:
+		return i18n.T("Remembers nothing between runs")
+	case total == 0:
+		return i18n.T("Remembers nothing yet")
 	}
-	if total == 0 {
-		return i18n.Tf("%s remembers nothing yet.", team.Name), i18n.T("What its members learn in a run is kept for the next one.")
-	}
-	claim := i18n.Tf("%s remembers %s things.", team.Name, look.Count(total))
+	claim := i18n.Tf("Remembers %d things", total)
 	if total == 1 {
-		claim = i18n.Tf("%s remembers one thing.", team.Name)
+		claim = i18n.T("Remembers one thing")
 	}
 	var last *protocol.Memory
 	for index := range all {
@@ -149,78 +133,9 @@ func memoryLead(team protocol.Team, all []protocol.Memory, total int) (string, s
 		}
 	}
 	if last == nil {
-		return claim, i18n.T("None of it came from a run yet.")
+		return claim
 	}
-	return claim, i18n.Tf("It last learned from the run on %s.", look.DayName(last.Created.Local().Format("2006-01-02")))
-}
-
-// the link opens the task, so the report the next run gets can be read in full
-func (m *memorySection) layoutCarried(gtx layout.Context, e *env.Env, team protocol.Team, all []protocol.Memory) layout.Dimensions {
-	th := e.Theme
-	snapshot := e.Snapshot()
-	settings := team.TeamMemory()
-	m.preview.Kind, m.preview.Small, m.preview.Label = kit.PlaqueTonal, true, i18n.T("Preview the brief")
-	if m.preview.Clicked(gtx) {
-		m.sheet.Open(e)
-	}
-	report, reported := teamsui.NewestReport(snapshot, team.ID)
-	if m.report.Clicked(gtx) && reported {
-		teamsui.OpenTask(e, report.ID)
-	}
-	lastReport := func(gtx layout.Context) layout.Dimensions {
-		if !reported {
-			return kit.Text(th.Theme, th.T.Detail, th.R.Fg2, i18n.T("No run has reported yet."))(gtx)
-		}
-		return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Baseline}.Layout(gtx,
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return look.Link(gtx, th, &m.report, reportName(report)) }),
-			layout.Rigid(kit.Text(th.Theme, th.T.Detail, th.R.Fg2, i18n.Tf(", %s", look.DayName(report.Report.At.Local().Format("2006-01-02"))))),
-		)
-	}
-	brief, kept := teamBrief(team, all, m.card.text)
-	inBrief := i18n.Tf("%d, about %s characters", kept, roughly(len([]rune(brief))))
-	switch {
-	case !settings.Remember:
-		inBrief = i18n.T("None, Remember between runs is off.")
-	case kept == 0:
-		inBrief = i18n.T("None yet.")
-	}
-	fact := func(name string, value layout.Widget) layout.FlexChild {
-		return layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return layout.Inset{Bottom: th.Sp.S2}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-					layout.Rigid(kit.Text(th.Theme, th.T.Caption, th.R.Fg3, name)),
-					layout.Rigid(value),
-				)
-			})
-		})
-	}
-	children := []layout.FlexChild{
-		fact(i18n.T("Last report"), lastReport),
-		fact(i18n.T("Memories in its brief"), kit.Text(th.Theme, th.T.Detail, th.R.Fg, inBrief)),
-	}
-	if !settings.CarryReport {
-		children = append(children, layout.Rigid(quiet(th, i18n.T("Not carried, Carry the last report is off."))))
-	}
-	return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
-}
-
-func reportName(task protocol.TeamTask) string {
-	if task.Report.Title != "" {
-		return task.Report.Title
-	}
-	return task.Title
-}
-
-// a size the brief only roughly keeps reads better rounded
-func roughly(count int) string {
-	if count >= 100 {
-		count = (count + 50) / 100 * 100
-	}
-	digits := strconv.Itoa(count)
-	for at := len(digits) - 3; at > 0; at -= 3 {
-		digits = digits[:at] + "," + digits[at:]
-	}
-	return digits
+	return i18n.Tf("%s, last learned %s", claim, look.DayName(last.Created.Local().Format("2006-01-02")))
 }
 
 // built with the daemon's own functions so the preview never drifts from what a run gets

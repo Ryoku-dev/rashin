@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"gioui.org/layout"
+	"gioui.org/unit"
 
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/kit"
 	"github.com/ryoku-dev/ryoku/docs/lithic/library/go/palette"
@@ -32,12 +33,11 @@ type overviewState struct {
 	prune   pruneWorktrees
 	cleanup cleanupWorktrees
 
-	commits commitTrend
+	commits recentCommits
 }
 
 type worktreeRowState struct {
-	tablet   resourceRow
-	start    kit.Plaque
+	row      listRow
 	session  kit.Plaque
 	changes  kit.Plaque
 	terminal kit.IconPlaque
@@ -52,7 +52,7 @@ type worktreeRowState struct {
 	ports                 protocol.PortsResult
 	portsLoaded           bool
 	portOpen              map[int]*kit.Plaque
-	sessions              map[string]*resourceRow
+	sessions              map[string]*listRow
 }
 
 func (o *overviewState) init() { o.rows = make(map[string]*worktreeRowState) }
@@ -60,7 +60,7 @@ func (o *overviewState) init() { o.rows = make(map[string]*worktreeRowState) }
 func (o *overviewState) row(path string) *worktreeRowState {
 	row := o.rows[path]
 	if row == nil {
-		row = &worktreeRowState{portOpen: make(map[int]*kit.Plaque), sessions: make(map[string]*resourceRow)}
+		row = &worktreeRowState{portOpen: make(map[int]*kit.Plaque), sessions: make(map[string]*listRow)}
 		o.rows[path] = row
 	}
 	return row
@@ -76,14 +76,14 @@ func (o *overviewState) layout(gtx layout.Context, e *env.Env, page *pageState) 
 	page.worktree = selected.Path
 	list := func(gtx layout.Context) layout.Dimensions { return o.layoutList(gtx, e, page, worktrees, selected) }
 	detail := func(gtx layout.Context) layout.Dimensions { return o.layoutDetail(gtx, e, page, selected) }
-	return (splitPane{Stacked: 260}).Layout(gtx, e.Theme, list, detail)
+	return (splitPane{List: worktreeListWidth, Stacked: 200}).Layout(gtx, e.Theme, list, detail)
 }
 
 func (o *overviewState) layoutEmpty(gtx layout.Context, e *env.Env, page *pageState) layout.Dimensions {
 	info, _ := page.projectInfo(e)
-	body := i18n.T("Its worktrees appear here once the repository has been read.")
+	body := i18n.T("Its worktrees appear here once the repository is read.")
 	if !info.Git {
-		body = i18n.T("This folder has no Git repository, so it has no worktrees, graph or changes. Agents can still work in it.")
+		body = i18n.T("This folder has no Git repository; agents can still work in it.")
 	}
 	return kit.Empty{Icon: look.Icon.Branch, Title: i18n.T("No worktrees"), Body: body}.Layout(gtx, e.Theme.Theme)
 }
@@ -97,25 +97,19 @@ func (o *overviewState) layoutList(
 ) layout.Dimensions {
 	th := e.Theme
 	snapshot := e.Snapshot()
-	return layout.Inset{Top: th.Sp.S3, Left: th.Sp.S3, Right: th.Sp.S2}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+	return layout.Inset{Top: th.Sp.S3, Left: th.Sp.S2, Right: th.Sp.S2}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
 		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return o.layoutTools(gtx, e, page) }),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout),
+			layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout),
 			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-				o.list.Gap = gtx.Dp(4)
+				o.list.Gap = gtx.Dp(look.SideRowGap)
 				return o.list.Layout(gtx, th, len(worktrees), func(gtx layout.Context, index int) layout.Dimensions {
 					worktree := worktrees[index]
-					row := o.row(worktree.Path)
-					row.start.Kind, row.start.Small, row.start.Label = kit.PlaqueTonal, true, i18n.T("New session")
-					if row.start.Clicked(gtx) {
-						page.newSession(e, worktree.Path)
-					}
-					if row.tablet.Clicked(gtx) {
+					state := o.row(worktree.Path)
+					if state.row.Clicked(gtx) {
 						e.NavigateWork(page.project, TabOverview, worktree.Path)
 					}
-					content := worktreeResource(snapshot, worktree)
-					content.Action = &row.start
-					return row.tablet.Layout(gtx, th, content, worktree.Path == selected.Path)
+					return state.row.Layout(gtx, th, worktreeContent(snapshot, worktree), worktree.Path == selected.Path)
 				})
 			}),
 		)
@@ -124,22 +118,19 @@ func (o *overviewState) layoutList(
 
 func (o *overviewState) layoutTools(gtx layout.Context, e *env.Env, page *pageState) layout.Dimensions {
 	th := e.Theme
-	// the pane's one gold action is starting a session in the worktree that is shown
-	o.fresh.Kind, o.fresh.Small, o.fresh.Icon, o.fresh.Label = kit.PlaqueTonal, true, look.Icon.Add, i18n.T("New worktree")
+	o.fresh.Kind, o.fresh.Small, o.fresh.Icon, o.fresh.Label = kit.PlaqueQuiet, true, look.Icon.Add, i18n.T("New worktree")
 	if o.fresh.Clicked(gtx) {
 		info, _ := page.projectInfo(e)
 		o.openNew(e, page, info)
 	}
-	o.more.Kind, o.more.Icon, o.more.Description = kit.PlaqueQuiet, look.Icon.More, i18n.T("Clean up, prune and repair")
+	o.more.Kind, o.more.Small, o.more.Icon, o.more.Description = kit.PlaqueQuiet, true, look.Icon.More, i18n.T("Clean up, prune and repair")
 	if o.more.Clicked(gtx) {
 		o.openTools(gtx, e, page)
 	}
 	return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return o.fresh.Layout(gtx, th.Theme) }),
 		layout.Flexed(1, layout.Spacer{}.Layout),
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return o.more.Layout(gtx, th.Theme)
-		}),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return o.more.Layout(gtx, th.Theme) }),
 	)
 }
 
@@ -181,18 +172,16 @@ func (o *overviewState) repair(e *env.Env, page *pageState) {
 	})
 }
 
-func worktreeResource(snapshot appstate.Snapshot, worktree protocol.WorktreeInfo) resourceContent {
-	content := resourceContent{Title: worktree.Name, Facts: worktreeBranch(worktree), Mark: look.Icon.Branch}
-	if worktree.Main {
-		content.Mark = look.Icon.Folder
-	}
-	content.Claim, content.Tone = worktreeClaim(snapshot, worktree)
+// a worktree's row says how it stands; its branch and folder are in its detail
+func worktreeContent(snapshot appstate.Snapshot, worktree protocol.WorktreeInfo) rowContent {
+	content := rowContent{Title: worktree.Name}
+	content.Detail, content.Tone = worktreeClaim(snapshot, worktree)
 	if status := worktree.Status; status != nil {
 		switch {
 		case status.Added+status.Removed > 0:
-			content.Proof = fmt.Sprintf("+%d −%d", status.Added, status.Removed)
+			content.TrailDiff = [2]int{status.Added, status.Removed}
 		case status.AheadBase+status.BehindBase > 0:
-			content.Proof = aheadWords(status.AheadBase, status.BehindBase)
+			content.Trail = aheadWords(status.AheadBase, status.BehindBase)
 		}
 	}
 	return content
@@ -238,62 +227,38 @@ func (o *overviewState) layoutDetail(gtx layout.Context, e *env.Env, page *pageS
 	th := e.Theme
 	row := o.row(worktree.Path)
 	o.loadPorts(e, worktree, row)
-	o.commits.load(e, page.project, gtx.Now)
+	o.commits.load(e, page.project, worktree.Path)
 	sections := []layout.Widget{
-		func(gtx layout.Context) layout.Dimensions { return o.layoutIdentity(gtx, e, page, worktree, row) },
-		func(gtx layout.Context) layout.Dimensions {
-			changed := 0
-			if status := worktree.Status; status != nil {
-				changed = status.Staged + status.Modified + status.Untracked + status.Conflicted
-			}
-			return look.SpecStrip(gtx, th, []look.Spec{
-				{Label: i18n.T("Sessions"), Value: kit.Pad2(len(worktree.Sessions))},
-				{Label: i18n.T("Changed"), Value: kit.Pad2(changed)},
-				{Label: i18n.T("Ports"), Value: kit.Pad2(len(row.ports.Ports))},
-			})
-		},
-		func(gtx layout.Context) layout.Dimensions { return look.Facts(gtx, th, worktreeFacts(th, worktree)) },
+		func(gtx layout.Context) layout.Dimensions { return o.layoutLead(gtx, e, page, worktree, row) },
 	}
 	if state := setupState(worktree, row); state != protocol.SetupDone && state != protocol.SetupNone && state != "" {
 		sections = append(sections, func(gtx layout.Context) layout.Dimensions {
 			return o.layoutSetup(gtx, e, page, worktree, row, state)
 		})
 	}
+	sections = append(sections, func(gtx layout.Context) layout.Dimensions { return look.Facts(gtx, th, worktreeFacts(th, worktree)) })
+	if len(worktree.Sessions) > 0 {
+		sections = append(sections, func(gtx layout.Context) layout.Dimensions { return o.layoutSessions(gtx, e, worktree, row) })
+	}
+	if len(row.ports.Ports) > 0 {
+		sections = append(sections, func(gtx layout.Context) layout.Dimensions { return o.layoutPorts(gtx, e, row) })
+	}
 	sections = append(sections, func(gtx layout.Context) layout.Dimensions {
-		trend, ok := o.commits.shown(page.project)
-		return look.HoldUntil(gtx, ok, func(gtx layout.Context) layout.Dimensions { return trend.Layout(gtx, th) })
-	})
-	ruled := 0
-	if len(worktree.Sessions) > 0 {
-		ruled++
-	}
-	if len(row.ports.Ports) > 0 {
-		ruled++
-	}
-	ordinal := 0
-	if len(worktree.Sessions) > 0 {
-		ordinal++
-		number := ordinal
-		sections = append(sections, func(gtx layout.Context) layout.Dimensions {
-			return o.layoutSessions(gtx, e, worktree, row, number, ruled)
+		return look.Section(gtx, th, look.Head{Title: i18n.T("Commits")}, func(gtx layout.Context) layout.Dimensions {
+			return o.commits.layout(gtx, th, worktree.Path)
 		})
-	}
-	if len(row.ports.Ports) > 0 {
-		ordinal++
-		number := ordinal
-		sections = append(sections, func(gtx layout.Context) layout.Dimensions { return o.layoutPorts(gtx, e, row, number, ruled) })
-	}
-	return o.detail.Layout(gtx, th, len(sections)+1, func(gtx layout.Context, index int) layout.Dimensions {
-		if index == len(sections) {
-			return detailColumn(gtx, th, th.Sp.S3, th.Sp.S3, func(gtx layout.Context) layout.Dimensions {
-				return page.sheet.Colophon(gtx, th, page.sheetPage(e))
-			})
+	})
+	return o.detail.Layout(gtx, th, len(sections), func(gtx layout.Context, index int) layout.Dimensions {
+		top, bottom := detailGap(th, index), unit.Dp(0)
+		if index == len(sections)-1 {
+			bottom = th.Sp.S5
 		}
-		return detailColumn(gtx, th, th.Sp.S4, th.Sp.S1, sections[index])
+		return detailColumn(gtx, th, top, bottom, sections[index])
 	})
 }
 
-func (o *overviewState) layoutIdentity(
+// the worktree's name, how its files stand, and what to do in it
+func (o *overviewState) layoutLead(
 	gtx layout.Context,
 	e *env.Env,
 	page *pageState,
@@ -302,16 +267,19 @@ func (o *overviewState) layoutIdentity(
 ) layout.Dimensions {
 	th := e.Theme
 	o.handleActs(gtx, e, page, worktree, row)
-	marks := worktreeMarks(worktree)
+	state := worktreeState(worktree)
 	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(kit.Text(th.Theme, th.T.Section, th.R.Fg, worktree.Name)),
 		layout.Rigid(layout.Spacer{Height: th.Sp.S1}.Layout),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-				layout.Rigid(look.TokenChip(th, worktreeBranch(worktree))),
-				layout.Rigid(layout.Spacer{Width: th.Sp.S2}.Layout),
-				layout.Flexed(1, kit.Text(th.Theme, th.T.Detail, th.R.Fg2, marks)),
-			)
+			children := []layout.FlexChild{layout.Rigid(kit.Text(th.Theme, th.T.Body, th.R.Fg2, state))}
+			if status := worktree.Status; status != nil && status.Added+status.Removed > 0 {
+				children = append(children,
+					layout.Rigid(layout.Spacer{Width: th.Sp.S3}.Layout),
+					layout.Rigid(look.DiffCount(th, status.Added, status.Removed, false)),
+				)
+			}
+			return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx, children...)
 		}),
 		layout.Rigid(layout.Spacer{Height: th.Sp.S4}.Layout),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return o.layoutActs(gtx, e, worktree, row) }),
@@ -325,7 +293,7 @@ func (o *overviewState) layoutActs(gtx layout.Context, e *env.Env, worktree prot
 	if setupState(worktree, row) == protocol.SetupUntrusted && row.setup.Hash != "" {
 		row.session.Kind = kit.PlaqueTonal
 	}
-	row.changes.Kind, row.changes.Icon, row.changes.Label = kit.PlaqueTonal, look.Icon.Diff, i18n.T("Open changes")
+	row.changes.Kind, row.changes.Icon, row.changes.Label = kit.PlaqueQuiet, look.Icon.Diff, i18n.T("Open changes")
 	icons := [...]struct {
 		plaque *kit.IconPlaque
 		tip    string
@@ -408,30 +376,26 @@ func (o *overviewState) openWorktreeMenu(gtx layout.Context, e *env.Env, page *p
 	})
 }
 
-func worktreeMarks(worktree protocol.WorktreeInfo) string {
-	marks := make([]string, 0, 4)
-	if worktree.Main {
-		marks = append(marks, i18n.T("The project's own folder"))
+// the working tree in words, with what sets the worktree apart when something does
+func worktreeState(worktree protocol.WorktreeInfo) string {
+	parts := make([]string, 0, 4)
+	if worktree.Missing {
+		parts = append(parts, i18n.T("Its folder is missing"))
+	} else if status := worktree.Status; status != nil {
+		parts = append(parts, workingTreeWords(status))
 	}
 	if worktree.Locked {
-		marks = append(marks, i18n.T("Locked"))
-	}
-	if worktree.Missing {
-		marks = append(marks, i18n.T("Its folder is missing"))
+		parts = append(parts, i18n.T("Locked"))
 	}
 	if worktree.Prunable {
-		marks = append(marks, i18n.T("Can be pruned"))
+		parts = append(parts, i18n.T("Can be pruned"))
 	}
-	return strings.Join(marks, ", ")
+	return strings.Join(parts, " · ")
 }
 
 func worktreeFacts(th *look.Theme, worktree protocol.WorktreeInfo) []look.FactRow {
-	rows := make([]look.FactRow, 0, 6)
+	rows := []look.FactRow{{Label: i18n.T("Branch"), Value: worktreeBranch(worktree), Mono: true}}
 	if status := worktree.Status; status != nil {
-		rows = append(rows, look.FactRow{Label: i18n.T("Working tree"), Value: workingTreeWords(status)})
-		if status.Added+status.Removed > 0 {
-			rows = append(rows, look.FactRow{Label: i18n.T("Lines"), Widget: look.DiffCount(th, status.Added, status.Removed, false)})
-		}
 		if status.Upstream != "" {
 			rows = append(rows, look.FactRow{Label: i18n.T("Upstream"), Widget: refFact(th, status.Upstream, status.Ahead, status.Behind)})
 		}
@@ -439,11 +403,7 @@ func worktreeFacts(th *look.Theme, worktree protocol.WorktreeInfo) []look.FactRo
 			rows = append(rows, look.FactRow{Label: i18n.T("Base"), Widget: refFact(th, worktree.Base, status.AheadBase, status.BehindBase)})
 		}
 	}
-	rows = append(rows,
-		look.FactRow{Label: i18n.T("Head"), Value: shortHash(worktree.Head), Mono: true},
-		look.FactRow{Label: i18n.T("Folder"), Value: paths.Short(worktree.Path), Mono: true},
-	)
-	return rows
+	return append(rows, look.FactRow{Label: i18n.T("Folder"), Value: paths.Short(worktree.Path), Mono: true})
 }
 
 // the ref is literal and stays mono, how far apart they are is said in words beside it
@@ -489,42 +449,48 @@ func workingTreeWords(status *protocol.WorktreeStatus) string {
 	return strings.Join(parts, ", ")
 }
 
-func sectionTitle(th *look.Theme, title string, number, of int) layout.Widget {
-	return func(gtx layout.Context) layout.Dimensions {
-		return layout.Inset{Bottom: th.Sp.S2}.Layout(gtx, look.SectionHead(th, look.Head{Title: title, Number: number, Of: of}))
-	}
+func (o *overviewState) layoutSessions(gtx layout.Context, e *env.Env, worktree protocol.WorktreeInfo, row *worktreeRowState) layout.Dimensions {
+	return layoutSessionRows(gtx, e, worktree.Sessions, row.sessions)
 }
 
-func (o *overviewState) layoutSessions(gtx layout.Context, e *env.Env, worktree protocol.WorktreeInfo, row *worktreeRowState, number, of int) layout.Dimensions {
+// sessions as rows under a quiet head; a row opens its session
+func layoutSessionRows(gtx layout.Context, e *env.Env, ids []string, rows map[string]*listRow) layout.Dimensions {
 	th := e.Theme
 	snapshot := e.Snapshot()
-	children := []layout.FlexChild{layout.Rigid(sectionTitle(th, i18n.T("Sessions"), number, of))}
-	for _, id := range worktree.Sessions {
-		info, ok := snapshot.Sessions[id]
-		if !ok {
-			continue
+	return look.Section(gtx, th, look.Head{Title: i18n.T("Sessions")}, func(gtx layout.Context) layout.Dimensions {
+		children := make([]layout.FlexChild, 0, len(ids))
+		for _, id := range ids {
+			info, ok := snapshot.Sessions[id]
+			if !ok {
+				continue
+			}
+			row := rows[id]
+			if row == nil {
+				row = new(listRow)
+				rows[id] = row
+			}
+			if row.Clicked(gtx) {
+				e.Navigate(protocol.TabAgent, id)
+			}
+			claim, tone := sessionClaim(info)
+			detail := info.Activity
+			if detail == "" {
+				detail = info.Preview
+			}
+			if claim != "" && detail != "" {
+				detail = claim + " · " + detail
+			} else if claim != "" {
+				detail = claim
+			}
+			content := rowContent{Title: info.Title, Detail: detail, Tone: tone}
+			children = append(children, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				return layout.Inset{Bottom: look.SideRowGap}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+					return row.Layout(gtx, th, content, false)
+				})
+			}))
 		}
-		tablet := row.sessions[id]
-		if tablet == nil {
-			tablet = new(resourceRow)
-			row.sessions[id] = tablet
-		}
-		if tablet.Clicked(gtx) {
-			e.Navigate(protocol.TabAgent, id)
-		}
-		facts := info.Activity
-		if facts == "" {
-			facts = info.Preview
-		}
-		claim, tone := sessionClaim(info)
-		content := resourceContent{Title: info.Title, Facts: facts, Claim: claim, Tone: tone, Mark: look.Icon.Agents}
-		children = append(children, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return layout.Inset{Bottom: th.Sp.S1}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				return tablet.Layout(gtx, th, content, false)
-			})
-		}))
-	}
-	return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
+		return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
+	})
 }
 
 func sessionClaim(info protocol.SessionInfo) (string, palette.Tone) {
@@ -553,28 +519,25 @@ func (o *overviewState) loadPorts(e *env.Env, worktree protocol.WorktreeInfo, ro
 	e.Call(protocol.MWorktreesPorts, protocol.WorktreeRef{Path: worktree.Path}, &row.ports, func(error) {})
 }
 
-func (o *overviewState) layoutPorts(gtx layout.Context, e *env.Env, row *worktreeRowState, number, of int) layout.Dimensions {
+func (o *overviewState) layoutPorts(gtx layout.Context, e *env.Env, row *worktreeRowState) layout.Dimensions {
 	th := e.Theme
 	ports := row.ports.Ports
-	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-		layout.Rigid(sectionTitle(th, i18n.T("Listening"), number, of)),
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return look.Flow{Gap: 8, LineGap: 8}.Layout(gtx, len(ports), func(gtx layout.Context, index int) layout.Dimensions {
-				port := ports[index]
-				plaque := row.portOpen[port.Port]
-				if plaque == nil {
-					plaque = new(kit.Plaque)
-					row.portOpen[port.Port] = plaque
-				}
-				plaque.Kind, plaque.Small, plaque.Icon = kit.PlaqueTonal, true, look.Icon.OpenInNew
-				plaque.Label = fmt.Sprintf("%d  %s", port.Port, port.Command)
-				if plaque.Clicked(gtx) {
-					e.Open(port.URL)
-				}
-				return plaque.Layout(gtx, th.Theme)
-			})
-		}),
-	)
+	return look.Section(gtx, th, look.Head{Title: i18n.T("Listening")}, func(gtx layout.Context) layout.Dimensions {
+		return look.Flow{Gap: 8, LineGap: 8}.Layout(gtx, len(ports), func(gtx layout.Context, index int) layout.Dimensions {
+			port := ports[index]
+			plaque := row.portOpen[port.Port]
+			if plaque == nil {
+				plaque = new(kit.Plaque)
+				row.portOpen[port.Port] = plaque
+			}
+			plaque.Kind, plaque.Small, plaque.Icon = kit.PlaqueTonal, true, look.Icon.OpenInNew
+			plaque.Label = fmt.Sprintf("%d  %s", port.Port, port.Command)
+			if plaque.Clicked(gtx) {
+				e.Open(port.URL)
+			}
+			return plaque.Layout(gtx, th.Theme)
+		})
+	})
 }
 
 func setupState(worktree protocol.WorktreeInfo, row *worktreeRowState) string {

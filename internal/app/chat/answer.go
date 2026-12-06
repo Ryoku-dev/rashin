@@ -83,7 +83,7 @@ func (state *viewState) layoutAnswerActions(gtx layout.Context, th *look.Theme, 
 	return look.Flow{Gap: 8, LineGap: 8}.Layout(gtx, len(actions), func(gtx layout.Context, index int) layout.Dimensions {
 		action := actions[index]
 		plaque := state.plaque(key + ":" + strconv.Itoa(index))
-		plaque.Kind, plaque.Small, plaque.Label = kit.PlaqueTonal, true, action.Label
+		plaque.Kind, plaque.Small, plaque.Label = kit.PlaqueQuiet, true, action.Label
 		switch action.Kind {
 		case protocol.ActURL:
 			plaque.Icon = look.Icon.OpenInNew
@@ -150,7 +150,7 @@ func (state *viewState) layoutCommand(gtx layout.Context, th *look.Theme, comman
 	// it runs here, in the background, unless it needs a keyboard or the conversation cannot run it
 	here := state.runsHere && !command.Terminal
 	run := state.plaque(key + ":run")
-	run.Kind, run.Small, run.Label = kit.PlaqueTonal, true, i18n.T("Run in terminal")
+	run.Kind, run.Small, run.Label = kit.PlaqueLine, true, i18n.T("Run in terminal")
 	kind := ActRunCommand
 	if here {
 		run.Label, kind = i18n.T("Run"), ActRunHere
@@ -222,7 +222,7 @@ func tierClaim(th *look.Theme, tier string) layout.Widget {
 
 func (state *viewState) layoutAgentOffer(gtx layout.Context, th *look.Theme, reason, key string) layout.Dimensions {
 	plaque := state.plaque(key)
-	plaque.Kind, plaque.Small = kit.PlaqueTonal, true
+	plaque.Kind, plaque.Small = kit.PlaqueQuiet, true
 	plaque.Icon, plaque.Label = look.Icon.Agents, i18n.T("Move to Agent")
 	if plaque.Clicked(gtx) {
 		state.act(Action{Kind: ActHandoff})
@@ -234,10 +234,11 @@ func (state *viewState) layoutAgentOffer(gtx layout.Context, th *look.Theme, rea
 	)
 }
 
+// a failure is one line in the column: its claim, what happened, and the way to try again
 func (state *viewState) layoutError(gtx layout.Context, th *look.Theme, block blockContext, key string) layout.Dimensions {
 	failure, turn := block.row.err, block.row.turn
 	retry := state.plaque(key + ":retry")
-	retry.Kind, retry.Small, retry.Label = kit.PlaqueTonal, true, i18n.T("Try again")
+	retry.Kind, retry.Small, retry.Label = kit.PlaqueQuiet, true, i18n.T("Try again")
 	if retry.Clicked(gtx) {
 		number := 0
 		if turn != nil {
@@ -245,18 +246,16 @@ func (state *viewState) layoutError(gtx layout.Context, th *look.Theme, block bl
 		}
 		state.act(retryAction(block.model, block.index, number))
 	}
-	gtx.Constraints.Min = image.Point{}
-	gtx.Constraints.Max.X = min(gtx.Constraints.Max.X, gtx.Dp(560))
-	return state.tonedSlab(gtx, th, palette.Failed, th.Sp.S4, func(gtx layout.Context) layout.Dimensions {
-		gtx.Constraints.Min.X = gtx.Constraints.Max.X
-		return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-			layout.Rigid(kit.Claim(th.Theme, palette.Failed, i18n.T("Failed"))),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S2}.Layout),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				return state.selectable(gtx, th, key, th.T.Body, th.R.Fg, failure.Message)
-			}),
-			layout.Rigid(layout.Spacer{Height: th.Sp.S3}.Layout),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions { return retry.Layout(gtx, th.Theme) }),
-		)
-	})
+	return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
+		layout.Rigid(kit.Claim(th.Theme, palette.Failed, i18n.T("Failed"))),
+		layout.Rigid(layout.Spacer{Width: th.Sp.S3}.Layout),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			// what happened keeps room for the plaque beside it, and wraps before it would push it off
+			gtx.Constraints.Max.X = max(0, gtx.Constraints.Max.X-gtx.Dp(140))
+			gtx.Constraints.Min.X = 0
+			return state.selectable(gtx, th, key, th.T.Detail, th.R.Fg2, failure.Message)
+		}),
+		layout.Rigid(layout.Spacer{Width: th.Sp.S3}.Layout),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return retry.Layout(gtx, th.Theme) }),
+	)
 }
