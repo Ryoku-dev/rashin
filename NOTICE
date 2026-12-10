@@ -1,8 +1,8 @@
-Rashin third-party notices
+Ryoni third-party notices
 
 Provider catalogue and routing logic
 
-Parts of Rashin's provider catalogue, credential migration, routing, failover,
+Parts of Ryoni's provider catalogue, credential migration, routing, failover,
 and error classification logic are derived from Prowl.
 
 Copyright (c) 2026 neur0map
@@ -29,7 +29,7 @@ SOFTWARE.
 
 minishlab/potion-code-16M
 
-Rashin ships the minishlab/potion-code-16M embedding model under the MIT
+Ryoni carries the minishlab/potion-code-16M embedding model under the MIT
 license. The packaged model is int8 per-row quantized by Prowl's quantizer and
 contains 61,826 tokens with 256 dimensions.
 
@@ -57,7 +57,7 @@ SOFTWARE.
 
 Material Symbols
 
-The Rashin app draws Material Symbols by Google
+The Ryoni app draws Material Symbols by Google
 (https://github.com/google/material-design-icons), the Sharp style at weight
 400, taken from the official SVGs at commit 10ecc147 through Lithic's symbols
 package. The path data is converted to IconVG; the shapes are otherwise
@@ -70,7 +70,7 @@ LICENSE.material-symbols.
 
 Geologica and Martian Mono
 
-The Rashin app sets its text in Geologica by Monokrom, Sindre Bremnes and
+The Ryoni app sets its text in Geologica by Monokrom, Sindre Bremnes and
 Frode Helland (https://github.com/googlefonts/geologica) and its literal data
 in Martian Mono by Roman Shamin and Evil Martians
 (https://github.com/evilmartians/mono), embedded through Lithic's fonts
@@ -85,7 +85,7 @@ and LICENSE.martian-mono.
 
 Hindsight Go client
 
-Rashin talks to Hindsight, its optional memory engine, through the official
+Ryoni talks to Hindsight, its optional memory engine, through the official
 Hindsight Go client (github.com/vectorize-io/hindsight, hindsight-clients/go
 at the v1.2.1 release), vendored unchanged.
 
@@ -122,7 +122,7 @@ The full license text is installed beside this notice as LICENSE.validator.
 
 Memory safety, fence and prompts (Hermes Agent)
 
-Parts of Rashin's memory are adapted from Hermes Agent by Nous Research
+Parts of Ryoni's memory are adapted from Hermes Agent by Nous Research
 (https://github.com/NousResearch/hermes-agent) at commit fe664929: the threat
 patterns memory is scanned for (internal/memory/scan.go), the fence around
 recalled memory, its system note and the streaming scrubber for it
@@ -132,7 +132,7 @@ recalled memory, its system note and the streaming scrubber for it
 learner's prompts (internal/memory/prompts.go) and the wording of the remember
 and past-conversation search tools (internal/brief/memorytools.go). It is a
 modified version: the patterns are rewritten for RE2, the agent's own paths and
-ids are Rashin's and the vault's, the fence uses Rashin's tags, and the prompts
+ids are Ryoni's and the vault's, the fence uses Ryoni's tags, and the prompts
 are worded for one-line facts in personal and project scope.
 
 Copyright (c) 2025 Nous Research
@@ -159,11 +159,11 @@ SOFTWARE.
 
 Memory filters, checks and reranking (OpenClaw)
 
-Parts of Rashin's memory are adapted from OpenClaw by the OpenClaw Foundation
+Parts of Ryoni's memory are adapted from OpenClaw by the OpenClaw Foundation
 (https://github.com/openclaw/openclaw) at commit 3978ab10: the recall-intent
 patterns (internal/memory/gate.go), the transcript filters for tool calls, role
 tags and slash commands (internal/memory/input.go), the checks on the learner's
-operations, its injection filter and the markers of Rashin's own text
+operations, its injection filter and the markers of Ryoni's own text
 (internal/memory/reconcile.go), the untrusted-notes sentence and the caps on
 recalled memory (internal/memory/render), maximal marginal relevance reranking
 (internal/rank/rerank.go) and parts of the memory tool descriptions

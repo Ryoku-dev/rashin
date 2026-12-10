@@ -1,0 +1,3 @@
+module Ryoku.Ui
+BusTopic 1.0 BusTopic.qml
+BusIpcHandler 1.0 BusIpcHandler.qml

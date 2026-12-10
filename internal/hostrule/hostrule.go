@@ -1,17 +1,17 @@
-// Package hostrule says where a credential may go: how hosts are written and
-// read, which request hosts a pattern takes, and which names reach only this
-// computer. The daemon's vault and the app read hosts through it alike.
+// Package hostrule says where a stored credential may go: how hosts are
+// written and read, which request hosts a pattern takes, and which names
+// reach only this computer. Kura's bindings and the app read hosts through
+// it alike.
 package hostrule
 
 import (
+	"fmt"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 
-	i18n "ryoku-i18n"
-
-	"github.com/Ryoku-dev/rashin/internal/protocol"
+	"ryoku/oni/wire"
 )
 
 // MaxHosts is how many hosts one credential may go to.
@@ -36,7 +36,8 @@ func Split(text string) []string {
 
 // Check normalises where a credential may go: lower-case DNS names with an
 // optional :port, or *.example.org for every name under one domain. A name
-// without a port means the scheme's own port.
+// without a port means the scheme's own port. A refusal is a wire error
+// with the invalid code.
 func Check(hosts []string) ([]string, error) {
 	var out []string
 	for _, raw := range hosts {
@@ -44,22 +45,28 @@ func Check(hosts []string) ([]string, error) {
 		if host == "" {
 			continue
 		}
+		if suffix := sharedWildcard(host); suffix != "" {
+			return nil, wire.NewError(wire.CodeInvalid,
+				fmt.Sprintf("%q would send the credential to every site under %s, which many people control; name the exact host instead.", raw, suffix))
+		}
 		if !Valid(host) {
-			return nil, protocol.Errorf(protocol.CodeBadRequest, "%s",
-				i18n.Tf("%q is not a host: write a name such as api.github.com, with :port when it needs one, or *.example.org.", raw))
+			return nil, wire.NewError(wire.CodeInvalid,
+				fmt.Sprintf("%q is not a host: write a name such as api.github.com, with :port when it needs one, or *.example.org.", raw))
 		}
 		if !slices.Contains(out, host) {
 			out = append(out, host)
 		}
 	}
 	if len(out) > MaxHosts {
-		return nil, protocol.Errorf(protocol.CodeBadRequest, "%s", i18n.Tf("A credential may go to at most %d hosts.", MaxHosts))
+		return nil, wire.NewError(wire.CodeInvalid, fmt.Sprintf("A credential may go to at most %d hosts.", MaxHosts))
 	}
 	return out, nil
 }
 
 // Valid reports a lower-case DNS name, with an optional :port and an
-// optional leading *. for every name under a domain.
+// optional leading *. for every name under a domain. A wildcard over a
+// suffix many people register names under, such as *.github.io or
+// *.co.uk, is not valid.
 func Valid(host string) bool {
 	name, port, hasPort := strings.Cut(host, ":")
 	if hasPort {
@@ -81,7 +88,53 @@ func Valid(host string) bool {
 			return false
 		}
 	}
-	return true
+	return sharedWildcard(host) == ""
+}
+
+// sharedHosting are suffixes under which strangers get names of their own.
+// Without a network or the full public suffix list, this table and the
+// registry rule in sharedWildcard cover the suffixes a credential is likely
+// to be bound under by mistake.
+var sharedHosting = map[string]bool{
+	"github.io": true, "githubusercontent.com": true, "gitlab.io": true,
+	"amazonaws.com": true, "s3.amazonaws.com": true, "cloudfront.net": true, "elasticbeanstalk.com": true,
+	"azurewebsites.net": true, "azureedge.net": true, "windows.net": true, "cloudapp.net": true,
+	"herokuapp.com": true, "vercel.app": true, "netlify.app": true, "pages.dev": true, "workers.dev": true,
+	"web.app": true, "firebaseapp.com": true, "appspot.com": true, "googleusercontent.com": true, "run.app": true,
+	"fly.dev": true, "onrender.com": true, "railway.app": true, "repl.co": true, "replit.dev": true,
+	"glitch.me": true, "ngrok.io": true, "ngrok-free.app": true, "trycloudflare.com": true,
+	"blogspot.com": true, "wordpress.com": true, "myshopify.com": true, "digitaloceanspaces.com": true,
+	"r2.dev": true, "supabase.co": true, "deno.dev": true, "surge.sh": true, "now.sh": true,
+}
+
+// registryLabels are the second-level labels country registries sell names
+// under, as in co.uk, com.au and ne.jp.
+var registryLabels = map[string]bool{
+	"co": true, "com": true, "net": true, "org": true, "gov": true, "edu": true,
+	"ac": true, "or": true, "ne": true, "go": true, "mil": true,
+}
+
+var countryLabel = regexp.MustCompile(`^[a-z]{2}$`)
+
+// sharedWildcard returns the suffix a wildcard host pattern spans when other
+// people can own names under it, and "" for an exact host or a wildcard
+// over one owner's domain.
+func sharedWildcard(host string) string {
+	name, _, _ := strings.Cut(host, ":")
+	base, wildcard := strings.CutPrefix(name, "*.")
+	if !wildcard {
+		return ""
+	}
+	labels := strings.Split(base, ".")
+	switch {
+	case len(labels) < 2:
+		return base
+	case sharedHosting[base]:
+		return base
+	case len(labels) == 2 && registryLabels[labels[0]] && countryLabel.MatchString(labels[1]):
+		return base
+	}
+	return ""
 }
 
 // Allows reports whether a request host, as hostname with :port only when

@@ -33,10 +33,10 @@ func EstimateMessage(m Message) int {
 	return n + len(m.Images)*ImageTokens
 }
 
-// EstimateTool is one tool schema as the request sends it, plus
-// MessageFramingTokens.
+// EstimateTool is one tool as the request sends it, its schema or custom
+// format included, plus MessageFramingTokens.
 func EstimateTool(t Tool) int {
-	return MessageFramingTokens + EstimateText(t.Name) + EstimateText(t.Description) + (len(t.Parameters)+3)/4
+	return MessageFramingTokens + EstimateText(t.Name) + EstimateText(t.Description) + (len(t.Parameters)+3)/4 + (len(t.Format)+3)/4
 }
 
 // EstimateMessages is messages with the margin.
